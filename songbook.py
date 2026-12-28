@@ -34,6 +34,12 @@ class SongBook:
                 words[line] = fresh
         self.update(track_id, words=words, shift=shift)
 
+    def is_known(self, track_id: str) -> bool:
+        """Whether most of the song was worked out before, so it can start without listening far ahead."""
+        song = self.get(track_id)
+        sung = [number for number, line in enumerate(song.get("lines", [])) if line["text"]]
+        return bool(sung) and sum(number in song.get("words", {}) for number in sung) >= 0.6 * len(sung)
+
     def recording(self, track_id: str) -> Path:
         return self._path(track_id).with_suffix(".npz")
 

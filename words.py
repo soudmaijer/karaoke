@@ -19,6 +19,7 @@ from matching import (
     match_song,
     median_shift,
     phrases,
+    sung_frames,
     time_lyrics,
 )
 from songbook import SongBook
@@ -106,6 +107,7 @@ class WordTimer:
         self._track = None
         self._found: dict[tuple[int, int], tuple] = {}  # (line, word): (start, end, score)
         self._recording = Recording()
+        self._heard_to = 0.0  # second of the current song
         self._sung: dict[str, list] = {}  # per song: the stretches with singing
         self._live: dict[str, dict] = {}  # words found while playing, for this song and the one before
         # In a process of its own, because working out a whole song would make the music stutter.
@@ -124,10 +126,11 @@ class WordTimer:
         return {**result, **self._songs.get(track_id).get("words", {})}
 
     def silences(self, track_id: str) -> list[list[float]]:
-        """The longer stretches in which nobody sings, as far as the song was heard."""
+        """The stretches in which nobody sings. The last one lasts until where the song was heard."""
         sung = self._sung.get(track_id) or self._songs.get(track_id).get("sung") or []
         ends = [0.0, *(end for _begin, end in sung)]
-        return [[end, begin] for end, (begin, _end) in zip(ends, sung) if begin - end >= 4]
+        begins = [*(begin for begin, _end in sung), self._heard_to if track_id == self._track else ends[-1]]
+        return [[end, begin] for end, begin in zip(ends, begins) if begin - end >= 1]
 
     def add(self, vocals: np.ndarray, rate: int, second: float):
         if abs(second - self._end) > 0.05:
@@ -181,13 +184,16 @@ class WordTimer:
     def _match(self, vocals: np.ndarray, begin: float, end: float, lines: list[dict]):
         scores = self._listen(vocals)
         self._recording.add(scores, begin, vocals)
+        self._heard_to = end
         self._sung[self._track] = phrases(self._recording.loudness)
+        singing = sung_frames(self._recording.loudness)[max(0, round(begin / FRAME)) :][: len(scores)]
+        singing = np.pad(singing, (len(scores) - len(singing), 0))
         if not self._songs.get(self._track).get("timed", True):
             if self._recording.fresh * FRAME >= TIME_EVERY and not self._timing:
                 self._time_lyrics(lines)
             return
         slack = SLACK if "shift" in self._songs.get(self._track) else UNSURE_SLACK
-        for key, word in find_words(scores, begin, lines, self.shift(self._track), slack).items():
+        for key, word in find_words(scores, begin, lines, self.shift(self._track), slack, singing).items():
             known = self._found.get(key)
             if word and word[0] > begin + 0.1 and word[1] < end - MARGIN:
                 self._found[key] = word
@@ -204,7 +210,7 @@ class WordTimer:
         heard = np.flatnonzero(recording.context)
         from_start = len(heard) > 0 and heard[0] * FRAME < 5
         self._timing = True
-        work = self._worker.submit(time_lyrics, recording.scores.copy(), lines, from_start, self._sung[track_id])
+        work = self._worker.submit(time_lyrics, recording.scores.copy(), lines, from_start, sung_frames(recording.loudness))
 
         def remember(done):
             self._timing = False
@@ -237,7 +243,7 @@ class WordTimer:
             self._time_lyrics(lines, finished=True)
             return
         recording.fresh = 0
-        work = self._worker.submit(match_song, recording.scores.copy(), lines, self.shift(track_id))
+        work = self._worker.submit(match_song, recording.scores.copy(), lines, self.shift(track_id), sung_frames(recording.loudness))
 
         def remember(done):
             if done.cancelled():

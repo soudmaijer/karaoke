@@ -12,12 +12,13 @@ import numpy as np
 
 import screen
 import spotify
-from audio import Capture, Player
-from duet import Duet, line_starts, turns
+from audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
+from duet import Duet, line_ends, line_starts, turns
 from loudness import Levels, Loudness
 from lyrics import LyricsStore
 from separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
 from songbook import SongBook
+from transitions import Playback, is_chosen
 from words import Listener, WordTimer
 
 FOLDER = Path(__file__).parent
@@ -28,7 +29,7 @@ def warm_up(separator: LiveSeparator):
     separator.reset()
 
 
-def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals):
+def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, playback: Playback, get_buffer):
     loudness = Loudness()
     expected = None
     while True:
@@ -40,7 +41,14 @@ def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals):
 
         second = captured - LOOKAHEAD / SAMPLE_RATE
         music, vocals = separator.process(hop)
-        player.ready.put((second, np.hstack([music, vocals, loudness.follow(music, vocals)])))
+        frames = np.hstack([music, vocals, loudness.follow(music, vocals)])
+        # Leave out what was captured while Spotify was paused, so the music continues where it stopped.
+        if part := playback.look(second, second + HOP / SAMPLE_RATE):
+            first, last = (round((edge - second) * SAMPLE_RATE) for edge in (part.begin, part.end))
+            if part.chosen:
+                player.skip_to(part.begin)
+            if last > first:
+                player.add(Hop(part.begin, frames[first:last], get_buffer(part.starts) if part.starts else 0))
         try:
             on_vocals(vocals, second)
         except Exception:  # without word times the song is still worth singing
@@ -70,6 +78,10 @@ def main():
         song = songs.get(track_id)
         return None if song.get("timed", True) else song.get("starts") or [None] * len(song["lines"])
 
+    def best_starts(track_id: str) -> list[float | None]:
+        return line_starts(store.get(track_id)["lines"], timer.shift(track_id), timer.words(track_id), starts_of(track_id),
+                           timer.silences(track_id))
+
     def heard_song() -> tuple | None:
         second = player.audible_second(time.time()) if levels.duet and timer else None
         heard = timeline.at(second) if second is not None else None
@@ -77,20 +89,22 @@ def main():
             return None
         track, position, _playing = heard
         lines = store.get(track.id)["lines"]
-        starts = line_starts(lines, timer.shift(track.id), timer.words(track.id), starts_of(track.id))
-        return position, turns(lines, levels.duet), starts
+        return position, turns(lines, levels.duet), best_starts(track.id), line_ends(lines, timer.words(track.id))
 
     def state() -> dict:
         now = time.time()
         problem = capture.problem if capture else "Modellen laden"
+        if player.paused and player.audible_second(now) is None:
+            problem = problem or "Druk op play in Spotify"
         second = player.audible_second(now)
         heard = timeline.at(second) if second is not None else None
         if heard is None or timer is None:
-            return {"track": None, "problem": problem, "levels": levels.as_dict()}
+            return {"track": None, "problem": problem, "buffered": player.buffered() if timer else None, "levels": levels.as_dict()}
         track, position, playing = heard
         return {"track": asdict(track), "position": position, "shift": timer.shift(track.id), "problem": problem,
-                "words": timer.words(track.id), "starts": starts_of(track.id), "turns": turns(store.get(track.id)["lines"], levels.duet),
-                "silences": timer.silences(track.id), "playing": playing, "at": now, "levels": levels.as_dict()}
+                "words": timer.words(track.id), "starts": best_starts(track.id), "timed": starts_of(track.id) is None,
+                "turns": turns(store.get(track.id)["lines"], levels.duet),
+                "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "at": now, "buffered": player.buffered(), "levels": levels.as_dict()}
 
     try:
         url = screen.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set)
@@ -110,16 +124,34 @@ def main():
 
     # Stop as neatly for "pkill" as for Ctrl-C: keep what was learned and leave no processes behind.
     signal.signal(signal.SIGTERM, signal.default_int_handler)
+    def buffer_for(track_id: str) -> int:
+        needs_time = store.get(track_id)["status"] != "missing" and not songs.is_known(track_id)
+        return BUFFER_UNKNOWN if needs_time else BUFFER
+
+    last_sample = None
+
+    def follow_spotify(sample: spotify.Sample):
+        """Pause and choosing another song must be heard at once, not after everything that is still in the buffer."""
+        nonlocal last_sample
+        last, last_sample = last_sample, sample
+        player.paused = not sample.playing
+        if last:
+            moved = sample.second - last.second if last.playing and sample.playing else 0
+            if is_chosen(last.track, last.position + moved, sample.track, sample.position):
+                player.hush()
+
     follower = duet = None
     try:
         player.open()
         capture = Capture(args.app, on_restart=player.open)
-        follower = spotify.Follower(timeline, capture_second=capture.second_at, on_track=store.load)
+        follower = spotify.Follower(timeline, capture_second=capture.second_at, on_track=store.load,
+                                    on_sample=follow_spotify)
         duet = Duet(player, heard_song)
         print(f"Songtekst: {url}. Stoppen met Ctrl-C.")
         if not args.no_browser:
             webbrowser.open(url)
-        play(capture, separator, player, on_vocals=time_words)
+        play(capture, separator, player, on_vocals=time_words, get_buffer=buffer_for,
+             playback=Playback(timeline))
     except KeyboardInterrupt:
         print("\nGestopt.")
     finally:

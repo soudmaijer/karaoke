@@ -16,7 +16,14 @@ AWAY_COST = 1.5  # per second that a word is away from its expected time
 PAUSE_COST = 1.0  # per second of silence inside a line, so one line is not stretched over half a song
 QUIET = 1.0  # log10: this much softer than the loud parts of the singing counts as silence
 BREATH = 0.35  # seconds of silence that separate two phrases
-GUESS_LINES = 2  # lines after the last one that was heard that may be placed on the next phrases
+# A line that is sung but not understood is "mumbled": it takes up a stretch of singing instead of words.
+MUMBLE_COST = 8.0  # so understanding the words is always better...
+MUMBLE_GAIN = 0.04  # ...per frame of singing it explains
+MUMBLE_SILENCE = 0.2  # cost per frame of silence, so one line does not take two phrases
+MUMBLE_HALFWAY = 10.0  # extra cost of starting in the middle of a phrase: that is usually just a long last note
+SILENT_LETTER = 1.0  # cost per letter that would be sung in silence
+SILENT_PAUSE = 2.0  # extra cost per second of silence inside a line
+UNEXPLAINED = 0.05  # cost per frame of singing that belongs to no line
 LETTERS = {c: i + 4 for i, c in enumerate("aienoutsrmkldghybpwcvjzf'qx")}
 LETTER_COUNT = 31
 BLANK = 0
@@ -29,31 +36,37 @@ def letters(word: str) -> list[int]:
 
 def match(
     scores: np.ndarray, words: list[list[int]], expected: list[float] | None, slack: float = np.inf, from_start: bool = False,
-    lines: list[int] | None = None,
-) -> list[tuple | None]:
-    """Best path through the words, in order. Returns (first frame, last frame, score) per word, None if not heard.
+    lines: list[int] | None = None, singing: np.ndarray | None = None,
+) -> tuple[list[tuple | None], dict[int, tuple[int, int]]]:
+    """Best path through the words, in order.
+
+    Returns (first frame, last frame, score) per word, None if not heard, and (first frame, last frame) per line that
+    was sung but not understood.
 
     The path may start at any word and stop anywhere, because the vocals can cut a line in two. It may also skip words:
     a choir or a mumbled line is often not recognised, and must not drag the words around it along.
     expected and slack are in frames: a word is used near its expected frame, and never further away than the slack.
     Without expected frames only the order of the words counts. from_start: the vocals begin where the words begin.
     lines: the line number of each word, to keep the words of a line together.
+    singing: per frame whether there is singing, to give a line that is not understood its own stretch of singing.
     """
     tokens, owner = [BLANK], [-1]
     skip_cost = [0.0]  # what it costs to get here from the start by skipping every word
+    reached = 0.0
     for number, word in enumerate(words):
         for letter in word:
             tokens += [letter, BLANK]
             owner += [number, number]
             skip_cost += [np.inf, np.inf]
         owner[-1] = -1  # the pause after a word belongs to no word
-        skip_cost[-1] = max(cost for cost in skip_cost if np.isfinite(cost)) + SKIP_WORD + SKIP_LETTER * len(word)
-    tokens, owner, skip_cost = np.array(tokens), np.array(owner), np.array(skip_cost)
+        reached += SKIP_WORD + SKIP_LETTER * len(word)
+        skip_cost[-1] = reached
+    tokens, owner = np.array(tokens), np.array(owner)
     pauses = np.flatnonzero(owner == -1)
-    pause_cost = skip_cost[pauses]
+    pause_cost = np.array(skip_cost)[pauses]
     size = len(tokens)
     if size < 3:
-        return [None] * len(words)
+        return [None] * len(words), {}
 
     centre = np.array([expected[o] if o >= 0 else 0 for o in owner]) if expected else None
     starts_word = np.concatenate([[False], (owner[1:] >= 0) & (owner[:-1] == -1)])
@@ -63,49 +76,96 @@ def match(
 
     waiting = np.zeros(size)  # cost per frame of waiting inside a word or a line
     waiting[(tokens == BLANK) & (owner >= 0)] = PAUSE_COST * FRAME
+    between_lines = np.ones(len(pauses), bool)
     if lines:
-        same_line = [a == b for a, b in zip(lines, lines[1:])]
-        waiting[pauses[1:-1][same_line]] = PAUSE_COST * FRAME
+        between_lines[1:-1] = [a != b for a, b in zip(lines, lines[1:])]
+        waiting[pauses[~between_lines]] = PAUSE_COST * FRAME
+
+    # One extra state per line, from the pause before the line to the pause after it.
+    edges = pauses[between_lines]
+    before, after = edges[:-1], edges[1:]
+    can_mumble = singing is not None and lines is not None
+    line_centre = np.array([centre[state + 1] for state in before]) if centre is not None else None
+    mumbled = np.full(len(before), -np.inf)
+    if can_mumble:
+        # The edges of a phrase are soft, so only what lies well outside of it counts as silence.
+        quiet = np.convolve(singing, np.ones(21), mode="same") == 0
+        in_silence = np.where(tokens != BLANK, SILENT_LETTER, np.where(waiting > 0, SILENT_PAUSE * FRAME, 0))
+        recent = round(BREATH / FRAME)
+        halfway = np.convolve(singing, np.ones(recent), mode="full")[: len(singing)] >= recent
 
     best = np.where(owner == -1, letter_scores[0, BLANK], -np.inf)
     if from_start:
         best[pauses] -= pause_cost
-    came_from = np.zeros((len(scores), size), np.int16)  # how many states back
+    came_from = np.zeros((len(scores), size + len(before)), np.int16 if size + len(before) < 32000 else np.int32)
+    itself = np.arange(size)
     for frame in range(1, len(scores)):
         step = np.concatenate([[-np.inf], best[:-1]])
         skip = np.where(can_skip, np.concatenate([[-np.inf, -np.inf], best[:-2]]), -np.inf)
         options = np.stack([best, step, skip])
-        origin = options.argmax(axis=0)
-        best = options.max(axis=0)
+        origin = itself - options.argmax(axis=0)
+        previous, best = best, options.max(axis=0)
+
+        if can_mumble:
+            ends = mumbled > best[after]
+            best[after] = np.where(ends, mumbled, best[after])
+            origin[after] = np.where(ends, size + np.arange(len(after)), origin[after])
+            begin = previous[before] - MUMBLE_COST - (MUMBLE_HALFWAY if halfway[frame - 1] else 0)
+            if line_centre is not None:
+                away = np.abs(frame - line_centre)
+                begin = np.where(away > slack, -np.inf, begin - AWAY_COST * FRAME * away)
+            begins = begin > mumbled
+            came_from[frame, size:] = np.where(begins, before, size + np.arange(len(before)))
+            mumbled = np.maximum(begin, mumbled) + letter_scores[frame, BLANK]
+            mumbled += MUMBLE_GAIN if singing[frame] else -MUMBLE_SILENCE
 
         at_pause = best[pauses] + pause_cost
         furthest = np.maximum.accumulate(at_pause)
         source = np.maximum.accumulate(np.where(at_pause == furthest, np.arange(len(pauses)), 0))
-        skipped = source < np.arange(len(pauses))
         best[pauses] = furthest - pause_cost
-        # Two moves in one frame: skip words, after the normal move that led to the pause before them.
-        origin[pauses] = np.where(skipped, pauses - pauses[source] + origin[pauses[source]], origin[pauses])
-        came_from[frame] = origin
+        origin[pauses] = origin[pauses[source]]
+        came_from[frame, :size] = origin
 
         best += letter_scores[frame, tokens] - waiting
+        if can_mumble and quiet[frame]:
+            best -= in_silence
+        if can_mumble and singing[frame]:
+            best[edges] -= UNEXPLAINED
         if centre is not None:
             away = np.abs(frame - centre)
             best -= np.where(starts_word, AWAY_COST * FRAME * away, 0)
             best[(owner >= 0) & (away > slack)] = -np.inf
 
     state = int(best.argmax())
+    if can_mumble and mumbled.max() > best[state]:
+        state = size + int(mumbled.argmax())
     seen: dict[int, list] = {}
+    not_understood: dict[int, tuple[int, int]] = {}
     for frame in range(len(scores) - 1, -1, -1):
-        if tokens[state] != BLANK:
+        if state >= size:
+            line = lines[owner[before[state - size] + 1]]
+            not_understood[line] = (frame, not_understood.get(line, (0, frame))[1])
+        elif tokens[state] != BLANK:
             seen.setdefault(int(owner[state]), []).append((frame, letter_scores[frame, tokens[state]]))
-        state -= int(came_from[frame, state])
+        state = int(came_from[frame, state])
     return [
         (seen[n][-1][0], seen[n][0][0], float(np.mean([score for _frame, score in seen[n]]))) if n in seen else None
         for n in range(len(words))
-    ]
+    ], not_understood
 
 
-def find_words(scores: np.ndarray, begin: float, lines: list[dict], shift: float, slack: float) -> dict[tuple, tuple | None]:
+def spread(line: int, spelled: list[list[int]], begin: float, end: float) -> dict[tuple, tuple]:
+    """Divides a stretch of singing over the words of a line that was not understood."""
+    result, at = {}, begin
+    per_letter = (end - begin) / max(1, sum(map(len, spelled)))
+    for index, word in enumerate(spelled):
+        if word:
+            result[line, index] = (at, at + len(word) * per_letter, WORST_LETTER)
+            at += len(word) * per_letter
+    return result
+
+
+def find_words(scores: np.ndarray, begin: float, lines: list[dict], shift: float, slack: float, singing=None) -> dict[tuple, tuple | None]:
     """Looks for the lines that belong to this part of the song, which starts at second begin.
 
     Returns (start, end, score) per (line number, word number), None for a word that was not heard.
@@ -125,10 +185,18 @@ def find_words(scores: np.ndarray, begin: float, lines: list[dict], shift: float
             begins += len(word) * per_letter
     if not words:
         return {}
-    return {
-        key: found and (begin + found[0] * FRAME, begin + (found[1] + 1) * FRAME, found[2])
-        for key, found in zip(keys, match(scores, words, expected, slack=slack / FRAME, lines=[number for number, _index in keys]))
+    heard, mumbled = match(
+        scores, words, expected, slack=slack / FRAME, lines=[number for number, _index in keys], singing=singing
+    )
+    result = {
+        key: found and (begin + found[0] * FRAME, begin + (found[1] + 1) * FRAME, found[2]) for key, found in zip(keys, heard)
     }
+    for number, (first, last) in mumbled.items():
+        if first < 5 or last > len(scores) - 20:
+            continue  # cut off: how long this line is sung is not known yet
+        spelled = [letters(word) for word in lines[number]["text"].split()]
+        result |= spread(number, spelled, begin + first * FRAME, begin + (last + 1) * FRAME)
+    return result
 
 
 def median_shift(found: dict[tuple, tuple], lines: list[dict], recent: int | None = None) -> float | None:
@@ -140,11 +208,11 @@ def median_shift(found: dict[tuple, tuple], lines: list[dict], recent: int | Non
     return round(statistics.median(found[line, 0][0] - lines[line]["time"] for line in begun), 2)
 
 
-def match_song(scores: np.ndarray, lines: list[dict], shift: float) -> tuple[dict[tuple, tuple], float]:
+def match_song(scores: np.ndarray, lines: list[dict], shift: float, singing: np.ndarray | None = None) -> tuple[dict[tuple, tuple], float]:
     """Matches a whole song at once. Looks again when the lyrics turn out to be off by more than was thought."""
     scores = scores.astype(float)
     for _attempt in range(2):
-        found = {k: v for k, v in find_words(scores, 0.0, lines, shift, SLACK).items() if v}
+        found = {k: v for k, v in find_words(scores, 0.0, lines, shift, SLACK, singing).items() if v}
         better = median_shift(found, lines)
         if better is None or abs(better - shift) < 0.3:
             break
@@ -152,14 +220,17 @@ def match_song(scores: np.ndarray, lines: list[dict], shift: float) -> tuple[dic
     return found, shift if better is None else better
 
 
-def phrases(loudness: np.ndarray) -> list[tuple[float, float]]:
-    """Start and end of every stretch of singing, split where the singer breathes. loudness: per frame, 0 is unknown."""
+def sung_frames(loudness: np.ndarray) -> np.ndarray:
+    """Per frame whether there is singing. loudness: of the vocals, 0 is unknown."""
     if not (loudness > 0).any():
-        return []
-    level = np.log10(loudness + 1e-5)
-    level = np.convolve(level, np.ones(5) / 5, mode="same")
-    singing = level > np.quantile(level[loudness > 0], 0.9) - QUIET
-    edges = np.flatnonzero(np.diff(np.concatenate([[0], singing.astype(int), [0]])))
+        return np.zeros(len(loudness), bool)
+    level = np.convolve(np.log10(loudness + 1e-5), np.ones(5) / 5, mode="same")
+    return level > np.quantile(level[loudness > 0], 0.9) - QUIET
+
+
+def phrases(loudness: np.ndarray) -> list[tuple[float, float]]:
+    """Start and end of every stretch of singing, split where the singer breathes."""
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], sung_frames(loudness).astype(int), [0]])))
     result: list[list[float]] = []
     for start, end in zip(edges[::2] * FRAME, edges[1::2] * FRAME):
         if result and start - result[-1][1] < BREATH:
@@ -170,17 +241,21 @@ def phrases(loudness: np.ndarray) -> list[tuple[float, float]]:
 
 
 def time_lyrics(
-    scores: np.ndarray, lines: list[dict], from_start: bool, sung: list[tuple[float, float]] = ()
+    scores: np.ndarray, lines: list[dict], from_start: bool, singing: np.ndarray | None = None
 ) -> tuple[dict[tuple, tuple], list[float | None]]:
-    """Gives times to lyrics that have none. Returns the words that were heard and a start for each line.
+    """Gives times to lyrics that have none. Returns the words with their times and a start for each line.
 
-    Lines that were not understood go to the start of a phrase in sung. Further lines get None: guessing there would
-    make the text run ahead of the singer.
+    Lines after the last one that was heard get None: guessing there would make the text run ahead of the singer.
     """
     spelled = [[letters(word) for word in line["text"].split()] for line in lines]
     keys = [(n, i) for n, line in enumerate(spelled) for i, word in enumerate(line) if word]
-    result = match(scores.astype(float), [spelled[n][i] for n, i in keys], expected=None, from_start=from_start, lines=[n for n, _i in keys])
+    result, mumbled = match(
+        scores.astype(float), [spelled[n][i] for n, i in keys], expected=None, from_start=from_start,
+        lines=[n for n, _i in keys], singing=singing,
+    )
     found = {key: (t[0] * FRAME, (t[1] + 1) * FRAME, t[2]) for key, t in zip(keys, result) if t}
+    for number, (first, last) in mumbled.items():
+        found |= spread(number, spelled[number], first * FRAME, (last + 1) * FRAME)
 
     starts: list[float | None] = [None] * len(lines)
     for number, line in enumerate(spelled):
@@ -196,15 +271,8 @@ def time_lyrics(
         sizes = [max(1, sum(map(len, spelled[n]))) for n in range(left, right)]
         for number in range(left + 1, right):
             share = sum(sizes[: number - left]) / sum(sizes)
-            guess = starts[left] + share * (starts[right] - starts[left])
-            near = [begin for begin, _end in sung if abs(begin - guess) < 4 and starts[number - 1] + 0.5 < begin < starts[right] - 0.5]
-            starts[number] = min(near, key=lambda begin: abs(begin - guess)) if near else max(guess, starts[number - 1])
+            starts[number] = starts[left] + share * (starts[right] - starts[left])
     if known:
         for number in range(known[0] - 1, -1, -1):
             starts[number] = max(0.0, starts[number + 1] - 3)
-        last = known[-1]
-        busy_until = max(t[1] for key, t in found.items() if key[0] == last)
-        next_phrases = [begin for begin, _end in sung if begin > busy_until + BREATH]
-        for number, begin in zip(range(last + 1, min(last + 1 + GUESS_LINES, len(lines))), next_phrases):
-            starts[number] = begin
     return found, [start if start is None else round(start, 2) for start in starts]

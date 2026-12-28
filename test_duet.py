@@ -3,6 +3,7 @@ import numpy as np
 from audio import Player
 from duet import COMPUTER, HUMAN, line_starts, singer_at, turns
 from loudness import Levels
+from separator import SAMPLE_RATE
 
 LINES = [{"time": time, "text": text} for time, text in ((10, "een"), (14, "twee"), (18, ""), (20, "drie"), (24, "vier"))]
 
@@ -22,15 +23,31 @@ def test_turn_changes_when_the_line_is_really_sung():
 
 
 def test_unknown_lines_do_not_change_the_turn():
-    assert singer_at(50, turns(LINES, 1), [10.0, 14.0, None, None, None]) == HUMAN
+    assert singer_at(17, turns(LINES, 1), [10.0, 14.0, None, None, None]) == HUMAN
 
 
-def test_vocals_are_only_heard_when_the_computer_sings(tmp_path):
+def test_computer_fades_out_while_the_singer_starts(tmp_path):
     player = Player(Levels(memory=tmp_path / "levels.json"))
-    player.levels.set(lead=1.0, backing=0.0, duet=1)
-    player.lead = 0.0
-    part = np.hstack([np.zeros((100, 2)), np.full((100, 2), 0.3), np.ones((100, 1))]).astype(np.float32)
-    assert np.allclose(player._mix(part), 0)
+    player.levels.set(lead=1.0, backing=1.0, duet=1)
+    player.lead = player.backing = 0.0
+    second = np.hstack([np.zeros((SAMPLE_RATE, 2)), np.tile([0.3, 0.1], (SAMPLE_RATE, 1)), np.ones((SAMPLE_RATE, 1))])
+    second = second.astype(np.float32)
+    assert np.allclose(player._mix(second), 0)
     player.computer_sings = True
-    player._mix(part)
-    assert np.allclose(player._mix(part), 0.3)
+    assert np.allclose(player._mix(second)[SAMPLE_RATE // 4 :], [0.3, 0.1])
+    player.computer_sings = False
+    fading = player._mix(second)
+    assert 0.1 < fading[SAMPLE_RATE // 2, 0] < 0.25
+    assert np.allclose(player._mix(second)[SAMPLE_RATE // 2 :], 0)
+
+
+def test_a_line_that_was_not_heard_waits_until_the_silence_is_over():
+    starts = line_starts(LINES, shift=0.0, words={0: {0: [10.0, 10.5]}}, starts=None, silences=[[11.0, 17.5]])
+    assert starts == [10.0, 17.5, 18, 20, 24]
+
+
+def test_computer_takes_over_when_the_next_line_is_unknown():
+    who, starts, ends = turns(LINES, 1), [10.0, 14.0, None, None, None], [12.0, 16.0, None, None, None]
+    assert singer_at(17, who, starts, ends) == HUMAN
+    assert singer_at(18, who, starts, ends) == COMPUTER
+    assert singer_at(18, who, [10.0, 14.0, None, 20.0, 24.0], ends) == HUMAN

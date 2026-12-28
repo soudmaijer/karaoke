@@ -26,18 +26,18 @@ def test_letters_ignore_accents_and_punctuation():
 
 
 def test_words_are_found_where_they_are_sung():
-    found = match(spoken(200, [("mijn", 20), ("woonboot", 90)]), [letters("mijn"), letters("woonboot")], [30, 80], slack=100)
+    found, _mumbled = match(spoken(200, [("mijn", 20), ("woonboot", 90)]), [letters("mijn"), letters("woonboot")], [30, 80], slack=100)
     assert [f[0] for f in found] == [20, 90]
 
 
 def test_repeated_line_uses_the_occurrence_near_its_expected_time():
     scores = spoken(400, [("ideaal", 40), ("ideaal", 300)])
-    assert match(scores, [letters("ideaal")], [250], slack=250)[0][0] == 300
+    assert match(scores, [letters("ideaal")], [250], slack=250)[0][0][0] == 300
 
 
 def test_a_word_that_is_not_heard_is_skipped():
     words = [letters(word) for word in ("mijn", "onverstaanbaar", "woonboot")]
-    found = match(spoken(200, [("mijn", 20), ("woonboot", 90)]), words, [20, 50, 90], slack=100)
+    found, _mumbled = match(spoken(200, [("mijn", 20), ("woonboot", 90)]), words, [20, 50, 90], slack=100)
     assert found[0][0] == 20 and found[1] is None and found[2][0] == 90
 
 
@@ -134,9 +134,24 @@ def test_phrases_are_split_at_a_breath():
     assert [(round(begin), round(end)) for begin, end in phrases(loudness)] == [(1, 4), (6, 8)]
 
 
-def test_lines_that_are_not_understood_start_with_a_phrase():
-    scores = spoken(int(40 / FRAME), [("nelis", 100), ("gracht", 1000)])
-    lines = [{"time": 0, "text": text} for text in ("nelis", "onverstaanbaar", "gracht", "refrein", "bootje", "leentje")]
-    sung = [(2.0, 4.0), (9.0, 14.0), (20.0, 22.0), (25.0, 28.0), (30.0, 33.0), (36.0, 39.0)]
-    _found, starts = time_lyrics(scores, lines, from_start=True, sung=sung)
-    assert starts == [2.0, 9.0, 20.0, 25.0, 30.0, None]
+def test_lines_that_are_not_understood_each_get_their_own_phrase():
+    """High Hopes: the chorus is not understood, but every line is one phrase. Lines that look alike must not shift."""
+    sung = [(2, 5), (7, 11), (13, 17), (19, 23), (25, 28)]
+    singing = np.zeros(int(30 / FRAME), bool)
+    for begin, end in sung:
+        singing[int(begin / FRAME) : int(end / FRAME)] = True
+    scores = spoken(len(singing), [("nelis", 100), ("got", 960), ("good", 980), ("gracht", 1262)])
+    lines = [{"time": 0, "text": text} for text in ("nelis", "got high hopes", "got high hopes", "got one good", "gracht", "bootje")]
+    found, starts = time_lyrics(scores, lines, from_start=True, singing=singing)
+    assert [start and round(start) for start in starts] == [2, 7, 13, 19, 25, None]
+    assert round(found[1, 2][1]) == 11  # its words fill the whole phrase
+
+
+def test_a_line_is_not_split_by_a_long_silence():
+    singing = np.zeros(int(20 / FRAME), bool)
+    singing[100:200] = singing[600:750] = True
+    # "hey" is heard before the silence, but the line belongs to the phrase after it.
+    scores = spoken(len(singing), [("hey", 185), ("does", 620), ("anybody", 650)])
+    found, _starts = time_lyrics(scores, [{"time": 0, "text": "hey does anybody"}], from_start=True, singing=singing)
+    times = [t[0] for t in found.values()]
+    assert max(times) - min(times) < 3

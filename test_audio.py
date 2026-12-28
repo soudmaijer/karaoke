@@ -1,0 +1,114 @@
+from types import SimpleNamespace
+
+import numpy as np
+
+from audio import BUFFER, Hop, Player
+from loudness import Levels
+from separator import SAMPLE_RATE
+from spotify import Sample, Timeline, Track
+from transitions import Playback
+
+SONG = Track(id="a", title="A", artist="X", album="", duration=100)
+NEXT = Track(id="b", title="B", artist="X", album="", duration=100)
+NOW = SimpleNamespace(outputBufferDacTime=0, currentTime=0)
+
+
+def hop(second, wait_for=0, value=0.5):
+    frames = np.ones((SAMPLE_RATE, 5), np.float32)
+    frames[:, :4] = value
+    return Hop(second, frames, wait_for)
+
+
+def play(player, seconds=1.0):
+    out = np.zeros((int(seconds * SAMPLE_RATE), 2), np.float32)
+    player.callback(out, len(out), NOW, None)
+    return float(np.abs(out).max())
+
+
+def test_unknown_song_waits_for_a_bigger_buffer(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    for second in range(13):
+        player.add(hop(second, wait_for=14 if second == 0 else 0))
+        assert play(player) == 0
+    assert 0.9 < player.buffered() <= 1
+    player.add(hop(13))
+    assert play(player) > 0
+    assert player.buffered() is None
+
+
+def test_song_that_was_chosen_replaces_the_old_one_at_once(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    for second in range(BUFFER):
+        player.add(hop(second))
+    assert play(player, 0.5) > 0
+    player.skip_to(20.0)
+    player.add(hop(20.0, wait_for=BUFFER))
+    assert play(player) == 0
+    assert player.buffered() < 0.5
+    assert 20 < player.audible_second(0) <= 21
+
+
+def test_a_song_after_a_normal_ending_lets_the_old_one_finish(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    for second in range(BUFFER):
+        player.add(hop(second))
+    player.add(hop(BUFFER, wait_for=14))
+    assert play(player, BUFFER) > 0
+    assert play(player) == 0 and player.buffered() is not None
+
+
+def timeline(*samples):
+    result = Timeline()
+    for second, position, playing, track in samples:
+        result.add(Sample(second=second, position=position, playing=playing, track=track))
+    return result
+
+
+def test_pause_is_heard_at_once_and_continues_where_it_stopped(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    for second in range(BUFFER):
+        player.add(hop(second))
+    play(player, 0.5)
+    player.paused = True
+    play(player, 0.05)  # fades out
+    stopped_at = player.second
+    assert play(player) == 0
+    assert player.second == stopped_at
+    player.paused = False
+    assert play(player) > 0
+
+
+def test_choosing_another_song_is_quiet_at_once(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    for second in range(BUFFER):
+        player.add(hop(second))
+    play(player, 0.5)
+    player.hush()
+    play(player, 0.05)
+    assert play(player) == 0
+    player.skip_to(20.0)
+    assert not player.silent
+
+
+def test_playback_leaves_out_the_pause():
+    playback = Playback(timeline((0, 10, True, SONG), (1.4, 11.3, False, SONG), (5, 11.3, False, SONG), (5.7, 11.5, True, SONG)))
+    assert playback.look(0, 1).starts == "a"
+    paused = playback.look(1, 2)
+    assert (paused.begin, round(paused.end, 1), paused.starts) == (1, 1.3, None)
+    assert playback.look(2, 3) is None
+    resumed = playback.look(5, 6)
+    assert (round(resumed.begin, 1), resumed.end, resumed.starts) == (5.5, 6, None)
+
+
+def test_playback_tells_a_choice_from_a_normal_ending():
+    def second_part(*samples):
+        playback = Playback(timeline(*samples))
+        playback.look(0, 1)
+        return playback.look(1, 2)
+
+    assert second_part((0, 10, True, SONG)).starts is None
+    assert second_part((0, 10, True, SONG), (1.6, 0.2, True, NEXT)).chosen
+    ended = second_part((0, 98.5, True, SONG), (1.6, 0.2, True, NEXT))
+    assert ended.starts == "b" and not ended.chosen
+    assert second_part((0, 10, True, SONG), (1.5, 60, True, SONG)).chosen
+    assert second_part((0, 10, False, SONG), (1.5, 60, True, SONG)).chosen

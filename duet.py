@@ -7,6 +7,7 @@ from matching import SECONDS_PER_LETTER, letters
 
 COMPUTER, HUMAN = "computer", "human"
 CHECK_EVERY = 0.04  # seconds
+PATIENCE = 1.5  # seconds after a line of the singer before the computer takes over, if it is unclear what comes next
 EARLY = 0.15  # seconds before a line to hand over, so its first letter is not cut off
 
 
@@ -22,28 +23,50 @@ def turns(lines: list[dict], size: int) -> list[str | None]:
     return result
 
 
-def line_starts(lines: list[dict], shift: float, words: dict, starts: list | None) -> list[float | None]:
-    """The best known start of each line: from its words, else from the lyrics. None when nothing is known yet."""
+def line_starts(
+    lines: list[dict], shift: float, words: dict, starts: list | None, silences: list[list[float]] = ()
+) -> list[float | None]:
+    """The best known start of each line: from its words, else from the lyrics. None when nothing is known yet.
+
+    A line never starts in a silence: when its words were not heard, it waits until the voice is back.
+    """
     result, previous = [], 0.0
     for number, line in enumerate(lines):
         start = starts[number] if starts else line["time"] + shift
         if heard := words.get(number):
             first = min(heard)
             start = heard[first][0] - sum(len(letters(w)) for w in line["text"].split()[:first]) * SECONDS_PER_LETTER
+        elif start is not None:
+            start = next((end for begin, end in silences if begin <= start < end), start)
         if start is not None:
             start = previous = max(start, previous)
         result.append(start)
     return result
 
 
-def singer_at(position: float, who: list[str | None], starts: list[float | None]) -> str | None:
-    """Whose turn it is. Before the first line that is the one who starts."""
+def line_ends(lines: list[dict], words: dict) -> list[float | None]:
+    """When each line is over, None when its words were not heard."""
+    return [max(end for _start, end in words[n].values()) if words.get(n) else None for n in range(len(lines))]
+
+
+def singer_at(
+    position: float, who: list[str | None], starts: list[float | None], ends: list[float | None] | None = None
+) -> str | None:
+    """Whose turn it is. Before the first line that is the one who starts.
+
+    When it is unclear where the next line starts the computer takes over, so the singing never just stops.
+    """
     singer = next((name for name in who if name), None)
-    for name, start in zip(who, starts):
+    current = None
+    for number, (name, start) in enumerate(zip(who, starts)):
         if start is not None and start - EARLY > position:
-            break
+            return singer
         if name and start is not None:
-            singer = name
+            singer, current = name, number
+    if singer == HUMAN and any(name for name in who[current + 1 :]):
+        over = ends[current] if ends and ends[current] else starts[current] + 4
+        if position > over + PATIENCE:
+            return COMPUTER
     return singer
 
 
@@ -51,7 +74,7 @@ class Duet:
     """Tells the player whose turn it is, following the sound that is heard."""
 
     def __init__(self, player, heard_song):
-        """heard_song returns the position, who sings each line and the line starts, or None."""
+        """heard_song returns the arguments of singer_at, or None."""
         self._player = player
         self._heard_song = heard_song
         self._closed = False

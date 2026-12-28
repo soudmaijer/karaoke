@@ -74,10 +74,11 @@ class Timeline:
 class Follower:
     """Fills the timeline in the background. capture_second converts a clock time to a second of captured audio."""
 
-    def __init__(self, timeline: Timeline, capture_second, on_track):
+    def __init__(self, timeline: Timeline, capture_second, on_track, on_sample=lambda sample: None):
         self._timeline = timeline
         self._capture_second = capture_second
         self._on_track = on_track
+        self._on_sample = on_sample
         self._process = None
         self._closed = False
         threading.Thread(target=self._keep_reading, daemon=True).start()
@@ -109,7 +110,9 @@ class Follower:
             if second is None:
                 continue
             track = Track(**data["track"])
-            self._timeline.add(Sample(second=second, position=data["position"], playing=data["playing"], track=track))
+            sample = Sample(second=second, position=data["position"], playing=data["playing"], track=track)
+            self._timeline.add(sample)
+            self._on_sample(sample)
             if track.id != current:
                 current = track.id
                 self._on_track(track)

@@ -5,6 +5,7 @@ import subprocess
 import threading
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import sounddevice as sd
@@ -14,7 +15,8 @@ from loudness import Levels, mix
 from separator import HOP, SAMPLE_RATE
 
 FRAME_BYTES = 8  # stereo float32
-START_BUFFER = 6  # finished hops to hold before playing: words are only recognised well with some singing after them
+BUFFER = 7  # hops of a second to have ready before playing: words are only recognised well with some singing after them
+BUFFER_UNKNOWN = 20  # the same for a song that is sung for the first time
 STALLED = 3  # seconds without audio before the capture is restarted
 RETRY = 2  # seconds between attempts
 
@@ -97,20 +99,60 @@ class Capture:
                 self._process.kill()
 
 
+FADE = 0.05  # seconds, so moving a slider or pausing does not click
+VOICE_IN, VOICE_OUT = 0.15, 1.2  # seconds in a duet: the computer lets its last note fade while the singer starts
+HUSH = 5  # seconds the old song stays quiet while the new one is on its way
+
+
+class Hop(NamedTuple):
+    second: float  # in the captured audio
+    frames: np.ndarray  # music + vocals + gain
+    wait_for: int = 0  # hops that must be ready before this one is played: more for a song that is still unknown
+
+
 class Player:
-    """Plays finished hops; waits for a small buffer at the start and after a dropout."""
+    """Plays finished hops. Waits for a buffer at the start of a song, and after a dropout."""
 
     def __init__(self, levels: Levels):
-        self.ready = queue.Queue()  # (second in the captured audio, frames of music + vocals + gain)
+        self.ready = queue.Queue()
         self.current = np.zeros((0, 5), np.float32)
         self.levels = levels
         self.computer_sings = False  # in a duet: keep all vocals
         self.lead, self.backing = levels.lead, levels.backing
+        self.paused = False
+        self._volume = 1.0
+        self._hushed_until = 0.0
         self.second = 0.0
-        self.buffering = True
         self.dropouts = 0
+        self._waiting_for = BUFFER  # hops, 0 while playing
+        self._last_added = 0.0
+        self._skip_to = 0.0
         self._stream = None
         self._audible = None  # (second, clock time it reaches the speaker, moving)
+
+    def add(self, hop: Hop):
+        self.ready.put(hop)
+        self._last_added = time.time()
+
+    def skip_to(self, second: float):
+        """Drops what is still waiting to be played from before this second."""
+        self._skip_to = second
+        self._hushed_until = 0.0
+
+    def hush(self):
+        """Someone chose another song: be quiet at once, skip_to follows when its first audio is ready."""
+        self._hushed_until = time.time() + HUSH
+
+    @property
+    def silent(self) -> bool:
+        return self.paused or time.time() < self._hushed_until
+
+    def buffered(self) -> float | None:
+        """How full the buffer is, 0.0 to 1.0. None while playing."""
+        if not self._waiting_for or self.paused:
+            return None
+        coming = min(1.0, time.time() - self._last_added)
+        return min(1.0, (self.ready.qsize() + coming) / self._waiting_for)
 
     def audible_second(self, now: float) -> float | None:
         if self._audible is None:
@@ -120,20 +162,25 @@ class Player:
 
     def callback(self, out, frames, timing, _status):
         out.fill(0)
-        if self.buffering and self.ready.qsize() <= START_BUFFER:
-            return
-        self.buffering = False
         speaker_time = time.time() + timing.outputBufferDacTime - timing.currentTime
+        if self.second < self._skip_to:
+            self.current = self.current[:0]
+        silent = self.silent
+        if silent and self._volume == 0:
+            if self._audible and self._audible[2]:
+                self._audible = (self.second, speaker_time, False)
+            return
+        self._play(out, frames, speaker_time)
+        volume = 0.0 if silent else 1.0
+        if volume != self._volume:
+            out *= np.linspace(self._volume, volume, frames, dtype=np.float32)[:, None]
+            self._volume = volume
+
+    def _play(self, out, frames: int, speaker_time: float):
         filled = 0
         while filled < frames:
-            if not len(self.current):
-                try:
-                    self.second, self.current = self.ready.get_nowait()
-                except queue.Empty:
-                    self.buffering = True
-                    self.dropouts += 1
-                    self._audible = (self.second, speaker_time, False)
-                    return
+            if not len(self.current) and not self._next(speaker_time):
+                return
             if filled == 0:
                 self._audible = (self.second, speaker_time, True)
             count = min(frames - filled, len(self.current))
@@ -142,21 +189,41 @@ class Player:
             self.second += count / SAMPLE_RATE
             filled += count
 
+    def _next(self, speaker_time: float) -> bool:
+        """Takes the next hop, unless the buffer has to fill first."""
+        waiting = self.ready.queue
+        while waiting and waiting[0].second < self._skip_to:
+            self.ready.get_nowait()
+        if not waiting:
+            if not self._waiting_for:
+                self._waiting_for = BUFFER
+                self.dropouts += 1
+            if self._audible:
+                self._audible = (max(self.second, self._skip_to), speaker_time, False)
+            return False
+        self._waiting_for = max(self._waiting_for, waiting[0].wait_for)
+        if len(waiting) < self._waiting_for:
+            # Show the song that is coming: it may start halfway this hop.
+            self._audible = (waiting[0].second + len(waiting[0].frames) / SAMPLE_RATE - 0.01, speaker_time, False)
+            return False
+        self._waiting_for = 0
+        self.second, self.current, _wait_for = self.ready.get_nowait()
+        return True
+
     def _mix(self, part: np.ndarray) -> np.ndarray:
-        """Glides to the wanted levels, so moving a slider does not click."""
         lead, backing = self.levels.lead, self.levels.backing
         if self.levels.duet:
-            lead, backing = (1.0, 1.0) if self.computer_sings else (0.0, backing)
-        glide = np.linspace(0, 1, len(part), dtype=np.float32)[:, None]
-        result = mix(
-            music=part[:, 0:2],
-            vocals=part[:, 2:4],
-            gain=part[:, 4:5],
-            lead=self.lead + (lead - self.lead) * glide,
-            backing=self.backing + (backing - self.backing) * glide,
-        )
-        self.lead, self.backing = lead, backing
-        return result
+            lead = backing = 1.0 if self.computer_sings else 0.0  # a chorus is largely backing vocals
+        leads, backings = self._glide(self.lead, lead, len(part)), self._glide(self.backing, backing, len(part))
+        self.lead, self.backing = float(leads[-1, 0]), float(backings[-1, 0])
+        return mix(music=part[:, 0:2], vocals=part[:, 2:4], gain=part[:, 4:5], lead=leads, backing=backings)
+
+    def _glide(self, now: float, wanted: float, frames: int) -> np.ndarray:
+        """The level per frame, moving towards the wanted one."""
+        seconds = (VOICE_IN if wanted > now else VOICE_OUT) if self.levels.duet else FADE
+        steps = np.arange(1, frames + 1, dtype=np.float32) / (seconds * SAMPLE_RATE)
+        levels = np.minimum(now + steps, wanted) if wanted > now else np.maximum(now - steps, wanted)
+        return levels[:, None]
 
     def open(self):
         """Plays on the current output device. Call again after a change: the audio system only looks once by itself."""

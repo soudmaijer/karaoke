@@ -12,13 +12,14 @@ macOS vraagt de eerste keer toestemming om systeemaudio op te nemen en om Spotif
 status op "stil" staan, geef je terminal dan toegang via Systeeminstellingen > Privacy en beveiliging >
 Schermopname en systeemaudio.
 
-Het geluid loopt ruim 8 seconden achter op Spotify. De tekst volgt het geluid dat uit de speaker komt. Loopt hij
+Het geluid loopt ruim 8 seconden achter op Spotify, en ruim 20 bij een nummer dat de app nog niet kent. Op het scherm
+loopt dan een buffer vol van 0 tot 100%. De tekst volgt het geluid dat uit de speaker komt. Loopt hij
 bij een nummer niet gelijk, stel hem dan bij met de pijltjes links en rechts.
 
-Aan het begin van een nummer telt het scherm af: Klaar? 4, 3, 2, 1.
+Aan het begin van een nummer telt het scherm af: Ben je klaar? Keel gesmeerd? Let's go!
 
 In een duet zingt de computer de eerste regel met de originele zang en jij de volgende. Kies dat onderin het scherm.
-Op jouw beurt is de hoofdzang altijd weg; de schuif Koortjes blijft gelden.
+Op jouw beurt zijn alle stemmen weg, ook de koortjes. De schuiven gelden alleen zonder duet.
 
 ## Onthouden
 
@@ -42,6 +43,7 @@ LRCLIB even niet bereikbaar is. Een tweede keer starten opent alleen het scherm.
 - `lyrics.py`: zoekt songteksten met tijden bij LRCLIB (artiest, titel, album en duur worden verstuurd).
 - `words.py`, `matching.py`: zoeken met een spraakmodel wanneer elk woord gezongen wordt. Het model (MMS, 1,2 GB, licentie
   alleen voor niet-commercieel gebruik) wordt de eerste keer opgehaald en draait lokaal.
+- `transitions.py`: merkt dat er een ander nummer begint of dat iemand doorspoelt.
 - `duet.py`: bepaalt wie er aan de beurt is.
 - `songbook.py`: bewaart wat per nummer geleerd is.
 - `screen.py`, `screen.html`: het tekstscherm, alleen bereikbaar op deze computer.
