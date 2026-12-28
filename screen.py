@@ -1,0 +1,51 @@
+"""Serves the lyrics screen to a browser on this computer."""
+
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+PORT = 8765
+PAGE = Path(__file__).parent / "screen.html"
+
+
+def serve(get_state, get_lyrics, set_levels) -> str:
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            url = urlparse(self.path)
+            if url.path == "/":
+                self._send(PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif url.path == "/state":
+                self._send(json.dumps(get_state()).encode(), "application/json")
+            elif url.path == "/lyrics":
+                self._send(json.dumps(get_lyrics(parse_qs(url.query).get("id", [""])[0])).encode(), "application/json")
+            else:
+                self.send_error(404)
+
+        def do_POST(self):
+            # Only our own page may change something, not another site that is open in the browser.
+            if self.path != "/levels" or self.headers.get("Origin") != f"http://127.0.0.1:{PORT}":
+                self.send_error(403)
+                return
+            try:
+                wanted = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1000)))
+                set_levels(lead=float(wanted["lead"]), backing=float(wanted["backing"]))
+            except (ValueError, KeyError, TypeError):
+                self.send_error(400)
+                return
+            self._send(b"{}", "application/json")
+
+        def _send(self, body: bytes, content_type: str):
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args):
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return f"http://127.0.0.1:{PORT}"
