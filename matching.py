@@ -15,6 +15,7 @@ SECONDS_PER_LETTER = 0.09
 AWAY_COST = 1.5  # per second that a word is away from its expected time
 PAUSE_COST = 1.0  # per second of silence inside a line, so one line is not stretched over half a song
 QUIET = 1.0  # log10: this much softer than the loud parts of the singing counts as silence
+LOUD_AT_LEAST = -1.8  # log10: singing is about -1, what is left of the instruments in a quiet intro below -3
 BREATH = 0.35  # seconds of silence that separate two phrases
 # A line that is sung but not understood is "mumbled": it takes up a stretch of singing instead of words.
 MUMBLE_COST = 8.0  # so understanding the words is always better...
@@ -258,8 +259,8 @@ def sung_frames(loudness: np.ndarray) -> np.ndarray:
     """Per frame whether there is singing. loudness: of the vocals, 0 is unknown."""
     if not (loudness > 0).any():
         return np.zeros(len(loudness), bool)
-    level = np.convolve(np.log10(loudness + 1e-5), np.ones(5) / 5, mode="same")
-    return level > np.quantile(level[loudness > 0], 0.9) - QUIET
+    level = np.convolve(np.pad(np.log10(loudness + 1e-5), 2, mode="edge"), np.ones(5) / 5, mode="valid")
+    return level > max(np.quantile(level[loudness > 0], 0.9), LOUD_AT_LEAST) - QUIET
 
 
 def phrases(loudness: np.ndarray) -> list[tuple[float, float]]:

@@ -17,9 +17,9 @@
          mask-image: linear-gradient(transparent, #000 20%, #000 75%, transparent) }
   [hidden] { display: none !important }
   #lines { position: absolute; inset: 0 6vw auto; transition: transform .35s ease-out; text-align: center }
-  #lines p { font-size: clamp(28px, 4.6vw, 76px); font-weight: 700; line-height: 1.2; padding: .28em 0; min-height: 1.76em;
+  #lines p { white-space: nowrap; font-size: calc(var(--fit, 1) * clamp(28px, 4.6vw, 76px)); font-weight: 700; line-height: 1.2; padding: .28em 0; min-height: 1.76em;
              color: #566079; transition: color .15s }
-  #lines p.long { text-wrap: balance }
+  #lines p.long { white-space: normal; text-wrap: balance }
   #lines p.sung { color: #353c4f }
   #lines p.now, #lines p.next { color: #fff }
   #lines p.now span { color: transparent; background: linear-gradient(90deg, var(--sing) var(--sung, 0%), #fff var(--sung, 0%));
@@ -179,18 +179,18 @@ function showPreparation(preparation, problem) {
   if (added) $('preparationSongs').scrollTop = $('preparationSongs').scrollHeight
 }
 
-const SMALLEST = 0.5 // of the normal size: a line that needs even smaller letters is broken in two
+const SMALLEST = 0.6 // of the normal size: a line that needs even smaller letters is broken in two
 
-// Every line on one row, by making only the lines that are too long smaller.
+// One size for the whole song, in which every line fits on one row.
 function fitLines() {
   const rows = [...$('lines').children]
-  for (const p of rows) { p.classList.remove('long'); p.style.fontSize = ''; p.style.whiteSpace = 'nowrap' }
-  const scales = rows.map(p => Math.min(1, p.clientWidth / p.scrollWidth))
-  const normal = rows.length ? parseFloat(getComputedStyle(rows[0]).fontSize) : 0
-  rows.forEach((p, i) => {
-    if (scales[i] < 1) p.style.fontSize = `${Math.floor(normal * Math.max(scales[i], SMALLEST) * 10) / 10}px`
-    if (scales[i] < SMALLEST) { p.style.whiteSpace = ''; p.classList.add('long') }
-  })
+  if (!rows.length) return
+  $('lines').style.setProperty('--fit', 1)
+  for (const p of rows) p.classList.remove('long')
+  const scales = rows.map(p => p.clientWidth / p.scrollWidth)
+  rows.forEach((p, i) => p.classList.toggle('long', scales[i] < SMALLEST))
+  // A line that is broken anyway does not make the others smaller.
+  $('lines').style.setProperty('--fit', Math.min(1, ...scales.filter(scale => scale >= SMALLEST)) * 0.995)
 }
 
 addEventListener('resize', () => { fitLines(); current = null })
@@ -332,8 +332,10 @@ function showCountdown(index, position) {
   const expected = next < 0 ? Infinity : lines[next].words[0].start
   // Only at the start of the song, and to the moment the voice really starts, not to the time in the lyrics.
   const intro = state.silences.find(([from, to]) => from === 0 && position < to && Math.abs(to - expected) < 2)
-  const wait = intro ? intro[1] - position : Infinity
-  const worthIt = !begun && intro && intro[1] >= LONG_INTRO
+  // An instrument may sound like a voice in the intro, but words that were heard are certain.
+  const begins = intro ? intro[1] : Object.keys(state.words[next] ?? {}).length ? expected : null
+  const wait = begins === null ? Infinity : begins - position
+  const worthIt = !begun && begins >= LONG_INTRO && wait > 0
   const left = Math.ceil(wait / PEP_TIME) // how many are still to come, this one included
   const text = worthIt && left <= PEP_TALK.length ? PEP_TALK.at(-left) : ''
   if ($('countdown').textContent === text) return
@@ -346,6 +348,10 @@ function showCountdown(index, position) {
 function draw() {
   requestAnimationFrame(draw)
   if (!state?.track || !lines.length) { $('countdown').textContent = ''; document.body.classList.remove('counting'); return }
+  if (state.buffered !== null && state.buffered !== undefined) { // not started, and what is known about it still changes
+    current = null; lastPosition = -1; timing = ''
+    return
+  }
   const newTiming = JSON.stringify([state.words, state.starts])
   const position = state.position + (state.playing ? Date.now() / 1000 - state.at : 0) + offset
   if (newTiming !== timing) {
@@ -353,7 +359,9 @@ function draw() {
     // Keep the line that is being sung as it is: new measurements only change what comes next.
     const singing = position < lastPosition - 1 ? null : lines[current]
     lines = timeWords(source, state.words, state.starts)
-    if (singing) lines[current] = singing
+    const first = lines.findIndex(line => line.words.length)
+    if (singing && current <= first && lines[first]?.time > position + 1.5) current = null // the song had not begun after all
+    else if (singing) lines[current] = singing
   }
   ;[...$('lines').children].forEach((p, i) => {
     p.classList.toggle('human', state.turns[i] === 'human')

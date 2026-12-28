@@ -2,7 +2,7 @@ import numpy as np
 
 from loudness import MAX_GAIN, Levels, Loudness, mix
 from spotify import Sample, Timeline, Track
-from matching import FRAME, letters, match, match_song, phrases, tidy, time_lyrics
+from matching import FRAME, letters, match, match_song, phrases, sung_frames, tidy, time_lyrics
 from songbook import SongBook
 from words import RATE, WINDOW, Recording, WordTimer
 
@@ -188,3 +188,9 @@ def test_the_last_song_is_kept_when_the_music_stops(tmp_path):
     result.add(np.zeros((RATE, 2)), rate=RATE, second=WINDOW)
     result.update(timeline, get_lines=lambda _track: lines)
     assert result._songs.get("song")["heard"] * FRAME > 10
+
+
+def test_a_quiet_intro_is_not_singing():
+    intro = np.full(int(4 / FRAME), 10**-3.9, np.float32)
+    assert not sung_frames(intro).any()
+    assert phrases(np.concatenate([intro, np.full(int(4 / FRAME), 0.1, np.float32)]))[0][0] > 3.8
