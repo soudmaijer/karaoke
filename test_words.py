@@ -2,7 +2,7 @@ import numpy as np
 
 from loudness import MAX_GAIN, Levels, Loudness, mix
 from spotify import Sample, Timeline, Track
-from matching import FRAME, letters, match, match_song, phrases, time_lyrics
+from matching import FRAME, letters, match, match_song, phrases, tidy, time_lyrics
 from songbook import SongBook
 from words import RATE, WINDOW, Recording, WordTimer
 
@@ -155,3 +155,25 @@ def test_a_line_is_not_split_by_a_long_silence():
     found, _starts = time_lyrics(scores, [{"time": 0, "text": "hey does anybody"}], from_start=True, singing=singing)
     times = [t[0] for t in found.values()]
     assert max(times) - min(times) < 3
+
+
+def test_a_line_is_not_stretched_over_music_without_singing():
+    """Safe and Sound: "Even in a hurricane of frowns" was spread over 14 seconds of trumpet."""
+    text = "Even in a hurricane of frowns"
+    line = {0: [53.3, 55.6], 1: [55.6, 56.8], 2: [56.8, 57.4], 3: [57.4, 62.6], 4: [62.6, 63.7], 5: [63.7, 67.2]}
+    assert tidy(line, text)[5][1] - 53.3 < 7
+    assert tidy(line, text, next_line=55.9)[5][1] == 55.9
+    assert tidy(line, text)[0][0] == 53.3
+
+
+def test_a_long_note_stays_but_an_endless_one_is_cut():
+    held = {0: [10.0, 11.0], 1: [11.0, 13.0]}
+    assert tidy(held, "high hopes") == held
+    cut = tidy({0: [10.0, 10.5], 1: [11.0, 18.6]}, "we divide")
+    assert cut[1] == [11.0, 13.5]
+
+
+def test_a_word_far_from_its_line_is_left_out():
+    line = {0: [10.0, 10.3], 1: [10.4, 10.8], 2: [15.0, 15.3]}
+    assert tidy(line, "even in frowns") == {0: [10.0, 10.3], 1: [10.4, 10.8]}
+    assert tidy({}, "even") == {}

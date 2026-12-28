@@ -148,18 +148,11 @@ function fillWords(line, p, position) {
   })
 }
 
-const sources = { loading: 'Songtekst zoeken bij LRCLIB', found: 'Songtekst gevonden bij LRCLIB',
-                  missing: 'Geen passende songtekst bij LRCLIB', error: 'LRCLIB niet bereikbaar' }
+const sources = { loading: 'Songtekst zoeken', found: 'Songtekst gevonden', missing: 'Geen songtekst gevonden',
+                  error: 'Songtekst ophalen mislukt' }
 
 function showSource() {
-  const shift = state?.shift ?? 0
-  const adjusted = status === 'found' && shift
-    ? `, ${Math.abs(shift).toFixed(1).replace('.', ',')} s ${shift > 0 ? 'later' : 'eerder'} gezet` : ''
-  const total = lines.reduce((sum, line) => sum + line.words.length, 0)
-  const known = Object.values(state?.words ?? {}).reduce((sum, words) => sum + Object.keys(words).length, 0)
-  const learned = status === 'found' && known ? `, ${Math.round(100 * known / total)}% van de woorden herkend` : ''
-  const untimed = status === 'found' && state && !state.timed ? ' zonder tijden, de app leert die nu zelf' : ''
-  const text = state?.problem ?? (sources[status] ?? '') + untimed + adjusted + learned
+  const text = state?.problem ?? sources[status] ?? ''
   if ($('source').textContent !== text) $('source').textContent = text
   $('source').className = state?.problem ? 'error' : status
   $('source').hidden = !state?.track

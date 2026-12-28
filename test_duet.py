@@ -1,6 +1,6 @@
 import numpy as np
 
-from audio import Player
+from audio import VOICE_OUT, Player
 from duet import COMPUTER, HUMAN, line_starts, singer_at, turns
 from loudness import Levels
 from separator import SAMPLE_RATE
@@ -34,11 +34,12 @@ def test_computer_fades_out_while_the_singer_starts(tmp_path):
     second = second.astype(np.float32)
     assert np.allclose(player._mix(second), 0)
     player.computer_sings = True
-    assert np.allclose(player._mix(second)[SAMPLE_RATE // 4 :], [0.3, 0.1])
+    assert np.allclose(player._mix(second)[-1], [0.3, 0.1])
     player.computer_sings = False
-    fading = player._mix(second)
-    assert 0.1 < fading[SAMPLE_RATE // 2, 0] < 0.25
-    assert np.allclose(player._mix(second)[SAMPLE_RATE // 2 :], 0)
+    fading = np.concatenate([player._mix(second) for _ in range(3)])[:, 0]
+    assert 0.1 < fading[int(VOICE_OUT * SAMPLE_RATE / 2)] < 0.2
+    assert fading[-1] == 0
+    assert np.abs(np.diff(fading)).max() < 2e-5  # no step that can be heard
 
 
 def test_a_line_that_was_not_heard_waits_until_the_silence_is_over():
@@ -51,3 +52,11 @@ def test_computer_takes_over_when_the_next_line_is_unknown():
     assert singer_at(17, who, starts, ends) == HUMAN
     assert singer_at(18, who, starts, ends) == COMPUTER
     assert singer_at(18, who, [10.0, 14.0, None, 20.0, 24.0], ends) == HUMAN
+
+
+def test_computer_starts_to_fade_after_its_last_word():
+    who, starts = turns(LINES, 1), [10.0, 14.0, None, 20.0, 24.0]
+    assert singer_at(13.1, who, starts, [13.0, 16.0, None, None, None]) == COMPUTER  # never more than 0.8 s ahead
+    assert singer_at(13.5, who, starts, [13.4, 16.0, None, None, None]) == HUMAN
+    assert singer_at(13.7, who, starts, [14.2, 16.0, None, None, None]) == COMPUTER  # sings on until just before
+    assert singer_at(13.8, who, starts, [14.2, 16.0, None, None, None]) == HUMAN

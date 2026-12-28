@@ -100,7 +100,7 @@ class Capture:
 
 
 FADE = 0.05  # seconds, so moving a slider or pausing does not click
-VOICE_IN, VOICE_OUT = 0.15, 1.2  # seconds in a duet: the computer lets its last note fade while the singer starts
+VOICE_IN, VOICE_OUT = 0.6, 0.9  # seconds in a duet: the computer lets its last note fade while the singer starts
 HUSH = 5  # seconds the old song stays quiet while the new one is on its way
 
 
@@ -216,6 +216,8 @@ class Player:
             lead = backing = 1.0 if self.computer_sings else 0.0  # a chorus is largely backing vocals
         leads, backings = self._glide(self.lead, lead, len(part)), self._glide(self.backing, backing, len(part))
         self.lead, self.backing = float(leads[-1, 0]), float(backings[-1, 0])
+        if self.levels.duet:
+            leads, backings = (x * x * (3 - 2 * x) for x in (leads, backings))  # starts and ends gently
         return mix(music=part[:, 0:2], vocals=part[:, 2:4], gain=part[:, 4:5], lead=leads, backing=backings)
 
     def _glide(self, now: float, wanted: float, frames: int) -> np.ndarray:

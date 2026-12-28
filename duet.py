@@ -8,7 +8,8 @@ from matching import SECONDS_PER_LETTER, letters
 COMPUTER, HUMAN = "computer", "human"
 CHECK_EVERY = 0.04  # seconds
 PATIENCE = 1.5  # seconds after a line of the singer before the computer takes over, if it is unclear what comes next
-EARLY = 0.15  # seconds before a line to hand over, so its first letter is not cut off
+FADE_AHEAD = (0.25, 0.8)  # seconds before a line of the singer that the computer fades out: at least, at most
+EARLY = 0.5  # seconds before a line of the computer to hand over, because its voice comes in gradually
 
 
 def turns(lines: list[dict], size: int) -> list[str | None]:
@@ -59,8 +60,14 @@ def singer_at(
     singer = next((name for name in who if name), None)
     current = None
     for number, (name, start) in enumerate(zip(who, starts)):
-        if start is not None and start - EARLY > position:
-            return singer
+        if start is not None:
+            early = EARLY
+            if name == HUMAN and singer == COMPUTER:
+                # As soon as the last word of the computer is over, so it is gone when the singer starts.
+                over = ends[current] if ends and current is not None and ends[current] else start
+                early = min(max(start - over, FADE_AHEAD[0]), FADE_AHEAD[1])
+            if start - early > position:
+                return singer
         if name and start is not None:
             singer, current = name, number
     if singer == HUMAN and any(name for name in who[current + 1 :]):

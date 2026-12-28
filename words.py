@@ -20,6 +20,7 @@ from matching import (
     median_shift,
     phrases,
     sung_frames,
+    tidy,
     time_lyrics,
 )
 from songbook import SongBook
@@ -123,7 +124,17 @@ class WordTimer:
         result: dict[int, dict[int, list[float]]] = {}
         for (line, word), (start, end, _score) in sorted(self._live.get(track_id, {}).copy().items()):
             result.setdefault(line, {})[word] = [round(start, 2), round(end, 2)]
-        return {**result, **self._songs.get(track_id).get("words", {})}
+        song = self._songs.get(track_id)
+        result |= song.get("words", {})
+        lines, timed = song.get("lines", []), song.get("timed", True)
+
+        def due(line: int) -> float | None:
+            return lines[line]["time"] + self.shift(track_id) if timed and line < len(lines) else None
+
+        return {
+            n: tidy(words, lines[n]["text"], next_line=due(n + 1)) if n < len(lines) else words
+            for n, words in result.items()
+        }
 
     def silences(self, track_id: str) -> list[list[float]]:
         """The stretches in which nobody sings. The last one lasts until where the song was heard."""

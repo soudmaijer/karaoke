@@ -24,6 +24,9 @@ MUMBLE_HALFWAY = 10.0  # extra cost of starting in the middle of a phrase: that 
 SILENT_LETTER = 1.0  # cost per letter that would be sung in silence
 SILENT_PAUSE = 2.0  # extra cost per second of silence inside a line
 UNEXPLAINED = 0.05  # cost per frame of singing that belongs to no line
+LONGEST_GAP = 2.0  # seconds between two words of a line
+LONGEST_WORD = (1.0, 0.25)  # seconds, plus seconds per letter: more is an instrument that sounds like singing
+LONGEST_LINE = (1.5, 0.2)  # the same for a line that was not understood
 LETTERS = {c: i + 4 for i, c in enumerate("aienoutsrmkldghybpwcvjzf'qx")}
 LETTER_COUNT = 31
 BLANK = 0
@@ -218,6 +221,37 @@ def match_song(scores: np.ndarray, lines: list[dict], shift: float, singing: np.
             break
         shift = better
     return found, shift if better is None else better
+
+
+def tidy(words: dict[int, list[float]], text: str, next_line: float | None = None) -> dict[int, list[float]]:
+    """The words of one line within what can really be sung, so the text never waits for a line that is long over.
+
+    An instrument in the vocals can stretch a line over a part without singing. next_line: when the next one is due.
+    """
+    sizes = [len(letters(word)) for word in text.split()]
+    order = sorted(words)
+    if not order:
+        return {}
+
+    begin, end = words[order[0]][0], words[order[-1]][1]
+    not_understood = all(abs(words[a][1] - words[b][0]) < 0.03 for a, b in zip(order, order[1:]))
+    if not_understood:  # its words were spread evenly, so they can also be spread over less
+        longest = LONGEST_LINE[0] + LONGEST_LINE[1] * sum(sizes)
+        if next_line is not None and next_line - begin > 1:
+            longest = min(longest, next_line - begin)
+        scale = min(1.0, longest / max(end - begin, 0.01))
+        return {w: [round(begin + (t - begin) * scale, 2) for t in words[w]] for w in order}
+
+    groups: list[dict[int, list[float]]] = []
+    previous = -np.inf
+    for word in order:
+        start, end = words[word]
+        end = min(end, round(start + LONGEST_WORD[0] + LONGEST_WORD[1] * sizes[word], 2))
+        if start - previous > LONGEST_GAP:  # a word far from the rest matched something else that was sung
+            groups.append({})
+        groups[-1][word] = [start, end]
+        previous = end
+    return max(groups, key=len)
 
 
 def sung_frames(loudness: np.ndarray) -> np.ndarray:
