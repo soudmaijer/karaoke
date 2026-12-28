@@ -16,6 +16,7 @@ from audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
 from duet import Duet, line_ends, line_starts, turns
 from loudness import Levels, Loudness
 from lyrics import LyricsStore
+from prepare import Preparation
 from separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
 from songbook import SongBook
 from transitions import Playback, is_chosen
@@ -29,7 +30,7 @@ def warm_up(separator: LiveSeparator):
     separator.reset()
 
 
-def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, playback: Playback, get_buffer):
+def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, playback: Playback, get_buffer, is_silent):
     loudness = Loudness()
     expected = None
     while True:
@@ -47,7 +48,7 @@ def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, 
             first, last = (round((edge - second) * SAMPLE_RATE) for edge in (part.begin, part.end))
             if part.chosen:
                 player.skip_to(part.begin)
-            if last > first:
+            if last > first and not is_silent():
                 player.add(Hop(part.begin, frames[first:last], get_buffer(part.starts) if part.starts else 0))
         try:
             on_vocals(vocals, second)
@@ -71,6 +72,7 @@ def main():
 
     songs, levels = SongBook(FOLDER / "songs"), Levels(memory=FOLDER / "levels.json")
     timeline, store, player = spotify.Timeline(), LyricsStore(songs), Player(levels)
+    preparation = Preparation(songs, store)
     capture = timer = None
 
     def starts_of(track_id: str) -> list | None:
@@ -94,6 +96,9 @@ def main():
     def state() -> dict:
         now = time.time()
         problem = capture.problem if capture else "Modellen laden"
+        if preparation.mode != "off":
+            return {"track": None, "problem": problem, "buffered": None, "levels": levels.as_dict(),
+                    "preparation": preparation.as_dict()}
         if player.paused and player.audible_second(now) is None:
             problem = problem or "Druk op play in Spotify"
         second = player.audible_second(now)
@@ -106,8 +111,17 @@ def main():
                 "turns": turns(store.get(track.id)["lines"], levels.duet),
                 "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "at": now, "buffered": player.buffered(), "levels": levels.as_dict()}
 
+    def prepare(on: bool):
+        if on and capture and not preparation.running:
+            preparation.start()
+            player.clear(capture.second_at(time.time()) or 0.0)
+        elif not on and preparation.running:
+            preparation.stop()
+        elif not on:
+            preparation.dismiss()
+
     try:
-        url = screen.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set)
+        url = screen.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare)
     except OSError:
         print(f"De karaoke draait al: {screen.URL}")
         webbrowser.open(screen.URL)
@@ -135,6 +149,7 @@ def main():
         nonlocal last_sample
         last, last_sample = last_sample, sample
         player.paused = not sample.playing
+        preparation.follow(sample)
         if last:
             moved = sample.second - last.second if last.playing and sample.playing else 0
             if is_chosen(last.track, last.position + moved, sample.track, sample.position):
@@ -151,7 +166,7 @@ def main():
         if not args.no_browser:
             webbrowser.open(url)
         play(capture, separator, player, on_vocals=time_words, get_buffer=buffer_for,
-             playback=Playback(timeline))
+             playback=Playback(timeline), is_silent=lambda: preparation.running)
     except KeyboardInterrupt:
         print("\nGestopt.")
     finally:

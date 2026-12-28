@@ -30,6 +30,18 @@
   #buffer .bar { width: min(70vw, 900px); height: 18px; border-radius: 9px; background: #262c3d; overflow: hidden }
   #bufferBar { height: 100%; width: 0; background: #ffd34d; border-radius: 9px; transition: width .25s linear }
   #bufferPercent { font-size: 64px; font-weight: 800; color: #ffd34d; font-variant-numeric: tabular-nums }
+  #preparation { position: absolute; inset: 0; z-index: 3; background: #10131c; display: flex; flex-direction: column;
+                 align-items: center; justify-content: center; gap: 20px; padding: 24px; font-size: 20px; text-align: center }
+  #preparation h1 { font-size: 40px }
+  #preparationText { color: #9aa3b8; max-width: 720px; line-height: 1.4 }
+  #preparation .bar { flex: none; width: min(70vw, 720px); height: 12px; border-radius: 6px; background: #262c3d; overflow: hidden }
+  #preparationBar { height: 100%; width: 0; background: #ffd34d; transition: width .25s linear }
+  #preparationSongs { list-style: none; padding: 0; width: min(80vw, 820px); max-height: 45vh; overflow-y: auto; text-align: left }
+  #preparationSongs li { display: flex; gap: 24px; justify-content: space-between; padding: 10px 4px; border-bottom: 1px solid #262c3d }
+  #preparationSongs span { color: #9aa3b8; white-space: nowrap }
+  #preparationSongs .learned span, #preparationSongs .known span { color: #4ade80 }
+  #preparationSongs .learning span { color: #ffd34d }
+  #preparationSongs .missing span, #preparationSongs .partial span { color: #fb7185 }
   #countdown { position: absolute; top: 36vh; left: 0; right: 0; transform: translateY(-50%); text-align: center; z-index: 1;
                font-size: clamp(48px, 9vw, 160px); font-weight: 800; line-height: 1; color: #ffd34d }
   .counting #lines p.sung, .counting #lines p.now, .counting #lines p.now span { color: transparent; background: none }
@@ -38,7 +50,25 @@
   button { font: inherit; color: #fff; background: #262c3d; border: 0; border-radius: 8px; padding: 6px 16px; cursor: pointer }
   label { display: flex; align-items: center; gap: 10px }
   label:first-of-type { margin-left: auto }
-  input[type=range] { width: 160px; accent-color: #ffd34d }
+  footer { position: relative; padding-right: 248px }
+  #mixer { position: absolute; right: 32px; bottom: 20px; z-index: 4; display: flex; gap: 8px; padding: 14px 12px 12px; border-radius: 12px;
+           background: linear-gradient(#232939, #171b28); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008; transition: opacity .2s }
+  #mixer.unused { opacity: .4 } /* in a duet the turns decide who is heard */
+  #mixer label { flex-direction: column; gap: 8px; width: 84px; margin: 0; font-size: 16px }
+  #mixer output { width: auto; font-size: 15px; padding: 2px 8px; border-radius: 4px; background: #0b0d14; color: #ffd34d }
+  #mixer input { appearance: none; writing-mode: vertical-lr; direction: rtl; width: 64px; height: 170px; margin: 0; cursor: grab;
+                 /* the slot the fader slides in, between the marks of the scale */
+                 --marks: repeating-linear-gradient(#566079 0 2px, transparent 2px 14.4px);
+                 background: linear-gradient(#05060a, #05060a) center / 6px 100%, var(--marks) 4px 12px / 12px 146px,
+                             var(--marks) 48px 12px / 12px 146px; background-repeat: no-repeat }
+  #mixer input::-webkit-slider-runnable-track { background: none }
+  #mixer input::-webkit-slider-thumb { appearance: none; width: 44px; height: 26px; border-radius: 4px; border: 1px solid #0b0d14;
+    background: linear-gradient(#e8ebf2, #aab2c4 44%, #d99a00 44% 56%, #aab2c4 56%, #7d869b); box-shadow: 0 3px 6px #000a }
+  #mixer input::-moz-range-track { background: none }
+  #mixer input::-moz-range-thumb { width: 44px; height: 26px; border-radius: 4px; border: 1px solid #0b0d14;
+    background: linear-gradient(#e8ebf2, #aab2c4 44%, #d99a00 44% 56%, #aab2c4 56%, #7d869b); box-shadow: 0 3px 6px #000a }
+  #mixer input:active { cursor: grabbing }
+  #mixer input:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px; border-radius: 6px }
   select { font: inherit; color: #fff; background: #262c3d; border: 0; border-radius: 8px; padding: 6px 10px }
   #lines p { --sing: #ffd34d; position: relative }
   #lines p.computer { --sing: #6cb8ff }
@@ -50,14 +80,17 @@
   @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } }
 </style>
 <header><strong id="title">Karaoke</strong><span id="artist"></span><span id="source" role="status" hidden></span></header>
-<main><div id="buffer" hidden><p id="bufferTitle"></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="countdown"></div><div id="lines"></div><div id="message">Speel iets af in Spotify</div></main>
+<main><div id="buffer" hidden><p id="bufferTitle"></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="lines"></div><div id="message">Speel iets af in Spotify</div></main>
 <footer>
   Tekst <button id="later">Later</button><span id="offset"></span><button id="earlier">Eerder</button>
   <span>of de pijltjes</span>
+  <button id="prepare" title="Speel een afspeellijst vooraf stil af, zodat de app alle nummers leert">Voorbereiden</button>
   <label title="De computer zingt de eerste regel met de originele zang, jij de volgende">Duet
     <select id="duet"><option value="0">Uit</option><option value="1">Per regel</option><option value="2">Per 2 regels</option></select></label>
-  <label title="De hoofdzanger, meestal midden in het geluid">Zang <input id="lead" type="range" min="0" max="100" step="5"><output id="leadShown"></output></label>
-  <label title="Stemmen aan de zijkanten van het geluid">Koortjes <input id="backing" type="range" min="0" max="100" step="5"><output id="backingShown"></output></label>
+  <div id="mixer">
+    <label title="De hoofdzanger, meestal midden in het geluid"><output id="leadShown"></output><input id="lead" type="range" min="0" max="100" step="5">Zang</label>
+    <label title="Stemmen aan de zijkanten van het geluid"><output id="backingShown"></output><input id="backing" type="range" min="0" max="100" step="5">Koortjes</label>
+  </div>
 </footer>
 <script>
 const $ = id => document.getElementById(id)
@@ -85,8 +118,42 @@ function followLevels(levels) {
   if (Date.now() - levelsChanged < 1000) return // do not pull the slider out of someone's hand
   for (const [name, slider] of Object.entries(sliders)) slider.value = Math.round(levels[name] * 100)
   $('duet').value = levels.duet
+  $('mixer').classList.toggle('unused', levels.duet > 0)
   showLevels()
 }
+const prepare = on => fetch('/prepare', { method: 'POST', body: JSON.stringify({ on }) })
+$('prepare').onclick = () => prepare(true)
+$('preparationStop').onclick = () => prepare(false)
+const songStatus = { learning: 'Luistert', working: 'Wordt uitgewerkt', learned: 'Geleerd', known: 'Al bekend', unclear: 'Zang slecht verstaan',
+                     partial: 'Niet helemaal gehoord', missing: 'Geen songtekst' }
+
+let shownSongs = ''
+function showPreparation(preparation, problem) {
+  $('preparation').hidden = !preparation
+  $('prepare').disabled = Boolean(preparation)
+  if (!preparation) { shownSongs = ''; return }
+  const { mode, songs, progress, playing } = preparation
+  const running = mode === 'running'
+  $('preparationTitle').textContent = running ? 'Nummers voorbereiden' : 'Voorbereiding klaar'
+  $('preparationText').textContent = !running ? 'Kies een nummer in Spotify om te zingen.'
+    : problem ?? (playing ? 'Je hoort niets: de app luistert de afspeellijst door. Dat duurt even lang als de lijst zelf, zonder de nummers die al bekend zijn.'
+                          : 'Zet een afspeellijst aan in Spotify.')
+  $('preparationBar').parentElement.hidden = !running
+  $('preparationBar').style.width = `${(progress ?? 0) * 100}%`
+  $('preparationStop').textContent = running ? 'Stoppen' : 'Sluiten'
+  if (JSON.stringify(songs) === shownSongs) return
+  const added = songs.length !== $('preparationSongs').children.length
+  shownSongs = JSON.stringify(songs)
+  $('preparationSongs').replaceChildren(...songs.map(song => {
+    const item = document.createElement('li'), result = document.createElement('span')
+    item.className = song.status
+    result.textContent = songStatus[song.status]
+    item.append(`${song.title} (${song.artist})`, result)
+    return item
+  }))
+  if (added) $('preparationSongs').scrollTop = $('preparationSongs').scrollHeight
+}
+
 addEventListener('resize', () => { current = null })
 
 const messages = { loading: 'Songtekst zoeken...', missing: 'Geen meelopende songtekst gevonden voor dit nummer. De muziek speelt gewoon door.',
@@ -194,6 +261,7 @@ async function poll() {
     state = next
     followLevels(next.levels)
     showBuffer(next)
+    showPreparation(next.preparation, next.problem)
     if (next.track) {
       if (next.track.id !== shownTrack) {
         shownTrack = next.track.id
@@ -210,7 +278,7 @@ async function poll() {
       $('message').textContent = next.problem ?? 'Speel iets af in Spotify'
     }
     showSource()
-  } catch { state = null; $('buffer').hidden = true; $('source').hidden = true; $('message').textContent = 'De karaoke is gestopt'; $('lines').replaceChildren(); shownTrack = null }
+  } catch { state = null; $('preparation').hidden = true; $('buffer').hidden = true; $('source').hidden = true; $('message').textContent = 'De karaoke is gestopt'; $('lines').replaceChildren(); shownTrack = null }
   setTimeout(poll, 200)
 }
 

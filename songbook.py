@@ -5,6 +5,10 @@ import os
 from pathlib import Path
 from urllib.parse import quote
 
+from matching import FRAME
+
+HEARD = 0.9  # part of a song
+
 
 class SongBook:
     def __init__(self, folder: Path):
@@ -39,6 +43,10 @@ class SongBook:
         song = self.get(track_id)
         sung = [number for number, line in enumerate(song.get("lines", [])) if line["text"]]
         return bool(sung) and sum(number in song.get("words", {}) for number in sung) >= 0.6 * len(sung)
+
+    def is_heard(self, track_id: str, duration: float) -> bool:
+        """Whether the song was once heard from start to end, so listening again teaches nothing new."""
+        return self.get(track_id).get("heard", 0) * FRAME >= HEARD * duration
 
     def recording(self, track_id: str) -> Path:
         return self._path(track_id).with_suffix(".npz")

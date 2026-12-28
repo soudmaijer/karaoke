@@ -152,13 +152,14 @@ class WordTimer:
 
     def update(self, timeline, get_lines):
         heard = timeline.at(self._end - FRAME)
-        if heard is None or not heard[2]:
+        if heard is None:
+            return
+        if not heard[2]:
+            self._finish(get_lines)  # paused, or the end of the list: nothing more may come
             return
         track, position, _playing = heard
         if track.id != self._track:
-            if self._track:
-                self._learn(get_lines(self._track))
-                self._keep()
+            self._finish(get_lines)
             self._track, self._found, self._recording = track.id, {}, Recording()
             self._live = dict(list(self._live.items())[-1:]) | {track.id: self._found}
         lines = get_lines(track.id)
@@ -169,6 +170,11 @@ class WordTimer:
         self._match(vocals, begin=position + FRAME - len(vocals) / RATE, end=position + FRAME, lines=lines)
         if self._songs.get(track.id).get("timed", True) and self._recording.fresh * FRAME >= LEARN_EVERY:
             self._learn(lines)
+
+    def _finish(self, get_lines):
+        if self._track and self._recording.fresh:
+            self._learn(get_lines(self._track))
+            self._keep()
 
     def _keep(self):
         """At the end of a song, unless an earlier time heard more of it."""

@@ -177,3 +177,14 @@ def test_a_word_far_from_its_line_is_left_out():
     line = {0: [10.0, 10.3], 1: [10.4, 10.8], 2: [15.0, 15.3]}
     assert tidy(line, "even in frowns") == {0: [10.0, 10.3], 1: [10.4, 10.8]}
     assert tidy({}, "even") == {}
+
+
+def test_the_last_song_is_kept_when_the_music_stops(tmp_path):
+    result = timer(tmp_path, spoken(int(WINDOW / FRAME), [("nelis", 100)]))
+    lines, timeline = [{"time": 2.0, "text": "nelis"}], line_up((-1, -1))
+    result.update(timeline, get_lines=lambda _track: lines)
+    assert not result._songs.get("song").get("heard")
+    timeline.add(Sample(second=WINDOW, position=WINDOW, playing=False, track=SONG))
+    result.add(np.zeros((RATE, 2)), rate=RATE, second=WINDOW)
+    result.update(timeline, get_lines=lambda _track: lines)
+    assert result._songs.get("song")["heard"] * FRAME > 10

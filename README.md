@@ -25,8 +25,14 @@ Op jouw beurt zijn alle stemmen weg, ook de koortjes. De schuiven gelden alleen 
 
 De app leert een nummer terwijl het speelt: songtekst, verschuiving en de tijd van elk herkend woord komen in `songs/`. Daar staat ook wat het
 spraakmodel hoorde en hoe hard de zang was (`.npz`, geen audio), om verbeteringen op echte nummers te testen.
-De volgende keer zijn die vanaf het begin bekend, ook zonder internet. Speel een lijst voor een feestje dus een keer
-vooraf af. Klopt een nummer niet, verwijder dan het bestand in `songs/` en speel het opnieuw.
+De volgende keer zijn die vanaf het begin bekend, ook zonder internet. Klopt een nummer niet, verwijder dan het bestand in `songs/` en speel het opnieuw.
+
+## Voorbereiden
+
+Zet voor een feestje een afspeellijst aan in Spotify en klik onderin het scherm op Voorbereiden. De app luistert de lijst
+stil door en leert elk nummer. Dat duurt even lang als de lijst zelf; nummers die al helemaal gehoord zijn of geen songtekst
+hebben, slaat hij over. Aan het einde van de lijst stopt hij. Zet in Spotify wel "Autoplay" uit, anders speelt Spotify na de
+lijst zelf gekozen nummers. Verzoeknummers werken ook zonder voorbereiding.
 
 ## Herstellen
 
@@ -44,6 +50,7 @@ LRCLIB even niet bereikbaar is. Een tweede keer starten opent alleen het scherm.
 - `words.py`, `matching.py`: zoeken met een spraakmodel wanneer elk woord gezongen wordt. Het model (MMS, 1,2 GB, licentie
   alleen voor niet-commercieel gebruik) wordt de eerste keer opgehaald en draait lokaal.
 - `transitions.py`: merkt dat er een ander nummer begint of dat iemand doorspoelt.
+- `prepare.py`: luistert een afspeellijst vooraf stil door.
 - `duet.py`: bepaalt wie er aan de beurt is.
 - `songbook.py`: bewaart wat per nummer geleerd is.
 - `screen.py`, `screen.html`: het tekstscherm, alleen bereikbaar op deze computer.

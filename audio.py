@@ -139,6 +139,12 @@ class Player:
         self._skip_to = second
         self._hushed_until = 0.0
 
+    def clear(self, second: float):
+        """Forgets everything from before this second, for when nothing is to be heard for a while."""
+        self.skip_to(second)
+        self._waiting_for = BUFFER
+        self._audible = None
+
     def hush(self):
         """Someone chose another song: be quiet at once, skip_to follows when its first audio is ready."""
         self._hushed_until = time.time() + HUSH
