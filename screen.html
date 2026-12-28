@@ -19,6 +19,7 @@
   #lines { position: absolute; inset: 0 6vw auto; transition: transform .35s ease-out; text-align: center }
   #lines p { font-size: clamp(28px, 4.6vw, 76px); font-weight: 700; line-height: 1.2; padding: .28em 0; min-height: 1.76em;
              color: #566079; transition: color .15s }
+  #lines p.long { text-wrap: balance }
   #lines p.sung { color: #353c4f }
   #lines p.now, #lines p.next { color: #fff }
   #lines p.now span { color: transparent; background: linear-gradient(90deg, var(--sing) var(--sung, 0%), #fff var(--sung, 0%));
@@ -53,6 +54,10 @@
   footer { position: relative; padding-right: 248px }
   #mixer { position: absolute; right: 32px; bottom: 20px; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
            background: linear-gradient(#232939, #171b28); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
+  #showMixer { position: absolute; right: 32px; display: flex; align-items: center; gap: 8px }
+  #showMixer svg, #hideMixer svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+  #hideMixer { display: grid; place-items: center; width: 100%; margin: -6px 0 6px; padding: 4px; background: none; color: #9aa3b8 }
+  #hideMixer:hover { background: #262c3d; color: #fff }
   #faders { display: flex; gap: 8px; transition: opacity .2s }
   .unused #faders { opacity: .4 } /* in a duet the turns decide who is heard */
   #faders label { flex-direction: column; gap: 8px; width: 84px; margin: 0; font-size: 16px }
@@ -88,7 +93,9 @@
   Tekst <button id="later">Later</button><span id="offset"></span><button id="earlier">Eerder</button>
   <span>of de pijltjes</span>
   <button id="prepare" title="Speel een afspeellijst vooraf stil af, zodat de app alle nummers leert">Voorbereiden</button>
+  <button id="showMixer" title="Tonen (M)" aria-label="Mengpaneel tonen" hidden>Mengpaneel <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
   <div id="mixer">
+    <button id="hideMixer" title="Verbergen (M)" aria-label="Mengpaneel verbergen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
     <div id="faders">
     <label title="De hoofdzanger, meestal midden in het geluid"><output id="leadShown"></output><input id="lead" type="range" min="0" max="100" step="5">Zang</label>
     <label title="Stemmen aan de zijkanten van het geluid"><output id="backingShown"></output><input id="backing" type="range" min="0" max="100" step="5">Koortjes</label>
@@ -112,6 +119,19 @@ $('earlier').onclick = () => shift(0.1)
 addEventListener('keydown', e => { if (['range', 'select-one'].includes(e.target.type)) return; if (e.key === 'ArrowLeft') shift(-0.1); if (e.key === 'ArrowRight') shift(0.1) })
 const sliders = { lead: $('lead'), backing: $('backing') }
 let levelsChanged = 0
+
+function toggleMixer(visible) {
+  localStorage.setItem('mixer', visible ? 'shown' : 'hidden')
+  $('mixer').hidden = !visible
+  $('showMixer').hidden = visible
+}
+$('hideMixer').onclick = () => toggleMixer(false)
+$('showMixer').onclick = () => toggleMixer(true)
+addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !e.altKey && e.target.type !== 'select-one') toggleMixer($('mixer').hidden)
+})
+toggleMixer(localStorage.getItem('mixer') !== 'hidden')
+
 function showLevels() { for (const [name, slider] of Object.entries(sliders)) $(`${name}Shown`).textContent = `${slider.value}%` }
 for (const slider of Object.values(sliders)) slider.oninput = () => {
   levelsChanged = Date.now()
@@ -159,7 +179,21 @@ function showPreparation(preparation, problem) {
   if (added) $('preparationSongs').scrollTop = $('preparationSongs').scrollHeight
 }
 
-addEventListener('resize', () => { current = null })
+const SMALLEST = 0.5 // of the normal size: a line that needs even smaller letters is broken in two
+
+// Every line on one row, by making only the lines that are too long smaller.
+function fitLines() {
+  const rows = [...$('lines').children]
+  for (const p of rows) { p.classList.remove('long'); p.style.fontSize = ''; p.style.whiteSpace = 'nowrap' }
+  const scales = rows.map(p => Math.min(1, p.clientWidth / p.scrollWidth))
+  const normal = rows.length ? parseFloat(getComputedStyle(rows[0]).fontSize) : 0
+  rows.forEach((p, i) => {
+    if (scales[i] < 1) p.style.fontSize = `${Math.floor(normal * Math.max(scales[i], SMALLEST) * 10) / 10}px`
+    if (scales[i] < SMALLEST) { p.style.whiteSpace = ''; p.classList.add('long') }
+  })
+}
+
+addEventListener('resize', () => { fitLines(); current = null })
 
 const messages = { loading: 'Songtekst zoeken...', missing: 'Geen meelopende songtekst gevonden voor dit nummer. De muziek speelt gewoon door.',
                    error: 'Songtekst ophalen is mislukt' }
@@ -247,6 +281,7 @@ function showLines(result) {
     })
     return p
   }))
+  fitLines()
   $('message').textContent = messages[status] ?? ''
 }
 

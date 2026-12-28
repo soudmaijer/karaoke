@@ -18,7 +18,8 @@ bij een nummer niet gelijk, stel hem dan bij met de pijltjes links en rechts.
 
 Aan het begin van een nummer telt het scherm af: Ben je klaar? Keel gesmeerd? Let's go!
 
-In een duet zingt de computer de eerste regel met de originele zang en jij de volgende. Kies dat onderin het scherm.
+In een duet zingt de computer de eerste regel met de originele zang en jij de volgende. Kies dat in het mengpaneel
+rechtsonder. Met de toets M verberg je dat paneel, en haal je het weer terug.
 Op jouw beurt zijn alle stemmen weg, ook de koortjes. De schuiven gelden alleen zonder duet.
 
 ## Onthouden
