@@ -20,25 +20,37 @@
   #lines p { font-size: clamp(28px, 4.6vw, 76px); font-weight: 700; line-height: 1.2; padding: .28em 0; min-height: 1.76em;
              color: #566079; transition: color .15s }
   #lines p.sung { color: #353c4f }
-  #lines p.now { color: #fff }
-  #lines p.now span { color: transparent; background: linear-gradient(90deg, #ffd34d var(--sung, 0%), #fff var(--sung, 0%));
+  #lines p.now, #lines p.next { color: #fff }
+  #lines p.now span { color: transparent; background: linear-gradient(90deg, var(--sing) var(--sung, 0%), #fff var(--sung, 0%));
                       -webkit-background-clip: text; background-clip: text }
   #message { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; color: #9aa3b8;
              text-align: center; padding: 32px }
-  #countdown { position: absolute; top: 0; left: 0; right: 0; text-align: center; font-size: 40px; color: #ffd34d;
-               letter-spacing: .4em; z-index: 1; padding-top: 8px }
+  #countdown { position: absolute; top: 36vh; left: 0; right: 0; transform: translateY(-50%); text-align: center; z-index: 1;
+               font-size: clamp(64px, 11vw, 180px); font-weight: 800; line-height: 1; color: #ffd34d }
+  .counting #lines p.sung, .counting #lines p.now, .counting #lines p.now span { color: transparent; background: none }
+  #countdown.tick { animation: tick .35s ease-out }
+  @keyframes tick { from { scale: 1.35; opacity: .3 } }
   button { font: inherit; color: #fff; background: #262c3d; border: 0; border-radius: 8px; padding: 6px 16px; cursor: pointer }
   label { display: flex; align-items: center; gap: 10px }
   label:first-of-type { margin-left: auto }
   input[type=range] { width: 160px; accent-color: #ffd34d }
+  select { font: inherit; color: #fff; background: #262c3d; border: 0; border-radius: 8px; padding: 6px 10px }
+  #lines p { --sing: #ffd34d; position: relative }
+  #lines p.computer { --sing: #6cb8ff }
+  #lines p.now::before, #lines p.next::before { position: absolute; top: -.1em; left: 0; right: 0; font-size: 20px; font-weight: 600;
+                                                color: var(--sing) }
+  #lines p.human:is(.now, .next)::before { content: "Jij" }
+  #lines p.computer:is(.now, .next)::before { content: "Computer" }
   output { width: 3.2em; color: #fff; font-variant-numeric: tabular-nums }
-  @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } }
+  @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } }
 </style>
 <header><strong id="title">Karaoke</strong><span id="artist"></span><span id="source" role="status" hidden></span></header>
 <main><div id="countdown"></div><div id="lines"></div><div id="message">Speel iets af in Spotify</div></main>
 <footer>
   Tekst <button id="later">Later</button><span id="offset"></span><button id="earlier">Eerder</button>
   <span>of de pijltjes</span>
+  <label title="De computer zingt de eerste regel met de originele zang, jij de volgende">Duet
+    <select id="duet"><option value="0">Uit</option><option value="1">Per regel</option><option value="2">Per 2 regels</option></select></label>
   <label title="De hoofdzanger, meestal midden in het geluid">Zang <input id="lead" type="range" min="0" max="100" step="5"><output id="leadShown"></output></label>
   <label title="Stemmen aan de zijkanten van het geluid">Koortjes <input id="backing" type="range" min="0" max="100" step="5"><output id="backingShown"></output></label>
 </footer>
@@ -54,18 +66,20 @@ function shift(delta) {
 }
 $('later').onclick = () => shift(-0.1)
 $('earlier').onclick = () => shift(0.1)
-addEventListener('keydown', e => { if (e.target.type === 'range') return; if (e.key === 'ArrowLeft') shift(-0.1); if (e.key === 'ArrowRight') shift(0.1) })
+addEventListener('keydown', e => { if (['range', 'select-one'].includes(e.target.type)) return; if (e.key === 'ArrowLeft') shift(-0.1); if (e.key === 'ArrowRight') shift(0.1) })
 const sliders = { lead: $('lead'), backing: $('backing') }
 let levelsChanged = 0
 function showLevels() { for (const [name, slider] of Object.entries(sliders)) $(`${name}Shown`).textContent = `${slider.value}%` }
 for (const slider of Object.values(sliders)) slider.oninput = () => {
   levelsChanged = Date.now()
   showLevels()
-  fetch('/levels', { method: 'POST', body: JSON.stringify({ lead: sliders.lead.value / 100, backing: sliders.backing.value / 100 }) })
+  fetch('/levels', { method: 'POST', body: JSON.stringify({ lead: sliders.lead.value / 100, backing: sliders.backing.value / 100, duet: Number($('duet').value) }) })
 }
+$('duet').onchange = () => sliders.lead.oninput()
 function followLevels(levels) {
   if (Date.now() - levelsChanged < 1000) return // do not pull the slider out of someone's hand
   for (const [name, slider] of Object.entries(sliders)) slider.value = Math.round(levels[name] * 100)
+  $('duet').value = levels.duet
   showLevels()
 }
 addEventListener('resize', () => { current = null })
@@ -79,19 +93,21 @@ function syllables(word) {
   return plain.match(/[aeiouy]+/g)?.length ?? Math.max(1, Math.round(plain.length / 2))
 }
 
-const SHOW_AHEAD = 0.3 // seconds a line is highlighted before its first word is sung
+const SHOW_AHEAD = 1 // seconds a line turns white before its first word is sung
 
 // measured[line][word] = [start, end] for the words that were recognised in the vocals.
-function timeWords(source, shift = 0, measured = {}) {
+// starts: line starts for lyrics without times of their own, null for a line that was not heard yet.
+function timeWords(source, shift = 0, measured = {}, starts = null) {
+  if (starts) source = source.map((line, i) => ({ ...line, time: starts[i] ?? Infinity }))
   const timed = source.map((line, i) => {
     const words = line.text.split(/\s+/).filter(Boolean).map(text => ({ text, size: syllables(text) }))
     return { ...line, words, size: words.reduce((sum, word) => sum + word.size, 0),
-             gap: (source[i + 1]?.time ?? Infinity) - line.time }
+             gap: isFinite(line.time) ? (source[i + 1]?.time ?? Infinity) - line.time : Infinity }
   })
   const paces = timed.filter(l => l.size && isFinite(l.gap)).map(l => l.gap / l.size).sort((a, b) => a - b)
   // Between 0.1 and 0.6 s per syllable, so long pauses after lines do not slow the whole song down.
   const pace = Math.min(0.6, Math.max(0.1, paces[Math.floor(paces.length / 2)] ?? 0.3))
-  let lineEnd = 0
+  let lineEnd = 0, previousEnd = 0
   timed.forEach((line, i) => {
     const heard = measured[i] ?? {}
     const known = Object.keys(heard).map(Number).sort((a, b) => a - b)
@@ -114,7 +130,10 @@ function timeWords(source, shift = 0, measured = {}) {
       }
       start = word.end = Math.max(word.end, word.start + 0.05)
     })
-    lineEnd = start
+    // Move on early, but let the line before it finish first.
+    // The first line stays where it is, below the countdown.
+    line.showAt = previousEnd ? Math.max(line.time - SHOW_AHEAD, Math.min(previousEnd, line.time - 0.1)) : line.time
+    previousEnd = lineEnd = start
   })
   return timed
 }
@@ -133,9 +152,13 @@ function showSource() {
   const shift = state?.shift ?? 0
   const adjusted = status === 'found' && shift
     ? `, ${Math.abs(shift).toFixed(1).replace('.', ',')} s ${shift > 0 ? 'later' : 'eerder'} gezet` : ''
-  const text = (sources[status] ?? '') + adjusted
+  const total = lines.reduce((sum, line) => sum + line.words.length, 0)
+  const known = Object.values(state?.words ?? {}).reduce((sum, words) => sum + Object.keys(words).length, 0)
+  const learned = status === 'found' && known ? `, ${Math.round(100 * known / total)}% van de woorden herkend` : ''
+  const untimed = status === 'found' && state?.starts ? ' zonder tijden, de app leert die nu zelf' : ''
+  const text = state?.problem ?? (sources[status] ?? '') + untimed + adjusted + learned
   if ($('source').textContent !== text) $('source').textContent = text
-  $('source').className = status
+  $('source').className = state?.problem ? 'error' : status
   $('source').hidden = !state?.track
 }
 
@@ -171,42 +194,67 @@ async function poll() {
         $('artist').textContent = next.track.artist
         showLines({ status: 'loading', lines: [] })
       }
-      if (status === 'loading') {
+      if (status === 'loading' || status === 'error') {
         const result = await (await fetch(`/lyrics?id=${encodeURIComponent(shownTrack)}`)).json()
-        if (result.status !== 'loading') showLines(result)
+        if (result.status !== status) showLines(result)
       }
+    } else {
+      $('lines').replaceChildren(); lines = []; shownTrack = null
+      $('message').textContent = next.problem ?? 'Speel iets af in Spotify'
     }
     showSource()
   } catch { state = null; $('source').hidden = true; $('message').textContent = 'De karaoke is gestopt'; $('lines').replaceChildren(); shownTrack = null }
   setTimeout(poll, 200)
 }
 
+const COUNT_FROM = 4 // seconds
+const READY = 1.5 // seconds "Klaar?" is shown before the count
+const LONG_INTRO = 5 // seconds without singing at the start that are worth a countdown
+
+function showCountdown(index, position) {
+  const next = lines.findIndex((line, i) => i > index && line.words.length)
+  const begun = lines.some((line, i) => i <= index && line.words.length)
+  const expected = next < 0 ? Infinity : lines[next].words[0].start
+  // Only at the start of the song, and to the moment the voice really starts, not to the time in the lyrics.
+  const intro = state.silences.find(([from, to]) => from === 0 && position < to && Math.abs(to - expected) < 2)
+  const wait = intro ? intro[1] - position : Infinity
+  const worthIt = !begun && intro && intro[1] >= LONG_INTRO
+  const text = !worthIt || wait > COUNT_FROM + READY ? '' : wait > COUNT_FROM ? 'Klaar?' : String(Math.ceil(wait))
+  if ($('countdown').textContent === text) return
+  $('countdown').textContent = text
+  document.body.classList.toggle('counting', text !== '')
+  $('countdown').classList.remove('tick')
+  if (text) { void $('countdown').offsetWidth; $('countdown').classList.add('tick') }
+}
+
 function draw() {
   requestAnimationFrame(draw)
-  if (!state?.track || !lines.length) { $('countdown').textContent = ''; return }
-  const newTiming = JSON.stringify([state.shift, state.words])
+  if (!state?.track || !lines.length) { $('countdown').textContent = ''; document.body.classList.remove('counting'); return }
+  const newTiming = JSON.stringify([state.shift, state.words, state.starts])
   const position = state.position + (state.playing ? Date.now() / 1000 - state.at : 0) + offset
   if (newTiming !== timing) {
     timing = newTiming
     // Keep the line that is being sung as it is: new measurements only change what comes next.
     const singing = position < lastPosition - 1 ? null : lines[current]
-    lines = timeWords(source, state.shift, state.words)
+    lines = timeWords(source, state.shift, state.words, state.starts)
     if (singing) lines[current] = singing
   }
-  let index = lines.findLastIndex(line => line.time - SHOW_AHEAD <= position)
+  ;[...$('lines').children].forEach((p, i) => {
+    p.classList.toggle('human', state.turns[i] === 'human')
+    p.classList.toggle('computer', state.turns[i] === 'computer')
+  })
+  let index = lines.findLastIndex(line => line.showAt <= position)
   if (position >= lastPosition - 1 && current !== null && index < current) index = current
   lastPosition = position
   if (index !== current) {
     current = index
-    ;[...$('lines').children].forEach((p, i) => { p.className = i === index ? 'now' : i < index ? 'sung' : '' })
+    ;[...$('lines').children].forEach((p, i) => { p.classList.remove('now', 'sung', 'next'); if (i <= index) p.classList.add(i === index ? 'now' : 'sung') })
     const p = $('lines').children[Math.max(index, 0)]
-    $('lines').style.transform = `translateY(${innerHeight * 0.36 - p.offsetTop - p.offsetHeight / 2}px)`
+    $('lines').style.transform = `translateY(${innerHeight * 0.36 - p.offsetTop - p.offsetHeight / 2 + (index < 0 ? innerHeight * 0.16 : 0)}px)`
   }
+  $('lines').children[index + 1]?.classList.toggle('next', lines[index + 1].time - SHOW_AHEAD <= position)
   if (index >= 0) fillWords(lines[index], $('lines').children[index], position)
-  // Count down the last seconds of an intro or instrumental part.
-  const next = lines[index + 1], wait = next ? next.time - position : 0
-  const silent = index < 0 || !lines[index].text
-  $('countdown').textContent = silent && next?.text && wait <= 3 ? '●'.repeat(Math.ceil(wait)) : ''
+  showCountdown(index, position)
 }
 shift(0); poll(); draw()
 </script>

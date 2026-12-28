@@ -46,11 +46,24 @@ func pid(_ process: AudioObjectID) -> pid_t {
 
 guard CommandLine.arguments.count == 2 else { fail("usage: capture <bundle-id-prefix | pid>") }
 let target = CommandLine.arguments[1]
-let targets = audioProcesses().filter { process in
-    if let wanted = pid_t(target) { return pid(process) == wanted }
-    return bundleID(process).hasPrefix(target)
+func targetProcesses() -> [AudioObjectID] {
+    audioProcesses().filter { process in
+        if let wanted = pid_t(target) { return pid(process) == wanted }
+        return bundleID(process).hasPrefix(target)
+    }
 }
-if targets.isEmpty { fail("no audio process found for \(target); is the app open and has it played something?") }
+
+func defaultOutput() -> AudioObjectID {
+    var addr = address(kAudioHardwarePropertyDefaultOutputDevice)
+    var value = AudioObjectID(kAudioObjectUnknown)
+    var size = UInt32(MemoryLayout<AudioObjectID>.size)
+    _ = AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &addr, 0, nil, &size, &value)
+    return value
+}
+
+let targets = targetProcesses()
+let output = defaultOutput()
+if targets.isEmpty { fail("Wacht op Spotify") }
 
 let description = CATapDescription(stereoMixdownOfProcesses: targets)
 description.isPrivate = true
@@ -73,20 +86,41 @@ let aggregateDescription: [String: Any] = [
 var device = AudioObjectID(kAudioObjectUnknown)
 check(AudioHardwareCreateAggregateDevice(aggregateDescription as CFDictionary, &device), "create device")
 
+// macOS divides the level of a tap by the number of stereo pairs of the output device, so undo that.
+func stereoPairs(_ device: AudioObjectID) -> Float {
+    var addr = AudioObjectPropertyAddress(
+        mSelector: kAudioDevicePropertyStreamConfiguration, mScope: kAudioObjectPropertyScopeOutput,
+        mElement: kAudioObjectPropertyElementMain)
+    var size: UInt32 = 0
+    guard AudioObjectGetPropertyDataSize(device, &addr, 0, nil, &size) == noErr, size > 0 else { return 1 }
+    let raw = UnsafeMutableRawPointer.allocate(byteCount: Int(size), alignment: MemoryLayout<AudioBufferList>.alignment)
+    defer { raw.deallocate() }
+    guard AudioObjectGetPropertyData(device, &addr, 0, nil, &size, raw) == noErr else { return 1 }
+    let list = UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
+    return max(1, Float(list.reduce(0) { $0 + Int($1.mNumberChannels) } / 2))
+}
+let level = stereoPairs(output)
+
 let queue = DispatchQueue(label: "capture", qos: .userInteractive)
 var ioProc: AudioDeviceIOProcID?
 check(AudioDeviceCreateIOProcIDWithBlock(&ioProc, device, queue) { _, input, _, _, _ in
     let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
-    guard let first = buffers.first, first.mNumberChannels == 2, var data = first.mData else { return }
+    guard let first = buffers.first, first.mNumberChannels == 2, let captured = first.mData else { return }
     var remaining = Int(first.mDataByteSize)
-    while remaining > 0 {
-        let written = write(STDOUT_FILENO, data, remaining)
-        if written <= 0 {
-            DispatchQueue.main.async { stop() }  // the reader is gone
-            return
+    let samples = UnsafeBufferPointer(
+        start: captured.assumingMemoryBound(to: Float.self), count: remaining / MemoryLayout<Float>.size)
+    var louder = samples.map { $0 * level }
+    louder.withUnsafeMutableBytes { bytes in
+        var data = bytes.baseAddress!
+        while remaining > 0 {
+            let written = write(STDOUT_FILENO, data, remaining)
+            if written <= 0 {
+                DispatchQueue.main.async { stop() }  // the reader is gone
+                return
+            }
+            data += written
+            remaining -= written
         }
-        data += written
-        remaining -= written
     }
 }, "create io proc")
 
@@ -110,7 +144,11 @@ let signalSources = [SIGINT, SIGTERM].map { number -> DispatchSourceSignal in
 let parent = getppid()
 let parentCheck = DispatchSource.makeTimerSource(queue: .main)
 parentCheck.schedule(deadline: .now() + 1, repeating: 1)
-parentCheck.setEventHandler { if getppid() != parent { stop() } }
+parentCheck.setEventHandler {
+    // Stop when nobody listens anymore. Also when the app was restarted or the sound goes to another device:
+    // karaoke.py then starts a new capture that fits the new situation.
+    if getppid() != parent || targetProcesses() != targets || defaultOutput() != output { stop() }
+}
 parentCheck.resume()
 
 FileHandle.standardError.write(Data("\(Int(format.mSampleRate))\n".utf8))

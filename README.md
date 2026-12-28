@@ -15,12 +15,34 @@ Schermopname en systeemaudio.
 Het geluid loopt ruim 8 seconden achter op Spotify. De tekst volgt het geluid dat uit de speaker komt. Loopt hij
 bij een nummer niet gelijk, stel hem dan bij met de pijltjes links en rechts.
 
+Aan het begin van een nummer telt het scherm af: Klaar? 4, 3, 2, 1.
+
+In een duet zingt de computer de eerste regel met de originele zang en jij de volgende. Kies dat onderin het scherm.
+Op jouw beurt is de hoofdzang altijd weg; de schuif Koortjes blijft gelden.
+
+## Onthouden
+
+De app leert een nummer terwijl het speelt: songtekst, verschuiving en de tijd van elk herkend woord komen in `songs/`. Daar staat ook wat het
+spraakmodel hoorde en hoe hard de zang was (`.npz`, geen audio), om verbeteringen op echte nummers te testen.
+De volgende keer zijn die vanaf het begin bekend, ook zonder internet. Speel een lijst voor een feestje dus een keer
+vooraf af. Klopt een nummer niet, verwijder dan het bestand in `songs/` en speel het opnieuw.
+
+## Herstellen
+
+De app gaat vanzelf verder als Spotify opnieuw start, het geluid naar een ander apparaat gaat, de Mac heeft geslapen of
+LRCLIB even niet bereikbaar is. Een tweede keer starten opent alleen het scherm.
+
+## Onderdelen
+
 - `capture.swift`: vangt het geluid van een app op en dempt die app.
+- `audio.py`: opvangen en afspelen, en opnieuw beginnen na een onderbreking.
 - `separator.py`: haalt de zang eruit met Demucs (`htdemucs`), per seconde.
+- `loudness.py`: mengt muziek, zang en koortjes volgens de schuiven (`levels.json`), op het volume van het origineel.
 - `spotify.py`: koppelt nummer en positie in Spotify aan het opgevangen geluid.
 - `lyrics.py`: zoekt songteksten met tijden bij LRCLIB (artiest, titel, album en duur worden verstuurd).
-- `words.py`: zoekt met een spraakmodel wanneer elk woord gezongen wordt. Het model (MMS, 1,2 GB, licentie alleen voor
-  niet-commercieel gebruik) wordt de eerste keer opgehaald en draait lokaal. `shifts.json` bewaart per nummer de verschuiving.
-- `loudness.py`: mengt muziek, zang en koortjes volgens de schuiven op het scherm (`levels.json`), op het volume van het origineel.
+- `words.py`, `matching.py`: zoeken met een spraakmodel wanneer elk woord gezongen wordt. Het model (MMS, 1,2 GB, licentie
+  alleen voor niet-commercieel gebruik) wordt de eerste keer opgehaald en draait lokaal.
+- `duet.py`: bepaalt wie er aan de beurt is.
+- `songbook.py`: bewaart wat per nummer geleerd is.
 - `screen.py`, `screen.html`: het tekstscherm, alleen bereikbaar op deze computer.
-- `karaoke.py`: verbindt alles en speelt het geluid af.
+- `karaoke.py`: verbindt alles.

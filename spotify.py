@@ -3,6 +3,7 @@
 import json
 import subprocess
 import threading
+import time
 from bisect import bisect_right
 from dataclasses import dataclass
 
@@ -70,27 +71,45 @@ class Timeline:
         return sample.track, sample.position + elapsed, sample.playing
 
 
-def follow(timeline: Timeline, capture_second, on_track) -> subprocess.Popen:
+class Follower:
     """Fills the timeline in the background. capture_second converts a clock time to a second of captured audio."""
-    process = subprocess.Popen(
-        ["osascript", "-l", "JavaScript", "-e", POLL_SCRIPT], stdout=subprocess.PIPE, text=True
-    )
 
-    def read():
-        current = None
-        for line in process.stdout:
+    def __init__(self, timeline: Timeline, capture_second, on_track):
+        self._timeline = timeline
+        self._capture_second = capture_second
+        self._on_track = on_track
+        self._process = None
+        self._closed = False
+        threading.Thread(target=self._keep_reading, daemon=True).start()
+
+    def close(self):
+        self._closed = True
+        if self._process:
+            self._process.terminate()
+            self._process.wait()
+
+    def _keep_reading(self):
+        while not self._closed:
+            self._process = subprocess.Popen(
+                ["osascript", "-l", "JavaScript", "-e", POLL_SCRIPT], stdout=subprocess.PIPE, text=True
+            )
+            self._read(self._process.stdout)
+            if not self._closed:
+                time.sleep(2)
+
+    def _read(self, stream):
+        current = problem = None
+        for line in stream:
             data = json.loads(line)
-            if "error" in data:
-                print(f"\nSpotify uitlezen mislukt: {data['error']}")
-                continue
-            second = capture_second(data["at"])
+            if data.get("error") != problem:
+                problem = data.get("error")
+                if problem:
+                    print(f"\nSpotify uitlezen mislukt: {problem}")
+            second = None if problem else self._capture_second(data["at"])
             if second is None:
                 continue
             track = Track(**data["track"])
-            timeline.add(Sample(second=second, position=data["position"], playing=data["playing"], track=track))
+            self._timeline.add(Sample(second=second, position=data["position"], playing=data["playing"], track=track))
             if track.id != current:
                 current = track.id
-                on_track(track)
-
-    threading.Thread(target=read, daemon=True).start()
-    return process
+                self._on_track(track)

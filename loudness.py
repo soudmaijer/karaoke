@@ -12,20 +12,22 @@ KNEE = 0.8  # above this level peaks are rounded off instead of clipped
 
 
 class Levels:
-    """How much of the vocals to keep, 0.0 to 1.0. Remembered between runs."""
+    """How much of the vocals to keep, 0.0 to 1.0, and after how many lines a duet changes turns. Remembered between runs."""
 
     def __init__(self, memory: Path):
         self._memory = memory
         self.lead = self.backing = 0.0
+        self.duet = 0  # 0: no duet
         if memory.exists():
             self.set(**json.loads(memory.read_text()))
 
-    def set(self, lead: float, backing: float):
+    def set(self, lead: float, backing: float, duet: int = 0):
         self.lead, self.backing = (min(1.0, max(0.0, float(level))) for level in (lead, backing))
+        self.duet = min(4, max(0, int(duet)))
         self._memory.write_text(json.dumps(self.as_dict()))
 
     def as_dict(self) -> dict:
-        return {"lead": self.lead, "backing": self.backing}
+        return {"lead": self.lead, "backing": self.backing, "duet": self.duet}
 
 
 class Loudness:

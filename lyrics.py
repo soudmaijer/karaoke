@@ -3,10 +3,12 @@
 import json
 import re
 import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
+from songbook import SongBook
 from spotify import Track
 
 API = "https://lrclib.net/api"
@@ -50,36 +52,63 @@ def _get(path: str, **params) -> list | dict | None:
         raise
 
 
-def find(track: Track) -> list[dict] | None:
+def plain_lines(results: list[dict]) -> list[dict] | None:
+    """Lyrics without usable times: words.py finds those itself, while the song plays."""
+    texts = [r["plainLyrics"] for r in results if r.get("plainLyrics")]
+    lines = parse_lrc("\n".join(f"[0:00]{line}" for line in texts[0].splitlines())) if texts else []
+    return [line for line in lines if line["text"]] or None
+
+
+def find(track: Track) -> tuple[list[dict] | None, bool]:
+    """Returns the lines and whether they have times."""
     exact = _get("get", artist_name=track.artist, track_name=track.title, album_name=track.album,
                  duration=round(track.duration))
-    text = best_match([exact], track.duration) if exact else None
+    results = [exact] if exact else []
+    text = best_match(results, track.duration)
     if not text:
         plain_title = re.split(r" - | \(", track.title)[0]  # drops "- Remastered 2011" and "(Live)"
-        results = _get("search", artist_name=track.artist, track_name=plain_title) or []
+        results += _get("search", artist_name=track.artist, track_name=plain_title) or []
         text = best_match(results, track.duration)
-    return parse_lrc(text) if text else None
+    if text and (lines := parse_lrc(text)):
+        return lines, True
+    return plain_lines(results), False
+
+
+RETRY_AFTER = (2, 5, 10, 30, 60, 60)  # seconds, when LRCLIB cannot be reached
 
 
 class LyricsStore:
-    """Looks up lyrics in the background and remembers them while the app runs."""
+    """Looks up lyrics in the background. Lyrics that were found before come from the song book, also offline."""
 
-    def __init__(self):
+    def __init__(self, songs: SongBook):
+        self._songs = songs
         self._found: dict[str, dict] = {}
 
     def load(self, track: Track):
-        if track.id in self._found and self._found[track.id]["status"] != "error":
+        if self._found.get(track.id, {"status": "error"})["status"] != "error":
+            return
+        if known := self._songs.get(track.id).get("lines"):
+            self._found[track.id] = {"status": "found", "lines": known}
             return
         self._found[track.id] = {"status": "loading", "lines": []}
         threading.Thread(target=self._load, args=(track,), daemon=True).start()
 
     def _load(self, track: Track):
-        try:
-            lines = find(track)
+        for wait in (*RETRY_AFTER, None):
+            try:
+                lines, timed = find(track)
+            except (OSError, ValueError) as error:
+                print(f"\nSongtekst ophalen mislukt: {error}")
+                self._found[track.id] = {"status": "error", "lines": []}
+                if wait:
+                    time.sleep(wait)
+                continue
+            if lines:
+                self._songs.update(track.id, title=track.title, artist=track.artist, lines=lines, timed=timed)
             self._found[track.id] = {"status": "found" if lines else "missing", "lines": lines or []}
-        except (OSError, ValueError) as error:
-            print(f"\nSongtekst ophalen mislukt: {error}")
-            self._found[track.id] = {"status": "error", "lines": []}
+            return
 
     def get(self, track_id: str) -> dict:
-        return self._found.get(track_id, {"status": "loading", "lines": []})
+        found = self._found.get(track_id, {"status": "loading", "lines": []})
+        # The lines may have been given better times since they were found.
+        return {**found, "lines": self._songs.get(track_id).get("lines", found["lines"])}

@@ -26,6 +26,10 @@ class LiveSeparator:
         self.tail = np.zeros((FADE, 2), np.float32)
         self.fade_in = np.linspace(0, 1, FADE, dtype=np.float32)[:, None]
 
+    def reset(self):
+        self.window[:] = 0
+        self.tail[:] = 0
+
     def process(self, hop: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Returns the music and the removed vocals of one hop."""
         self.window = np.concatenate([self.window[HOP:], hop])

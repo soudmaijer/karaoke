@@ -2,7 +2,9 @@ import numpy as np
 
 from loudness import MAX_GAIN, Levels, Loudness, mix
 from spotify import Sample, Timeline, Track
-from words import FRAME, RATE, WINDOW, WordTimer, letters, match
+from matching import FRAME, letters, match, match_song, phrases, time_lyrics
+from songbook import SongBook
+from words import RATE, WINDOW, Recording, WordTimer
 
 SONG = Track(id="song", title="A", artist="X", album="", duration=100)
 
@@ -40,7 +42,7 @@ def test_a_word_that_is_not_heard_is_skipped():
 
 
 def timer(tmp_path, scores):
-    result = WordTimer(listen=lambda vocals: scores, memory=tmp_path / "shifts.json")
+    result = WordTimer(listen=lambda vocals: scores, songs=SongBook(tmp_path / "songs"))
     result.add(np.random.default_rng(0).normal(0, 0.1, (WINDOW * RATE, 2)), rate=RATE, second=0)
     return result
 
@@ -89,5 +91,52 @@ def test_lead_and_backing_vocals_have_their_own_level():
 
 
 def test_levels_are_limited_and_remembered(tmp_path):
-    Levels(memory=tmp_path / "levels.json").set(lead=0.2, backing=7)
-    assert Levels(memory=tmp_path / "levels.json").as_dict() == {"lead": 0.2, "backing": 1.0}
+    Levels(memory=tmp_path / "levels.json").set(lead=0.2, backing=7, duet=2)
+    assert Levels(memory=tmp_path / "levels.json").as_dict() == {"lead": 0.2, "backing": 1.0, "duet": 2}
+
+
+def test_a_whole_song_is_matched_even_when_the_lyrics_are_seconds_off():
+    names, sung = ["nelis", "leentje", "bootje", "gracht"], [10.0, 20.0, 30.0, 40.0]
+    scores = spoken(int(50 / FRAME), [(name, int(at / FRAME)) for name, at in zip(names, sung)])
+    found, shift = match_song(scores, [{"time": at - 2.5, "text": name} for name, at in zip(names, sung)], shift=0.0)
+    assert [round(found[n, 0][0]) for n in range(4)] == sung
+    assert abs(shift - 2.5) < 0.1
+
+
+def test_recording_only_counts_lines_that_were_heard_completely():
+    recording = Recording()
+    recording.add(spoken(int(16 / FRAME), []), begin=10, vocals=np.zeros(16 * RATE, np.float32))
+    lines = [{"time": time, "text": "la"} for time in (6, 12, 16, 24)]
+    assert recording.heard_lines(lines, shift=0) == {1, 2}
+
+
+def test_lyrics_without_times_get_them_from_the_singing():
+    sung = [("nelis", 10.0), ("bootje", 20.0), ("refrein", 30.0), ("bootje", 40.0)]
+    scores = spoken(int(50 / FRAME), [(word, int(at / FRAME)) for word, at in sung])
+    lines = [{"time": 0, "text": text} for text in ("nelis", "bootje", "onverstaanbaar", "refrein", "bootje", "gracht")]
+    found, starts = time_lyrics(scores, lines, from_start=True)
+    assert [starts[n] for n in (0, 1, 3, 4)] == [10.0, 20.0, 30.0, 40.0]
+    assert 20 < starts[2] < 30
+    assert starts[5] is None and (2, 0) not in found
+
+
+def test_a_line_is_not_stretched_to_a_word_much_later():
+    scores = spoken(int(50 / FRAME), [("high", 500), ("hopes", 520), ("high", 1000), ("hopes", 2300), ("bootje", 2350)])
+    lines = [{"time": 0, "text": text} for text in ("high hopes", "high hopes", "bootje")]
+    found, _starts = time_lyrics(scores, lines, from_start=True)
+    assert (1, 0) not in found or (1, 1) not in found or found[1, 1][0] - found[1, 0][0] < 5
+
+
+def test_phrases_are_split_at_a_breath():
+    loudness = np.full(int(10 / FRAME), 0.001)
+    for begin, end in ((1, 3), (3.1, 4), (6, 8)):
+        loudness[int(begin / FRAME) : int(end / FRAME)] = 0.1
+    assert [(round(begin), round(end)) for begin, end in phrases(loudness)] == [(1, 4), (6, 8)]
+
+
+def test_lines_that_are_not_understood_start_with_a_phrase():
+    scores = spoken(int(40 / FRAME), [("nelis", 100), ("gracht", 1000)])
+    lines = [{"time": 0, "text": text} for text in ("nelis", "onverstaanbaar", "gracht", "refrein", "bootje", "leentje")]
+    sung = [(2.0, 4.0), (9.0, 14.0), (20.0, 22.0), (25.0, 28.0), (30.0, 33.0), (36.0, 39.0)]
+    _found, starts = time_lyrics(scores, lines, from_start=True, sung=sung)
+    assert starts == [2.0, 9.0, 20.0, 25.0, 30.0, None]

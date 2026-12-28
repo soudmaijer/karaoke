@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 PORT = 8765
+URL = f"http://127.0.0.1:{PORT}"
 PAGE = Path(__file__).parent / "screen.html"
 
 
@@ -25,12 +26,12 @@ def serve(get_state, get_lyrics, set_levels) -> str:
 
         def do_POST(self):
             # Only our own page may change something, not another site that is open in the browser.
-            if self.path != "/levels" or self.headers.get("Origin") != f"http://127.0.0.1:{PORT}":
+            if self.path != "/levels" or self.headers.get("Origin") != URL:
                 self.send_error(403)
                 return
             try:
                 wanted = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1000)))
-                set_levels(lead=float(wanted["lead"]), backing=float(wanted["backing"]))
+                set_levels(lead=float(wanted["lead"]), backing=float(wanted["backing"]), duet=int(wanted["duet"]))
             except (ValueError, KeyError, TypeError):
                 self.send_error(400)
                 return
@@ -48,4 +49,4 @@ def serve(get_state, get_lyrics, set_levels) -> str:
 
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    return f"http://127.0.0.1:{PORT}"
+    return URL

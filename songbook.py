@@ -1,0 +1,49 @@
+"""Remembers what was learned about each song: its lyrics and when every word is sung. No audio."""
+
+import json
+import os
+from pathlib import Path
+from urllib.parse import quote
+
+
+class SongBook:
+    def __init__(self, folder: Path):
+        self._folder = folder
+        self._folder.mkdir(exist_ok=True)
+        self._songs: dict[str, dict] = {}
+
+    def get(self, track_id: str) -> dict:
+        """The song's lines, shift and words, as far as known. words: {line: {word: [start, end]}}"""
+        if track_id not in self._songs:
+            self._songs[track_id] = self._read(track_id)
+        return self._songs[track_id]
+
+    def update(self, track_id: str, **changes):
+        self._songs[track_id] = {**self.get(track_id), **changes}
+        path = self._path(track_id)
+        temporary = path.with_suffix(".tmp")
+        temporary.write_text(json.dumps(self._songs[track_id], ensure_ascii=False))
+        os.replace(temporary, path)  # all or nothing, so a crash cannot leave half a file
+
+    def learn(self, track_id: str, found: dict[tuple, tuple], heard_lines: set[int], shift: float):
+        """Adds the words of the lines that were heard, unless an earlier time gave more words for that line."""
+        words = dict(self.get(track_id).get("words", {}))
+        for line in heard_lines:
+            fresh = {word: [round(t[0], 2), round(t[1], 2)] for (number, word), t in sorted(found.items()) if number == line}
+            if fresh and len(fresh) >= len(words.get(line, {})):
+                words[line] = fresh
+        self.update(track_id, words=words, shift=shift)
+
+    def recording(self, track_id: str) -> Path:
+        return self._path(track_id).with_suffix(".npz")
+
+    def _path(self, track_id: str) -> Path:
+        return self._folder / f"{quote(track_id, safe='')[:200]}.json"
+
+    def _read(self, track_id: str) -> dict:
+        try:
+            song = json.loads(self._path(track_id).read_text())
+            words = {int(n): {int(w): t for w, t in line.items()} for n, line in song.get("words", {}).items()}
+            return {**song, "words": words}
+        except (OSError, ValueError, AttributeError):
+            return {}  # not there yet, or damaged: learn it again
