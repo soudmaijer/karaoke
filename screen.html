@@ -51,10 +51,11 @@
   label { display: flex; align-items: center; gap: 10px }
   label:first-of-type { margin-left: auto }
   footer { position: relative; padding-right: 248px }
-  #mixer { position: absolute; right: 32px; bottom: 20px; z-index: 4; display: flex; gap: 8px; padding: 14px 12px 12px; border-radius: 12px;
-           background: linear-gradient(#232939, #171b28); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008; transition: opacity .2s }
-  #mixer.unused { opacity: .4 } /* in a duet the turns decide who is heard */
-  #mixer label { flex-direction: column; gap: 8px; width: 84px; margin: 0; font-size: 16px }
+  #mixer { position: absolute; right: 32px; bottom: 20px; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
+           background: linear-gradient(#232939, #171b28); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
+  #faders { display: flex; gap: 8px; transition: opacity .2s }
+  .unused #faders { opacity: .4 } /* in a duet the turns decide who is heard */
+  #faders label { flex-direction: column; gap: 8px; width: 84px; margin: 0; font-size: 16px }
   #mixer output { width: auto; font-size: 15px; padding: 2px 8px; border-radius: 4px; background: #0b0d14; color: #ffd34d }
   #mixer input { appearance: none; writing-mode: vertical-lr; direction: rtl; width: 64px; height: 170px; margin: 0; cursor: grab;
                  /* the slot the fader slides in, between the marks of the scale */
@@ -67,6 +68,8 @@
   #mixer input::-moz-range-track { background: none }
   #mixer input::-moz-range-thumb { width: 44px; height: 26px; border-radius: 4px; border: 1px solid #0b0d14;
     background: linear-gradient(#e8ebf2, #aab2c4 44%, #d99a00 44% 56%, #aab2c4 56%, #7d869b); box-shadow: 0 3px 6px #000a }
+  #turns { justify-content: space-between; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid #333b50; font-size: 16px }
+  #turns select { padding: 6px 4px; font-size: 15px }
   #mixer input:active { cursor: grabbing }
   #mixer input:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px; border-radius: 6px }
   select { font: inherit; color: #fff; background: #262c3d; border: 0; border-radius: 8px; padding: 6px 10px }
@@ -85,11 +88,13 @@
   Tekst <button id="later">Later</button><span id="offset"></span><button id="earlier">Eerder</button>
   <span>of de pijltjes</span>
   <button id="prepare" title="Speel een afspeellijst vooraf stil af, zodat de app alle nummers leert">Voorbereiden</button>
-  <label title="De computer zingt de eerste regel met de originele zang, jij de volgende">Duet
-    <select id="duet"><option value="0">Uit</option><option value="1">Per regel</option><option value="2">Per 2 regels</option></select></label>
   <div id="mixer">
+    <div id="faders">
     <label title="De hoofdzanger, meestal midden in het geluid"><output id="leadShown"></output><input id="lead" type="range" min="0" max="100" step="5">Zang</label>
     <label title="Stemmen aan de zijkanten van het geluid"><output id="backingShown"></output><input id="backing" type="range" min="0" max="100" step="5">Koortjes</label>
+    </div>
+    <label id="turns" title="De computer zingt de eerste regel met de originele zang, jij de volgende">Duet
+    <select id="duet"><option value="0">Uit</option><option value="1">Per regel</option><option value="2">Per 2 regels</option></select></label>
   </div>
 </footer>
 <script>
