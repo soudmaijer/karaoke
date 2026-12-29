@@ -4,9 +4,9 @@ import subprocess
 import threading
 import time
 
-from lyrics import LyricsStore
-from songbook import SongBook
-from spotify import Sample, Track
+from karaoke.lyrics.lrclib import LyricsStore
+from karaoke.lyrics.songbook import SongBook
+from karaoke.spotify.timeline import Sample, Track
 
 SEEN_AGAIN = 3  # songs in a row that were already played: the list has started over
 NEAR_END = 5  # seconds

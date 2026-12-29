@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import quote
 
-from matching import FRAME
+from karaoke.lyrics.matching import FRAME
 
 HEARD = 0.9  # part of a song
 

@@ -17,11 +17,12 @@ move along word by word. Three requirements matter most:
 
 - Reply to the user in Dutch, briefly and in plain language. Code, comments, tests, commits and documentation are in English.
   Texts on the screen are in Dutch. Do not use em-dashes.
-- Keep the code simple and readable. Do not add a web framework or a build step: the screen is a single `screen.html`.
+- Keep the code simple and readable. Do not add a web framework or a build step: the screen is a single
+  `karaoke/web/screen.html`.
 - Commit and push only when the user asks, with Conventional Commits. The repository on GitHub is public.
 - Reproduce a bug before fixing it, and capture it in a test. Run `uv run pytest -q` before every commit.
 - Never save audio. Send out only artist, title, album and duration, with a generic User-Agent.
-- Do not commit `songs/`, `levels.json` or the `capture` binary; they are in `.gitignore`.
+- Do not commit `songs/`, `levels.json` or `build/`; they are in `.gitignore`.
 
 ### The app is often running while you work
 
@@ -30,6 +31,13 @@ move along word by word. Three requirements matter most:
 - Python changes need a restart. That stops the music and fills the buffer again, so wait for a pause or the end of the song.
 - Stop with SIGTERM or Ctrl-C, not SIGKILL. That keeps what was learned and does not leave Spotify muted.
 - If a test needs to control Spotify, say so first and restore the song, position and pause afterwards.
+
+### Where things go
+
+- `karaoke/sound`, `spotify`, `lyrics`, `modes` and `web` each cover one subject; `app.py` connects them. The table in the README
+  says what each file does. Import with the full path (`from karaoke.lyrics.matching import ...`).
+- `run.sh` builds `native/capture.swift` into `build/capture` and starts `python -m karaoke`.
+- `docs/` holds the images of the README. Only use made-up songs in screenshots: real lyrics are protected by copyright.
 
 ## Core concepts
 

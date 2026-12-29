@@ -11,9 +11,10 @@ import numpy as np
 import sounddevice as sd
 import soxr
 
-from loudness import Levels, mix
-from separator import HOP, SAMPLE_RATE
+from karaoke.sound.loudness import Levels, mix
+from karaoke.sound.separator import HOP, SAMPLE_RATE
 
+CAPTURE = Path(__file__).parents[2] / "build" / "capture"  # made by run.sh
 FRAME_BYTES = 8  # stereo float32
 BUFFER = 7  # hops of a second to have ready before playing: words are only recognised well with some singing after them
 BUFFER_UNKNOWN = 20  # the same for a song that is sung for the first time
@@ -55,7 +56,7 @@ class Capture:
         while not self._closed:
             self._last_audio = time.time()
             self._process = subprocess.Popen(
-                [str(Path(__file__).parent / "capture"), self._app], stdout=subprocess.PIPE, stderr=subprocess.PIPE
+                [str(CAPTURE), self._app], stdout=subprocess.PIPE, stderr=subprocess.PIPE
             )
             message = self._process.stderr.readline().decode().strip().removeprefix("ERROR ")
             if message.isdigit():

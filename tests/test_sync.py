@@ -1,5 +1,5 @@
-from lyrics import best_match, parse_lrc
-from spotify import Sample, Timeline, Track
+from karaoke.lyrics.lrclib import best_match, parse_lrc
+from karaoke.spotify.timeline import Sample, Timeline, Track
 
 SONG = Track(id="a", title="A", artist="X", album="", duration=100)
 NEXT = Track(id="b", title="B", artist="X", album="", duration=100)

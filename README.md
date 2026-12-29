@@ -3,12 +3,25 @@
 Sing along with any song in Spotify. The app removes the vocals live and shows the lyrics in the browser, colouring each word
 as it is sung. No audio is saved.
 
+![A duet: the line of the singer is coloured word by word, with the mixer at the bottom right](docs/singing.png)
+
 The interface is in Dutch. This README gives the Dutch labels where you need them.
 
-## Getting started
+## System requirements
 
-You need a Mac with an Apple chip, the Spotify app, [uv](https://docs.astral.sh/uv/) and the Xcode Command Line Tools
-(`swiftc`).
+| | Needed |
+|---|---|
+| Mac | Apple chip (M1 or later) |
+| macOS | 14.2 or later, for recording the sound of one app |
+| Memory | 16 GB recommended: the app itself uses about 2.6 GB |
+| Disk | About 3 GB for the models and Python packages |
+| Software | The Spotify desktop app, [uv](https://docs.astral.sh/uv/) and the Xcode Command Line Tools (`xcode-select --install`) |
+| Internet | For Spotify, for the first start and for the lyrics of songs the app does not know yet |
+
+Developed and tested only on an M4 Pro with macOS 27.2. There, one second of music takes about 0.4 seconds to process. A slower
+Mac works as long as this stays well below one second; the terminal shows it as "rekentijd" (processing time).
+
+## Getting started
 
     ./run.sh                 # starts the app and opens http://127.0.0.1:8765
     ./run.sh --no-browser    # does not open the screen
@@ -48,6 +61,8 @@ the computer sings on. The chevron or the M key hides the mixer and brings it ba
 
 The app learns a song while it plays. You can do that before a party:
 
+![Preparing a playlist: the result per song](docs/preparing.png)
+
 1. Start a playlist in Spotify and turn off Autoplay. Otherwise Spotify continues with songs of its own choice.
 2. Click "Voorbereiden" (Prepare). The app plays the list in silence and shows the result per song.
 3. It stops at the end of the list. Choose a song to sing.
@@ -57,17 +72,7 @@ also work without preparation.
 
 ## How it works
 
-```
-Spotify --> capture --> separator ----> loudness/mix --> speaker
-   |        (mutes      (Demucs:             ^
-   |        Spotify)    music + vocals)      | faders, duet
-   |                        |
-   |                        v vocals
-   |                     words + matching --> songs/ (learned times)
-   v                        ^      |
- spotify --> lyrics --------+      v
- (position)  (LRCLIB)            screen (browser)
-```
+![Diagram: the sound goes from Spotify through capture, Demucs and the mixer to the speaker. The vocals and the lyrics together give the time of every word, which the screen uses](docs/how-it-works.svg)
 
 1. `capture` records the sound of Spotify and mutes the app itself.
 2. Demucs splits every second into music and vocals.
@@ -75,23 +80,24 @@ Spotify --> capture --> separator ----> loudness/mix --> speaker
 4. A speech model listens to the vocals and finds when each word is sung. That keeps correcting the lyrics.
 5. The player and the screen use the same clock, so lyrics and sound stay together.
 
-### Files
+### Code
 
-| File | Task |
-|---|---|
-| `karaoke.py` | Connects everything |
-| `capture.swift` | Records the sound of an app and mutes that app |
-| `audio.py` | Recording, buffering, playing, and starting again after an interruption |
-| `separator.py` | Removes the vocals with Demucs (`htdemucs`) |
-| `loudness.py` | Mixes music, vocals and backing vocals at the volume of the original |
-| `spotify.py` | Links track and position to the captured sound |
-| `transitions.py` | Notices a pause, another song and seeking |
-| `lyrics.py` | Finds lyrics at LRCLIB |
-| `words.py`, `matching.py` | Work out when each word is sung |
-| `duet.py` | Decides whose turn it is |
-| `prepare.py` | Plays a playlist in silence beforehand |
-| `songbook.py` | Stores what was learned about each song |
-| `screen.py`, `screen.html` | The screen, only reachable from this computer |
+| Folder | File | Task |
+|---|---|---|
+| `karaoke/` | `app.py` | Connects everything |
+| `karaoke/sound/` | `audio.py` | Recording, buffering, playing, and starting again after an interruption |
+| | `separator.py` | Removes the vocals with Demucs (`htdemucs`) |
+| | `loudness.py` | Mixes music, vocals and backing vocals at the volume of the original |
+| `karaoke/spotify/` | `timeline.py` | Links track and position to the captured sound |
+| | `transitions.py` | Notices a pause, another song and seeking |
+| `karaoke/lyrics/` | `lrclib.py` | Finds lyrics at LRCLIB |
+| | `words.py`, `matching.py` | Work out when each word is sung |
+| | `songbook.py` | Stores what was learned about each song |
+| `karaoke/modes/` | `duet.py` | Decides whose turn it is |
+| | `prepare.py` | Plays a playlist in silence beforehand |
+| `karaoke/web/` | `server.py`, `screen.html` | The screen, only reachable from this computer |
+| `native/` | `capture.swift` | Records the sound of an app and mutes that app |
+| `tests/` | | Tests, without Spotify, models or internet |
 
 ### What is stored
 

@@ -8,7 +8,7 @@ import numpy as np
 import soxr
 import torch
 
-from matching import (
+from karaoke.lyrics.matching import (
     BLANK,
     FRAME,
     LETTER_COUNT,
@@ -23,7 +23,7 @@ from matching import (
     tidy,
     time_lyrics,
 )
-from songbook import SongBook
+from karaoke.lyrics.songbook import SongBook
 
 MODEL = "MahmoudAshraf/mms-300m-1130-forced-aligner"
 RATE = 16000  # what the model expects

@@ -10,19 +10,19 @@ from pathlib import Path
 
 import numpy as np
 
-import screen
-import spotify
-from audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
-from duet import Duet, line_ends, line_starts, turns
-from loudness import Levels, Loudness
-from lyrics import LyricsStore
-from prepare import Preparation
-from separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
-from songbook import SongBook
-from transitions import Playback, is_chosen
-from words import Listener, WordTimer
+from karaoke.lyrics.lrclib import LyricsStore
+from karaoke.lyrics.songbook import SongBook
+from karaoke.lyrics.words import Listener, WordTimer
+from karaoke.modes.duet import Duet, line_ends, line_starts, turns
+from karaoke.modes.prepare import Preparation
+from karaoke.sound.audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
+from karaoke.sound.loudness import Levels, Loudness
+from karaoke.sound.separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
+from karaoke.spotify.timeline import Follower, Sample, Timeline
+from karaoke.spotify.transitions import Playback, is_chosen
+from karaoke.web import server
 
-FOLDER = Path(__file__).parent
+FOLDER = Path(__file__).parent.parent  # songs and levels are kept next to the code
 
 
 def warm_up(separator: LiveSeparator):
@@ -71,7 +71,7 @@ def main():
     args = parser.parse_args()
 
     songs, levels = SongBook(FOLDER / "songs"), Levels(memory=FOLDER / "levels.json")
-    timeline, store, player = spotify.Timeline(), LyricsStore(songs), Player(levels)
+    timeline, store, player = Timeline(), LyricsStore(songs), Player(levels)
     preparation = Preparation(songs, store)
     capture = timer = None
 
@@ -121,10 +121,10 @@ def main():
             preparation.dismiss()
 
     try:
-        url = screen.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare)
+        url = server.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare)
     except OSError:
-        print(f"De karaoke draait al: {screen.URL}")
-        webbrowser.open(screen.URL)
+        print(f"De karaoke draait al: {server.URL}")
+        webbrowser.open(server.URL)
         return
 
     print("Modellen laden...")
@@ -144,7 +144,7 @@ def main():
 
     last_sample = None
 
-    def follow_spotify(sample: spotify.Sample):
+    def follow_spotify(sample: Sample):
         """Pause and choosing another song must be heard at once, not after everything that is still in the buffer."""
         nonlocal last_sample
         last, last_sample = last_sample, sample
@@ -159,7 +159,7 @@ def main():
     try:
         player.open()
         capture = Capture(args.app, on_restart=player.open)
-        follower = spotify.Follower(timeline, capture_second=capture.second_at, on_track=store.load,
+        follower = Follower(timeline, capture_second=capture.second_at, on_track=store.load,
                                     on_sample=follow_spotify)
         duet = Duet(player, heard_song)
         print(f"Songtekst: {url}. Stoppen met Ctrl-C.")
@@ -174,6 +174,3 @@ def main():
             if part:
                 part.close()
 
-
-if __name__ == "__main__":
-    main()

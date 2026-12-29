@@ -3,7 +3,7 @@
 import threading
 import time
 
-from matching import SECONDS_PER_LETTER, letters
+from karaoke.lyrics.matching import SECONDS_PER_LETTER, letters
 
 COMPUTER, HUMAN = "computer", "human"
 CHECK_EVERY = 0.04  # seconds

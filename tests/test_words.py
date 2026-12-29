@@ -1,10 +1,10 @@
 import numpy as np
 
-from loudness import MAX_GAIN, Levels, Loudness, mix
-from spotify import Sample, Timeline, Track
-from matching import FRAME, letters, match, match_song, phrases, sung_frames, tidy, time_lyrics
-from songbook import SongBook
-from words import RATE, WINDOW, Recording, WordTimer
+from karaoke.lyrics.matching import FRAME, letters, match, match_song, phrases, sung_frames, tidy, time_lyrics
+from karaoke.lyrics.songbook import SongBook
+from karaoke.lyrics.words import RATE, WINDOW, Recording, WordTimer
+from karaoke.sound.loudness import MAX_GAIN, Levels, Loudness, mix
+from karaoke.spotify.timeline import Sample, Timeline, Track
 
 SONG = Track(id="song", title="A", artist="X", album="", duration=100)
 

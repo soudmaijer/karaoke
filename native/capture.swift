@@ -146,7 +146,7 @@ let parentCheck = DispatchSource.makeTimerSource(queue: .main)
 parentCheck.schedule(deadline: .now() + 1, repeating: 1)
 parentCheck.setEventHandler {
     // Stop when nobody listens anymore. Also when the app was restarted or the sound goes to another device:
-    // karaoke.py then starts a new capture that fits the new situation.
+    // audio.py then starts a new capture that fits the new situation.
     if getppid() != parent || targetProcesses() != targets || defaultOutput() != output { stop() }
 }
 parentCheck.resume()

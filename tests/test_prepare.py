@@ -2,12 +2,12 @@ from pathlib import Path
 
 import numpy as np
 
-from audio import BUFFER, Player
-from loudness import Levels
-from matching import FRAME
-from prepare import WORKING_OUT, Preparation
-from songbook import SongBook
-from spotify import Sample, Track
+from karaoke.lyrics.matching import FRAME
+from karaoke.lyrics.songbook import SongBook
+from karaoke.modes.prepare import WORKING_OUT, Preparation
+from karaoke.sound.audio import BUFFER, Player
+from karaoke.sound.loudness import Levels
+from karaoke.spotify.timeline import Sample, Track
 from test_audio import hop, play
 
 

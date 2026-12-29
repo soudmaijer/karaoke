@@ -8,8 +8,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from songbook import SongBook
-from spotify import Track
+from karaoke.lyrics.songbook import SongBook
+from karaoke.spotify.timeline import Track
 
 API = "https://lrclib.net/api"
 MAX_DURATION_DIFFERENCE = 3  # seconds; a different version of the song would run out of sync

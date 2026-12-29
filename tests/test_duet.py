@@ -1,9 +1,9 @@
 import numpy as np
 
-from audio import VOICE_OUT, Player
-from duet import COMPUTER, HUMAN, line_starts, singer_at, turns
-from loudness import Levels
-from separator import SAMPLE_RATE
+from karaoke.modes.duet import COMPUTER, HUMAN, line_starts, singer_at, turns
+from karaoke.sound.audio import VOICE_OUT, Player
+from karaoke.sound.loudness import Levels
+from karaoke.sound.separator import SAMPLE_RATE
 
 LINES = [{"time": time, "text": text} for time, text in ((10, "een"), (14, "twee"), (18, ""), (20, "drie"), (24, "vier"))]
 

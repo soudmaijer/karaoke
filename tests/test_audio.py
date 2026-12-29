@@ -2,11 +2,11 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from audio import BUFFER, Hop, Player
-from loudness import Levels
-from separator import SAMPLE_RATE
-from spotify import Sample, Timeline, Track
-from transitions import Playback
+from karaoke.sound.audio import BUFFER, Hop, Player
+from karaoke.sound.loudness import Levels
+from karaoke.sound.separator import SAMPLE_RATE
+from karaoke.spotify.timeline import Sample, Timeline, Track
+from karaoke.spotify.transitions import Playback
 
 SONG = Track(id="a", title="A", artist="X", album="", duration=100)
 NEXT = Track(id="b", title="B", artist="X", album="", duration=100)
