@@ -26,8 +26,10 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Prepare a party.** It learns a whole playlist in silence beforehand.
 - **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
 - **A real Mac app.** With buttons for pause, the next song and starting again, and keys you can choose. It updates itself.
+- **The year.** Title, artist and the year the song first came out roll by at the top left.
 - **Dutch or English.** Choose the language in the menu.
-- **Private.** The sound stays on your Mac and is never saved.
+- **Private.** The sound stays on your Mac and is never saved. Only the artist, title, album and duration are sent, to look up the lyrics
+  (LRCLIB) and the year (iTunes).
 
 ## Using it
 
@@ -35,7 +37,8 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 
 1. **Getting ready.** A bar runs from 0 to 100%. The app first listens ahead: 7 seconds for a song it knows, 20 for a new one.
    The sound is therefore behind Spotify, and the lyrics follow the sound you hear.
-2. **Countdown.** When the singing starts after 5 seconds or more, the screen shows: "Are you ready? Warmed up? Let's go!"
+2. **Countdown.** The screen shows: "Are you ready? Warmed up? Let's go!" When the singing starts within 6 seconds, the app waits a moment before
+   it starts the music, so there is always time for this.
    During the whole intro a bar runs empty until the moment you start.
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
 4. **Break.** When nobody sings for 6 seconds or more, the screen shows ♪ until the next line.
@@ -179,6 +182,7 @@ When Karaoke.app stops by itself, the window shows the last messages and Cmd+R s
 | `karaoke/spotify/` | `timeline.py` | Links track and position to the captured sound |
 | | `transitions.py` | Notices a pause, another song and seeking |
 | `karaoke/lyrics/` | `lrclib.py` | Finds lyrics at LRCLIB |
+| | `year.py` | Finds the year of a song at iTunes |
 | | `words.py`, `matching.py` | Work out when each word is sung |
 | | `aligner.py` | Places the words of the last lines with FuseAlign |
 | | `refine.py` | Works out a complete song once more in the background |

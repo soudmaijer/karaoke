@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 NATURAL_END = 4  # seconds before the end of a song from which the next one counts as its normal successor
 JUMP = 1.5  # seconds
+BEGINNING = 1.0  # seconds into a song that still count as its beginning
 
 
 class Part(NamedTuple):
@@ -13,6 +14,7 @@ class Part(NamedTuple):
     end: float
     starts: str | None = None  # track id, when a song starts here or continues at another place
     chosen: bool = False  # by a person, instead of the song before it just ending
+    opening: float | None = None  # the second at which the song starts from its beginning
 
 
 def is_chosen(old, old_position: float, new, new_position: float) -> bool | None:
@@ -64,4 +66,5 @@ class Playback:
         chosen = True if last is None else is_chosen(*last, track, position - (end - start))
         if chosen is None:
             return Part(start, end)
-        return Part(start if chosen else begin, end, starts=track.id, chosen=chosen)
+        first, opening = start if chosen else begin, end - position
+        return Part(first, end, starts=track.id, chosen=chosen, opening=max(first, opening) if opening > first - BEGINNING else None)

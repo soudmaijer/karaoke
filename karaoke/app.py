@@ -19,7 +19,8 @@ from karaoke.lyrics.lrclib import LyricsStore
 from karaoke.lyrics.refine import Refiner, SongRecorder
 from karaoke.lyrics.songbook import SongBook
 from karaoke.lyrics.words import Listener, WordTimer, has_model
-from karaoke.modes.duet import Duet, line_ends, line_starts, turns
+from karaoke.lyrics.year import Years
+from karaoke.modes.duet import Duet, line_ends, line_starts, silence_before, turns
 from karaoke.modes.prepare import Preparation, tell_spotify
 from karaoke.places import DATA
 from karaoke.sound.audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
@@ -28,7 +29,7 @@ from karaoke.sound.loudness import Levels, Loudness
 from karaoke.sound.separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
 from karaoke.sound.tempo import Tempo
 from karaoke.spotify.timeline import Follower, Sample, Timeline
-from karaoke.spotify.transitions import Playback, commands_for_next, commands_for_restart, is_chosen
+from karaoke.spotify.transitions import Part, Playback, commands_for_next, commands_for_restart, is_chosen
 from karaoke.web import server
 
 
@@ -36,6 +37,19 @@ from karaoke.web import server
 def warm_up(separator: LiveSeparator):
     separator.process(np.random.default_rng(0).normal(0, 0.1, (HOP, 2)).astype(np.float32))
     separator.reset()
+
+
+LONGEST_DELAY = 40  # hops behind Spotify, from which songs are no longer held back
+
+
+def hops_of(part: Part, frames: np.ndarray, wait_for: int, tempo: float | None) -> list[Hop]:
+    """The sound of a part for the player. Where a song starts, the end of the one before it is apart, so that is not held back."""
+    if part.opening is None:
+        return [Hop(part.begin, frames, wait_for, tempo)]
+    # Not calculated back from the frames: rounded down, the player would take the start for the end of the song before it.
+    before = round((part.opening - part.begin) * SAMPLE_RATE)
+    song = Hop(part.opening, frames[before:], wait_for, tempo, opens=part.starts)
+    return [Hop(part.begin, frames[:before], tempo=tempo), song] if before else [song]
 
 
 def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, playback: Playback, get_buffer, is_silent, on_sound):
@@ -63,7 +77,8 @@ def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, 
                 beats = tempo.follow(music[first:last])
                 on_sound((music + vocals)[first:last], part.end)
                 if not is_silent():
-                    player.add(Hop(part.begin, frames[first:last], get_buffer(part.starts) if part.starts else 0, beats))
+                    for part_hop in hops_of(part, frames[first:last], get_buffer(part.starts) if part.starts else 0, beats):
+                        player.add(part_hop)
         else:
             on_sound(None, second)
         try:
@@ -102,7 +117,8 @@ def main():
         threading.Thread(target=stop_with_window, daemon=True).start()
 
     songs, levels = SongBook(DATA / "songs"), Levels(memory=DATA / "levels.json")
-    timeline, store, player = Timeline(), LyricsStore(songs), Player(levels, Effects(memory=DATA / "effects.json"))
+    years = Years(songs)
+    timeline, store, player = Timeline(), LyricsStore(songs), Player(levels, Effects(memory=DATA / "effects.json"), lead_in=lambda track_id: lead_in(track_id))
     refiner = Refiner(songs)
     recorder = SongRecorder(SAMPLE_RATE, is_wanted=refiner.is_wanted, on_complete=refiner.add)
     preparation = Preparation(songs, store, is_refining=refiner.is_busy)
@@ -116,6 +132,12 @@ def main():
     def best_starts(track_id: str) -> list[float | None]:
         return line_starts(store.get(track_id)["lines"], timer.shift(track_id), timer.words(track_id), starts_of(track_id),
                            timer.silences(track_id))
+
+    def lead_in(track_id: str) -> float:
+        """How long to hold back this song, so there is time to count down."""
+        if timer is None or player.ready.qsize() > LONGEST_DELAY:
+            return 0.0
+        return silence_before(store.get(track_id)["lines"], best_starts(track_id))
 
     def heard_song() -> tuple | None:
         second = player.audible_second(time.time()) if levels.duet and timer else None
@@ -142,7 +164,7 @@ def main():
         if heard is None or timer is None:
             return {"track": None, "problem": problem, "buffered": player.buffered() if timer else None, "paused": True, "levels": mixer()}
         track, position, playing = heard
-        return {"track": asdict(track), "position": position, "shift": timer.shift(track.id), "problem": problem,
+        return {"track": asdict(track) | {"year": years.get(track.id)}, "position": position - player.before_song(now), "lead": player.hold.length if player.hold else 0, "shift": timer.shift(track.id), "problem": problem,
                 "words": timer.words(track.id), "starts": best_starts(track.id), "timed": starts_of(track.id) is None,
                 "turns": turns(store.get(track.id)["lines"], levels.duet),
                 "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "paused": player.paused, "at": now, "buffered": player.buffered(), "levels": mixer()}
@@ -208,6 +230,10 @@ def main():
         needs_time = store.get(track_id)["status"] != "missing" and not songs.is_known(track_id)
         return BUFFER_UNKNOWN if needs_time else BUFFER
 
+    def look_up(track):
+        store.load(track)
+        years.load(track)
+
     def follow_spotify(sample: Sample):
         """Pause and choosing another song must be heard at once, not after everything that is still in the buffer."""
         nonlocal last_sample
@@ -223,8 +249,8 @@ def main():
     try:
         player.open()
         capture = Capture(args.app, on_restart=player.open)
-        follower = Follower(timeline, capture_second=capture.second_at, on_track=store.load,
-                                    on_sample=follow_spotify)
+        follower = Follower(timeline, capture_second=capture.second_at, on_track=look_up,
+                            on_sample=follow_spotify)
         duet = Duet(player, heard_song)
         print(f"Songtekst: {url}. Stoppen met Ctrl-C.")
         if not (args.no_browser or args.window):

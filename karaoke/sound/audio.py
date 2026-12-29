@@ -107,6 +107,7 @@ VOICE_IN, VOICE_OUT = 0.6, 0.9  # seconds in a duet: the computer lets its last 
 LATENCY = 0.1  # seconds of sound handed over at a time, so other work in the app may take a moment
 METER_STEP = 1024  # frames
 METER_FALL = 0.15  # seconds, so the lights of the meter do not flicker
+KNOWN = 0.5  # seconds after the start of a song at which Spotify certainly said which one it is
 HUSH = 5  # seconds the old song stays quiet while the new one is on its way
 
 
@@ -115,12 +116,25 @@ class Hop(NamedTuple):
     frames: np.ndarray  # music + vocals + gain
     wait_for: int = 0  # hops that must be ready before this one is played: more for a song that is still unknown
     tempo: float | None = None  # beats per minute
+    opens: str | None = None  # track id, when a song starts here from its beginning
+
+
+class Hold(NamedTuple):
+    """Silence before a song, so there is time to count down."""
+
+    second: float  # in the captured audio, where the song starts
+    length: float
+    begin: float  # clock times at which it is heard
+    end: float
 
 
 class Player:
-    """Plays finished hops. Waits for a buffer at the start of a song, and after a dropout."""
+    """Plays finished hops. Waits for a buffer at the start of a song, and after a dropout.
 
-    def __init__(self, levels: Levels, effects: Effects | None = None):
+    lead_in: gives the seconds of silence before a song, by its track id.
+    """
+
+    def __init__(self, levels: Levels, effects: Effects | None = None, lead_in=lambda track_id: 0.0):
         self.ready = queue.Queue()
         self.current = np.zeros((0, 5), np.float32)
         self.levels = levels
@@ -138,6 +152,10 @@ class Player:
         self._skip_to = 0.0
         self._stream = None
         self._audible = None  # (second, clock time it reaches the speaker, moving)
+        self._lead_in = lead_in
+        self._after_wait = 0.0  # second at which the sound went on after waiting: what was before it is over
+        self._silence = 0.0  # seconds that are still to come before the song
+        self.hold: Hold | None = None  # of the last song that started
         self.device_latency = 0.0  # seconds, what macOS says about the speaker
 
     def add(self, hop: Hop):
@@ -148,6 +166,8 @@ class Player:
         """Drops what is still waiting to be played from before this second."""
         self._skip_to = second
         self._hushed_until = 0.0
+        if self._silence:
+            self._silence, self.hold = 0.0, None
 
     def clear(self, second: float):
         """Forgets everything from before this second, for when nothing is to be heard for a while."""
@@ -170,11 +190,18 @@ class Player:
         coming = min(1.0, time.time() - self._last_added)
         return min(1.0, (self.ready.qsize() + coming) / self._waiting_for)
 
+    def before_song(self, now: float) -> float:
+        """How much earlier the song is than `audible_second` says, while it is held back for the countdown."""
+        hold = self.hold
+        return hold.end + KNOWN - now if hold and hold.begin <= now < hold.end + KNOWN else 0.0
+
     def audible_second(self, now: float) -> float | None:
+        if self.before_song(now):
+            return self.hold.second + KNOWN
         if self._audible is None:
             return None
         second, at, moving = self._audible
-        return second + (now - at if moving else 0)
+        return max(self._after_wait, second + (now - at if moving else 0))
 
     def callback(self, out, frames, timing, status):
         if status and status.output_underflow:  # the sound came too late
@@ -199,6 +226,8 @@ class Player:
         out.fill(0)
         if self.second < self._skip_to:
             self.current = self.current[:0]
+        if self._silence:
+            self.hold = self.hold._replace(end=speaker_time + self._silence)  # later after a pause
         silent = self.silent
         if silent and self._volume == 0:
             if self._audible and self._audible[2]:
@@ -216,6 +245,11 @@ class Player:
         while filled < frames:
             if not len(self.current) and not self._next(speaker_time):
                 return
+            if self._silence:
+                count = min(frames - filled, round(self._silence * SAMPLE_RATE))
+                self._silence = self._silence - count / SAMPLE_RATE if count else 0.0
+                filled += count
+                continue
             if filled == 0:
                 self._audible = (self.second, speaker_time, True)
             count = min(frames - filled, len(self.current))
@@ -241,8 +275,15 @@ class Player:
             # Show the song that is coming: it may start halfway this hop.
             self._audible = (waiting[0].second + len(waiting[0].frames) / SAMPLE_RATE - 0.01, speaker_time, False)
             return False
-        self._waiting_for = 0
-        self.second, self.current, _wait_for, self.effects.tempo = self.ready.get_nowait()
+        waited, self._waiting_for = self._waiting_for > 0, 0
+        hop = self.ready.get_nowait()
+        if waited:
+            self._after_wait, self.hold = hop.second, None
+        self.second, self.current, self.effects.tempo = hop.second, hop.frames, hop.tempo
+        if hop.opens:
+            self._silence = self._lead_in(hop.opens)
+            begin = time.time() if waited else speaker_time  # otherwise the song before it is still heard
+            self.hold = Hold(hop.second, self._silence, begin, speaker_time + self._silence)
         return True
 
     def _mix(self, part: np.ndarray) -> np.ndarray:

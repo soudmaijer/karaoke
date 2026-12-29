@@ -18,9 +18,15 @@
   #song { flex: 0 1 auto; display: flex; align-items: center; gap: 12px; min-width: 0; margin: -8px -12px; padding: 4px 12px; background: none; color: inherit; font-size: inherit; text-align: left }
   #song:enabled:hover, #song[aria-expanded=true] { background: #262c3d }
   #song:disabled { cursor: default; opacity: 1 }
-  #names { min-width: 0; line-height: 1.25 }
-  #names > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-  #artist { font-size: 14px }
+  /* Title, artist and year roll by in turn, all in the same place. */
+  #names { display: grid; min-width: 0; height: 40px; overflow: hidden; font-size: 27px; font-weight: 700; line-height: 40px; color: #fff }
+  #names > * { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+               opacity: 0; transform: translateY(100%); transition: transform .6s ease-in-out, opacity .6s }
+  #names > .showing { opacity: 1; transform: none }
+  #names > .gone { transform: translateY(-100%) }
+  #artist { color: #c3cada }
+  #year { color: #ffd34d; font-variant-numeric: tabular-nums }
+  @media (prefers-reduced-motion: reduce) { #names > * { transition: none } }
   #fullTitle { margin: 0 0 14px; color: #fff; font-weight: 600 }
   #song::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: #9aa3b8 }
   #song:disabled::before { display: none }
@@ -189,7 +195,7 @@
   output { width: 3.2em; color: #fff; font-variant-numeric: tabular-nums }
   @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } }
 </style>
-<header><div id="songSide"><img id="logo" src="/icon.svg#svgView(viewBox(100,100,824,824))" alt=""><button id="song" popovertarget="details" data-title="details" disabled><span id="names"><strong id="title">Karaoke</strong><span id="artist"></span></span></button></div>
+<header><div id="songSide"><img id="logo" src="/icon.svg#svgView(viewBox(100,100,824,824))" alt=""><button id="song" popovertarget="details" data-title="details" disabled><span id="names"><strong id="title" class="showing">Karaoke</strong><span id="artist"></span><span id="year"></span></span></button></div>
   <div id="details" popover><p id="fullTitle"></p><dl>
     <dt data-text="lyrics"></dt><dd id="source"></dd>
     <dt data-text="followed"></dt><dd id="followed"></dd>
@@ -707,6 +713,19 @@ function middleOf(p, ofNote) {
   return p.offsetTop + (p.offsetHeight - (p.classList.contains('break') ? row : 0)) / 2
 }
 
+const ROLL_EVERY = 4000 // milliseconds that the title, the artist or the year is shown
+let rolling
+function rollNames(to) {
+  const names = [...$('names').children].filter(name => name.textContent), now = $('names').querySelector('.showing')
+  to ??= names[(names.indexOf(now) + 1) % names.length]
+  if (to !== now) for (const name of $('names').children) {
+    name.classList.toggle('gone', name === now)
+    name.classList.toggle('showing', name === to)
+  }
+  clearTimeout(rolling)
+  rolling = setTimeout(rollNames, ROLL_EVERY)
+}
+
 function showSource() {
   const track = state?.track, problem = problemText(state?.problem) ?? ''
   const write = (id, shown) => { if ($(id).textContent !== shown) $(id).textContent = shown }
@@ -724,6 +743,8 @@ function showSource() {
   write('source', text.sources[status] ?? '')
   write('followed', text.wordsOf(Object.values(state.words ?? {}).reduce((sum, line) => sum + Object.keys(line).length, 0), lines.reduce((sum, line) => sum + line.words.length, 0)))
   write('tempo', state.levels?.tempo ? `${Math.round(state.levels.tempo)} BPM` : '-')
+  write('artist', track.artist)
+  write('year', String(track.year ?? ''))
   write('album', track.album ?? '')
   write('duration', minutes(track.duration))
 }
@@ -772,7 +793,7 @@ async function poll() {
       if (next.track.id !== shownTrack) {
         shownTrack = next.track.id
         $('title').textContent = $('fullTitle').textContent = next.track.title
-        $('artist').textContent = next.track.artist
+        rollNames($('title'))
         showLines({ status: 'loading', lines: [] })
       }
       if (status === 'loading' || status === 'error') {
@@ -800,14 +821,15 @@ function showCountdown(index, position) {
   // An instrument may sound like a voice in the intro, but words that were heard are certain.
   const begins = intro ? intro[1] : Object.keys(state.words[next] ?? {}).length ? expected : null
   const wait = begins === null ? Infinity : begins - position
-  const worthIt = !begun && begins >= LONG_INTRO && wait > 0
+  const lead = state.lead ?? 0 // seconds of silence before the song, when the singing starts early
+  const worthIt = !begun && begins + lead >= LONG_INTRO && wait > 0
   const left = Math.ceil(wait / PEP_TIME) // how many are still to come, this one included
   const shown = worthIt && left <= text.countdown.length ? text.countdown.at(-left) : ''
   // The bar shows the whole intro, also while the start of the voice is still a guess from the lyrics.
   const start = begins ?? expected
-  const waiting = !begun && Number.isFinite(start) && start >= LONG_INTRO && position < start
+  const waiting = !begun && Number.isFinite(start) && start + lead >= LONG_INTRO && position < start
   document.body.classList.toggle('intro', waiting)
-  if (waiting) $('countdownBar').firstElementChild.style.transform = `scaleX(${Math.min(1, (start - position) / start)})`
+  if (waiting) $('countdownBar').firstElementChild.style.transform = `scaleX(${Math.min(1, (start - position) / (start + lead))})`
   if ($('countdown').textContent === shown) return
   $('countdown').textContent = shown
   document.body.classList.toggle('counting', shown !== '')

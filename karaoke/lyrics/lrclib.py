@@ -59,6 +59,11 @@ def plain_lines(results: list[dict]) -> list[dict] | None:
     return [line for line in lines if line["text"]] or None
 
 
+def plain_title(title: str) -> str:
+    """Without additions such as "- Remastered 2011" and "(Live)"."""
+    return re.split(r" - | \(", title)[0]
+
+
 def find(track: Track) -> tuple[list[dict] | None, bool]:
     """Returns the lines and whether they have times."""
     exact = _get("get", artist_name=track.artist, track_name=track.title, album_name=track.album,
@@ -66,8 +71,7 @@ def find(track: Track) -> tuple[list[dict] | None, bool]:
     results = [exact] if exact else []
     text = best_match(results, track.duration)
     if not text:
-        plain_title = re.split(r" - | \(", track.title)[0]  # drops "- Remastered 2011" and "(Live)"
-        results += _get("search", artist_name=track.artist, track_name=plain_title) or []
+        results += _get("search", artist_name=track.artist, track_name=plain_title(track.title)) or []
         text = best_match(results, track.duration)
     if text and (lines := parse_lrc(text)):
         return lines, True

@@ -10,7 +10,7 @@ import soxr
 import torch
 from huggingface_hub.constants import HF_HUB_CACHE
 
-from karaoke.lyrics.aligner import Aligner, find_stretch, heard_so_far
+from karaoke.lyrics.aligner import Aligner, find_stretch, heard_so_far, in_order
 from karaoke.lyrics.matching import (
     BLANK,
     FRAME,
@@ -154,20 +154,23 @@ class WordTimer:
         result: dict[int, dict[int, list[float]]] = {}
         for (line, word), (start, end, _score) in sorted(self._live.get(track_id, {}).copy().items()):
             result.setdefault(line, {})[word] = [round(start, 2), round(end, 2)]
-        song = self._songs.get(track_id)
-        if song.get("refined"):
-            return song["words"]
-        result |= song.get("words", {})
+        song, placed = self._songs.get(track_id), self._songs.aligned(track_id)
+        result = song["words"] if song.get("refined") else result | song.get("words", {})
         lines, timed = song.get("lines", []), song.get("timed", True)
+        starts = {n: min(words.values())[0] for n, words in result.items() if words}
 
         def due(line: int) -> float | None:
             return lines[line]["time"] + self.shift(track_id) if timed and line < len(lines) else None
 
-        placed = self._songs.aligned(track_id)
-        return {
-            n: words if n in placed else tidy(words, lines[n]["text"], next_line=due(n + 1)) if n < len(lines) else words
-            for n, words in result.items()
-        }
+        def checked(n: int, words: dict[int, list[float]]) -> dict[int, list[float]]:
+            if n in placed:
+                ahead = (start for start in (starts.get(n + 1), due(n + 1)) if start and start > starts[n])
+                return in_order(words, until=next(ahead, None))
+            if song.get("refined") or n >= len(lines):
+                return words
+            return tidy(words, lines[n]["text"], next_line=due(n + 1))
+
+        return {n: checked(n, words) for n, words in result.items()}
 
     def silences(self, track_id: str) -> list[list[float]]:
         """The stretches in which nobody sings. The last one lasts until where the song was heard."""

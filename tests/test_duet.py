@@ -1,6 +1,6 @@
 import numpy as np
 
-from karaoke.modes.duet import COMPUTER, HUMAN, line_starts, singer_at, turns
+from karaoke.modes.duet import COMPUTER, HUMAN, line_starts, silence_before, singer_at, turns
 from karaoke.sound.audio import VOICE_OUT, Player
 from karaoke.sound.loudness import Levels
 from karaoke.sound.separator import SAMPLE_RATE
@@ -66,3 +66,9 @@ def test_computer_starts_to_fade_after_its_last_word():
     assert singer_at(13.5, who, starts, [13.4, 16.0, None, None, None]) == HUMAN
     assert singer_at(13.7, who, starts, [14.2, 16.0, None, None, None]) == COMPUTER  # sings on until just before
     assert singer_at(13.8, who, starts, [14.2, 16.0, None, None, None]) == HUMAN
+
+
+def test_a_song_that_starts_early_is_held_back_until_the_countdown_fits():
+    assert abs(silence_before([{"text": ""}, {"text": "one"}], [0.0, 4.34]) - 1.66) < 1e-6
+    assert silence_before([{"text": "one"}], [6.5]) == 0
+    assert silence_before([{"text": "one"}], [None]) == 0 and silence_before([], []) == 0

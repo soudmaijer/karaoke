@@ -6,7 +6,7 @@ import threading
 from pathlib import Path
 from urllib.parse import quote
 
-from karaoke.lyrics.matching import FRAME
+from karaoke.lyrics.matching import FRAME, is_tangled
 
 HEARD = 0.9  # part of a song
 CHECK = 2  # raise this when `agrees` changes: songs that did not pass an earlier check then get another chance
@@ -134,6 +134,10 @@ class SongBook:
         try:
             song = json.loads(self._path(track_id).read_text())
             words = {int(n): {int(w): t for w, t in line.items()} for n, line in song.get("words", {}).items()}
-            return {**song, "words": words}
+            # Versions 0.1.6 to 0.1.10 kept lines that FuseAlign had not understood.
+            tangled = {n for n in song.get("aligned", []) if is_tangled(words.get(n, {}))}
+            if tangled:
+                song["aligned"] = [n for n in song["aligned"] if n not in tangled]
+            return {**song, "words": {n: line for n, line in words.items() if n not in tangled}}
         except (OSError, ValueError, AttributeError):
             return {}  # not there yet, or damaged: learn it again

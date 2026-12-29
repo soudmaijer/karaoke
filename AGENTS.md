@@ -95,6 +95,8 @@ move along word by word. Three requirements matter most:
 
 ### Lyrics
 
+- The year comes from iTunes: the earliest one that two releases agree on. That was right for 15 of 16 well-known songs. MusicBrainz refused
+  most requests.
 - LRCLIB is the only source. Its times can be 2 to 4 seconds off per line, so one shift for the whole song is not enough.
 - It almost never says where a line ends. That comes from the sound, with a maximum per word and line (`tidy`).
 - Labels such as "Refrein:" (chorus) do not belong on the screen and are skipped.
@@ -121,6 +123,9 @@ move along word by word. Three requirements matter most:
   away a placed line (`keep_aligned`).
 - HyperSync places a whole song. With part of a song and all lyrics it squeezes all of them into that part; with only the lines that
   belong there it is as good as FuseAlign, but slower and heavier.
+- FuseAlign is sometimes wrong without a low probability: words of 10 seconds, or a line whose words run through each other ("No Lie",
+  "Precious Little Diamond"). `in_order` limits the first and `is_tangled` rejects the second: 24% of such words are in the right place
+  and 98% of the others. Full precision makes no difference.
 - FuseAlign is only in memory while there are songs to place (`wake`, `rest`), and not at all on a Mac with little memory
   (`has_room`). It runs in half precision, which places the words just as well and takes 2.4 GB instead of 2.9.
 - What FuseAlign placed stays when HyperSync works out the song; HyperSync only adds the missing lines. In "High Hopes" HyperSync
@@ -153,6 +158,8 @@ move along word by word. Three requirements matter most:
 
 - A break of 6 seconds or more shows ♪ in the middle, also when the lyrics have no empty line there (`markBreaks` in `screen.html`).
 - The countdown only appears at the start of a song, never halfway, with three phrases instead of numbers.
+  When the singing starts within 6 seconds, the player holds the song back in silence until the countdown fits (`Hold`,
+  `silence_before`). The position is then below zero.
 - The next line turns white before it turns yellow.
 - All lines of a song have the same text size and fit on one row. Only an extremely long line is broken.
 - The status only says whether there are lyrics, without percentages or shifts.

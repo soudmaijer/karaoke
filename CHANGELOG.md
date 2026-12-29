@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.11 (2026-12-29)
+
+- The lyrics no longer hang when one word seems to last many seconds, and lines that were not understood are not used. This also
+  repairs the songs you played before.
+- Every song has the full countdown. When the singing starts early, the music waits for it.
+- The title, the artist and the year a song came out are shown large at the top left, one after the other.
+
 ## 0.1.10 (2026-12-29)
 
 - The lyrics no longer jump to the top when the note of a break appears.

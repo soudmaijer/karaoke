@@ -2,7 +2,7 @@ import time
 
 import numpy as np
 
-from karaoke.lyrics.aligner import Aligner, Stretch, find_stretch, heard_so_far, place
+from karaoke.lyrics.aligner import Aligner, Stretch, find_stretch, heard_so_far, in_order, place
 from karaoke.lyrics.refine import agrees
 from karaoke.lyrics.songbook import SongBook
 from karaoke.lyrics.words import RATE, WordTimer
@@ -46,6 +46,37 @@ def test_words_come_back_in_their_own_line():
     # Of the second line one word is not sung; the third line is not there at all.
     assert place(stretch, ["one two", "three four", "five six"], intervals, presence) == {
         3: {0: [11, 11.5], 1: [11.5, 12]}, 5: {0: [14, 14.5]}}
+
+
+TANGLED = {0: [36.92, 47.34], 1: [37.15, 47.34], 2: [39.77, 47.34], 3: [39.92, 47.34]}  # from "Precious Little Diamond"
+
+
+def test_a_line_whose_words_run_through_each_other_is_not_used(tmp_path):
+    stretch = Stretch(0.0, 20.0, [0, 1])
+    intervals = [(1, 1.5), (1.4, 2), (5, 12), (5.2, 12), (7, 12)]
+    assert place(stretch, ["one two", "three four five"], intervals, [0.9] * 5) == {0: {0: [1, 1.5], 1: [1.4, 2]}}
+    songs = SongBook(tmp_path)
+    songs.update("a", lines=LINES, timed=True, words={0: {0: [5.0, 5.5]}, 1: TANGLED}, aligned=[0, 1])
+    assert SongBook(tmp_path).aligned("a") == {0} and SongBook(tmp_path).get("a")["words"] == {0: {0: [5.0, 5.5]}}
+
+
+def test_a_word_never_runs_into_the_next_line():
+    assert in_order({0: [10.0, 10.5], 1: [11.0, 20.5]}, until=12.0) == {0: [10.0, 10.5], 1: [11.0, 12.0]}
+    assert in_order({0: [10.0, 18.0], 1: [11.0, 11.5]}, until=12.0) == {0: [10.0, 11.0], 1: [11.0, 11.5]}
+    assert in_order({0: [10.0, 10.5], 1: [13.0, 13.5]}, until=12.0) == {0: [10.0, 10.5]}  # sung through the next line
+    assert in_order({0: [10.0, 10.5], 1: [11.0, 15.0]}, until=None) == {0: [10.0, 10.5], 1: [11.0, 15.0]}
+
+
+def test_a_word_that_jumps_ahead_or_back_is_left_out():
+    words = {0: [10.0, 10.2], 1: [14.0, 14.2], 2: [10.4, 10.6], 3: [10.8, 11.0]}
+    assert in_order(words, until=None) == {0: [10.0, 10.2], 2: [10.4, 10.6], 3: [10.8, 11.0]}
+
+
+def test_a_long_word_in_a_saved_song_does_not_hold_up_the_lyrics(tmp_path):
+    songs = SongBook(tmp_path)
+    songs.update("a", lines=LINES[:2], timed=True, words={0: {0: [5.0, 5.5], 1: [6.0, 16.0]}, 1: {0: [10.0, 10.5]}}, aligned=[0, 1])
+    timer = WordTimer(listen=hears_nothing, songs=songs)
+    assert timer.words("a")[0] == {0: [5.0, 5.5], 1: [6.0, 10.0]}
 
 
 def test_a_placed_line_goes_before_what_the_live_model_learns(tmp_path):

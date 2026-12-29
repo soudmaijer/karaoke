@@ -13,6 +13,8 @@ from typing import NamedTuple
 
 import numpy as np
 
+from karaoke.lyrics.matching import is_tangled
+
 MODEL, REVISION = "Zyphra/zyphra-fusealign-v2", "4aec425eaa73a71c431a468bb347fee474509691"
 RATE = 16000  # what the model expects
 LENGTH = 28.0  # seconds: the model takes 30 at most
@@ -65,8 +67,27 @@ def place(stretch: Stretch, texts: list[str], intervals: list, presence: list[fl
             for n in range(size) if intervals[at + n] is not None and presence[at + n] >= PRESENT
         }
         at += size
-        if words and len(words) >= HEARD * size:
+        if words and len(words) >= HEARD * size and not is_tangled(words):
             result[line] = words
+    return result
+
+
+def in_order(words: dict[int, list[float]], until: float | None) -> dict[int, list[float]]:
+    """The words of a placed line, one after the other and over before the next line starts (`until`).
+
+    FuseAlign places every word by itself: now and then one lasts 10 seconds, or lies in another line. The screen waits for a word to
+    end, so that would hold up the lyrics.
+    """
+    chains: list[list[int]] = []  # per word: the longest row of words that follow each other and end with it
+    fitting = [n for n in sorted(words) if until is None or words[n][0] < until]
+    for n in fitting:
+        before = [chain for chain in chains if words[chain[-1]][0] <= words[n][0]]
+        chains.append([*max(before, key=len, default=[]), n])
+    kept = max(chains, key=len, default=[])
+    result = {}
+    for n, following in zip(kept, [*kept[1:], None]):
+        limits = [words[n][1], until if following is None else words[following][0]]
+        result[n] = [words[n][0], min(limit for limit in limits if limit is not None)]
     return result
 
 

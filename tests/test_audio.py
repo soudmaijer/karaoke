@@ -139,5 +139,63 @@ def test_a_speaker_that_is_behind_without_saying_so_per_block(tmp_path):
     for second in range(BUFFER):
         player.add(hop(second))
     player.device_latency = 2.0  # AirPlay: macOS knows this, but gives 0 with every block of sound
-    play(player, seconds=0.5)
-    assert -2.1 < player.audible_second(time.time()) < -1.9
+    for _block in range(8):
+        play(player, seconds=0.5)
+    assert 1.4 < player.audible_second(time.time()) < 1.6  # the last block starts at 3.5
+
+
+def test_a_song_waits_in_silence_for_the_countdown(tmp_path):
+    asked = []
+    player = Player(Levels(memory=tmp_path / "levels.json"), lead_in=lambda track_id: asked.append(track_id) or 1.5)
+    player.add(hop(0)._replace(opens="a"))
+    for second in range(1, BUFFER + 1):
+        player.add(hop(second))
+    assert play(player) == 0  # one second of silence
+    now = time.time()
+    assert asked == ["a"] and player.hold.length == 1.5
+    assert 0 < player.audible_second(now) < 1  # the screen shows the song that is coming
+    assert -1.6 < player.audible_second(now) - player.before_song(now) < -0.4
+    assert play(player, seconds=0.4) == 0
+    assert play(player, seconds=0.4) > 0  # and then the music, from its first moment
+    assert abs(player.second - 0.3) < 0.01
+    later = player.hold.end + 0.2
+    assert abs(player.audible_second(later) - player.before_song(later) - 0.2) < 0.01
+
+
+def test_choosing_another_song_ends_the_silence(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"), lead_in=lambda track_id: 5.0)
+    player.add(hop(0)._replace(opens="a"))
+    for second in range(1, 2 * BUFFER):
+        player.add(hop(second))
+    assert play(player) == 0
+    player.skip_to(3)
+    assert play(player) > 0 and not player.before_song(time.time())
+
+
+def test_a_song_opens_where_it_begins_and_not_halfway():
+    timeline = Timeline()
+    timeline.add(Sample(second=0, position=98.0, playing=True, track=SONG))
+    timeline.add(Sample(second=2.6, position=0.1, playing=True, track=NEXT))
+    playback = Playback(timeline)
+    playback.look(0, 1), playback.look(1, 2)
+    part = playback.look(2, 3)
+    assert part.starts == "b" and abs(part.opening - 2.5) < 1e-6  # the first half second is still the song before it
+    halfway = Timeline()
+    halfway.add(Sample(second=0, position=40.0, playing=True, track=SONG))
+    assert Playback(halfway).look(0, 1).opening is None
+
+
+def test_after_waiting_the_song_before_it_is_not_shown_again(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"), lead_in=lambda track_id: 1.0 if track_id == "a" else 0.0)
+    player.device_latency = 2.0
+    for second in range(10, 10 + BUFFER):
+        player.add(hop(second)._replace(opens="a" if second == 10 else None))
+    play(player, seconds=0.1)
+    now = time.time()
+    assert player.audible_second(now) >= 10  # what was before second 10 is another song
+    assert -3.1 < player.audible_second(now) - player.before_song(now) - 10 < -2.9  # 1 second of silence, and 2 of AirPlay
+    player.skip_to(30)
+    for second in range(30, 30 + BUFFER):
+        player.add(hop(second, wait_for=BUFFER if second == 30 else 0))  # halfway a song
+    play(player, seconds=0.1)
+    assert player.audible_second(time.time()) == 30 and player.hold is None

@@ -46,6 +46,15 @@ def line_starts(
     return result
 
 
+COUNTDOWN = 6.0  # seconds: three phrases of two seconds, see PEP_TIME in screen.html
+
+
+def silence_before(lines: list[dict], starts: list[float | None]) -> float:
+    """Seconds to hold back a song in which the singing starts too early to count down."""
+    first = next((start for line, start in zip(lines, starts) if line["text"]), None)
+    return 0.0 if first is None else max(0.0, COUNTDOWN - first)
+
+
 def line_ends(lines: list[dict], words: dict) -> list[float | None]:
     """When each line is over, None when its words were not heard."""
     return [max(end for _start, end in words[n].values()) if words.get(n) else None for n in range(len(lines))]
