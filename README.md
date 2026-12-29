@@ -182,6 +182,7 @@ When Karaoke.app stops by itself, the window shows the last messages and Cmd+R s
 | `karaoke/spotify/` | `timeline.py` | Links track and position to the captured sound |
 | | `transitions.py` | Notices a pause, another song and seeking |
 | `karaoke/lyrics/` | `lrclib.py` | Finds lyrics at LRCLIB |
+| | `clock.py` | Corrects the position Spotify gives, by comparing the singing with the last time |
 | | `year.py` | Finds the year of a song at iTunes |
 | | `words.py`, `matching.py` | Work out when each word is sung |
 | | `aligner.py` | Places the words of the last lines with FuseAlign |

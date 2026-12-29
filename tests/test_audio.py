@@ -46,7 +46,7 @@ def test_song_that_was_chosen_replaces_the_old_one_at_once(tmp_path):
     player.add(hop(20.0, wait_for=BUFFER))
     assert play(player) == 0
     assert player.buffered() < 0.5
-    assert 20 < player.audible_second(0) <= 21
+    assert 20 < player.audible_second(time.time()) <= 21
 
 
 def test_a_song_after_a_normal_ending_lets_the_old_one_finish(tmp_path):
@@ -199,3 +199,31 @@ def test_after_waiting_the_song_before_it_is_not_shown_again(tmp_path):
         player.add(hop(second, wait_for=BUFFER if second == 30 else 0))  # halfway a song
     play(player, seconds=0.1)
     assert player.audible_second(time.time()) == 30 and player.hold is None
+
+
+def test_on_airplay_the_next_song_is_shown_when_it_is_heard(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    player.device_latency = 2.0
+    for second in range(2 * BUFFER):  # the next song starts at 1, and enough is ready to go on without waiting
+        player.add(hop(second, wait_for=BUFFER if second == 1 else 0)._replace(opens="b" if second == 1 else None))
+    play(player, seconds=1.0)
+    play(player, seconds=0.1)
+    now = time.time()
+    assert player.second > 1
+    assert player.audible_second(now) < 1 and not player.before_song(now)  # the end of the song before it still has to sound
+    assert abs(player.audible_second(now + 2) - player.before_song(now + 2) - 1) < 0.1
+
+
+def test_on_airplay_a_song_that_still_has_to_get_ready_is_not_shown_too_early(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    player.device_latency = 2.0
+    for second in range(BUFFER):
+        player.add(hop(second))
+    player.add(hop(BUFFER, wait_for=20)._replace(opens="b"))  # an unknown song: it waits for more
+    play(player, seconds=BUFFER)
+    play(player, seconds=0.1)
+    now = time.time()
+    assert player.audible_second(now) < BUFFER and player.buffered() is None  # the last 2 seconds still have to sound
+    assert player.audible_second(now + 2.2) > BUFFER  # and then the song that is coming
+    player.skip_to(BUFFER)
+    assert player.audible_second(now) >= BUFFER and player.buffered() is not None  # someone chose it: at once

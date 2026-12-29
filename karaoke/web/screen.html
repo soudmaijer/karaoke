@@ -18,15 +18,17 @@
   #song { flex: 0 1 auto; display: flex; align-items: center; gap: 12px; min-width: 0; margin: -8px -12px; padding: 4px 12px; background: none; color: inherit; font-size: inherit; text-align: left }
   #song:enabled:hover, #song[aria-expanded=true] { background: #262c3d }
   #song:disabled { cursor: default; opacity: 1 }
-  /* Title, artist and year roll by in turn, all in the same place. */
+  /* Title, artist and year roll by in turn, all in the same place and each time with another effect. */
   #names { display: grid; min-width: 0; height: 40px; overflow: hidden; font-size: 27px; font-weight: 700; line-height: 40px; color: #fff }
-  #names > * { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-               opacity: 0; transform: translateY(100%); transition: transform .6s ease-in-out, opacity .6s }
-  #names > .showing { opacity: 1; transform: none }
-  #names > .gone { transform: translateY(-100%) }
+  #names > * { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transform-origin: left center }
+  #names > .showing { opacity: 1; animation: rollIn .6s ease-in-out }
+  #names > .gone { animation: rollOut .6s ease-in-out }
+  @keyframes rollIn { from { transform: var(--from); opacity: 0 } }
+  @keyframes rollOut { from { opacity: 1 } to { transform: var(--to); opacity: 0 } }
+  #names > [data-name]::before { content: attr(data-name); color: #9aa3b8; font-size: 18px; font-weight: 500; margin-right: 10px }
   #artist { color: #c3cada }
   #year { color: #ffd34d; font-variant-numeric: tabular-nums }
-  @media (prefers-reduced-motion: reduce) { #names > * { transition: none } }
+  @media (prefers-reduced-motion: reduce) { #names > * { animation: none !important } }
   #fullTitle { margin: 0 0 14px; color: #fff; font-weight: 600 }
   #song::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: #9aa3b8 }
   #song:disabled::before { display: none }
@@ -270,7 +272,7 @@ const TEXTS = {
     keysHelp: 'Klik op een toets en druk op de nieuwe.',
     tempo: 'Tempo', effects: 'Effecten', lockHelp: 'Zang en koortjes samen bewegen', 
     duet: 'Duet', duetHelp: 'De computer zingt de eerste regel met de originele zang, jij de volgende', duetOff: 'Uit', duetLine: 'Per regel',
-    duetTwoLines: 'Per 2 regels', human: 'Jij', computer: 'Computer', countdown: ['Ben je klaar?', 'Keel gesmeerd?', "Let's go!"],
+    duetTwoLines: 'Per 2 regels', human: 'Jij', computer: 'Computer', names: { title: 'Titel', artist: 'Artiest', year: 'Jaar' }, countdown: ['Ben je klaar?', 'Keel gesmeerd?', "Let's go!"],
     sources: { loading: 'Songtekst zoeken', found: 'Songtekst gevonden', missing: 'Geen songtekst gevonden', error: 'Songtekst ophalen mislukt' },
     messages: { loading: 'Songtekst zoeken...', missing: 'Geen meelopende songtekst gevonden voor dit nummer. De muziek speelt gewoon door.',
                 error: 'Songtekst ophalen is mislukt' },
@@ -295,7 +297,7 @@ const TEXTS = {
     keysHelp: 'Click a key and press the new one.',
     tempo: 'Tempo', effects: 'Effects', lockHelp: 'Move vocals and backing together', 
     duet: 'Duet', duetHelp: 'The computer sings the first line with the original vocals, you sing the next', duetOff: 'Off', duetLine: 'Per line',
-    duetTwoLines: 'Per 2 lines', human: 'You', computer: 'Computer', countdown: ['Are you ready?', 'Warmed up?', "Let's go!"],
+    duetTwoLines: 'Per 2 lines', human: 'You', computer: 'Computer', names: { title: 'Title', artist: 'Artist', year: 'Year' }, countdown: ['Are you ready?', 'Warmed up?', "Let's go!"],
     sources: { loading: 'Finding lyrics', found: 'Lyrics found', missing: 'No lyrics found', error: 'Getting the lyrics failed' },
     messages: { loading: 'Finding lyrics...', missing: 'No lyrics found for this song. The music simply plays on.', error: 'Getting the lyrics failed' },
     gettingReady: title => ['Getting ', title ?? 'the music', ' ready'], playSomething: 'Play something in Spotify', stopped: 'The karaoke has stopped',
@@ -714,13 +716,28 @@ function middleOf(p, ofNote) {
 }
 
 const ROLL_EVERY = 4000 // milliseconds that the title, the artist or the year is shown
-let rolling
+const ROLLS = [ // where the new name comes from, and where the old one goes
+  ['translateY(100%)', 'translateY(-100%)'],
+  ['translateY(-100%)', 'translateY(100%)'],
+  ['translateX(100%)', 'translateX(-100%)'],
+  ['translateX(-100%)', 'translateX(100%)'],
+  ['scale(.2)', 'scale(2.5)'],
+  ['scale(2.5)', 'scale(.2)'],
+  ['perspective(300px) rotateX(-90deg)', 'perspective(300px) rotateX(90deg)'],
+]
+let rolling, roll
 function rollNames(to) {
   const names = [...$('names').children].filter(name => name.textContent), now = $('names').querySelector('.showing')
   to ??= names[(names.indexOf(now) + 1) % names.length]
-  if (to !== now) for (const name of $('names').children) {
-    name.classList.toggle('gone', name === now)
-    name.classList.toggle('showing', name === to)
+  if (to !== now) {
+    const others = ROLLS.filter(other => other !== roll)
+    roll = others[Math.floor(Math.random() * others.length)]
+    $('names').style.setProperty('--from', roll[0])
+    $('names').style.setProperty('--to', roll[1])
+    for (const name of $('names').children) {
+      name.classList.toggle('gone', name === now)
+      name.classList.toggle('showing', name === to)
+    }
   }
   clearTimeout(rolling)
   rolling = setTimeout(rollNames, ROLL_EVERY)
@@ -745,6 +762,7 @@ function showSource() {
   write('tempo', state.levels?.tempo ? `${Math.round(state.levels.tempo)} BPM` : '-')
   write('artist', track.artist)
   write('year', String(track.year ?? ''))
+  for (const [id, name] of Object.entries(text.names)) $(id).dataset.name = name
   write('album', track.album ?? '')
   write('duration', minutes(track.duration))
 }

@@ -11,6 +11,7 @@ import torch
 from huggingface_hub.constants import HF_HUB_CACHE
 
 from karaoke.lyrics.aligner import Aligner, find_stretch, heard_so_far, in_order
+from karaoke.lyrics.clock import SongClock, load_loudness
 from karaoke.lyrics.matching import (
     BLANK,
     FRAME,
@@ -99,6 +100,16 @@ class Recording:
         self.context[first:last][better] = context[better]
         self.loudness[first:last] = loudness
 
+    @classmethod
+    def load(cls, path: Path) -> "Recording":
+        """What was heard an earlier time, to add to."""
+        result = cls()
+        if path.exists():
+            with np.load(path) as saved:
+                result.scores, result.context, result.loudness = saved["scores"], saved["context"], saved["loudness"]
+            result.fresh = 1  # so the song is worked out once more when it is over
+        return result
+
     def save(self, path: Path):
         """What the model understood and how loud the singing was, to try improvements on real songs. No audio."""
         np.savez_compressed(path, scores=self.scores, context=self.context, loudness=self.loudness)
@@ -126,6 +137,7 @@ class WordTimer:
         self._track = None
         self._found: dict[tuple[int, int], tuple] = {}  # (line, word): (start, end, score)
         self._recording = Recording()
+        self._clock = SongClock()
         self._heard_to = 0.0  # second of the current song
         self._sung: dict[str, list] = {}  # per song: the stretches with singing
         self._live: dict[str, dict] = {}  # words found while playing, for this song and the one before
@@ -144,6 +156,10 @@ class WordTimer:
         except BrokenProcessPool:
             self._finder = self._new_process()
             raise
+
+    def offset(self, track_id: str) -> float:
+        """Seconds to add to the position of Spotify, to get the clock of the words."""
+        return self._clock.offset(track_id)
 
     def shift(self, track_id: str) -> float:
         """Seconds the lines are sung later than their own times say."""
@@ -198,17 +214,22 @@ class WordTimer:
         track, position, _playing = heard
         if track.id != self._track:
             self._finish(get_lines)
-            self._track, self._found, self._recording = track.id, {}, Recording()
+            self._track, self._found = track.id, {}
+            # Lyrics without times are always worked out as a whole, so then a part alone would lose the rest.
+            timed = self._songs.get(track.id).get("timed", True)
+            self._recording = Recording() if timed else Recording.load(self._songs.recording(track.id))
             self._live = dict(list(self._live.items())[-1:]) | {track.id: self._found}
             self._heard_to = self._aligned_to = 0.0
+            self._clock.start(track.id, load_loudness(self._songs.recording(track.id)))
+        seconds = self._unbroken(timeline, track.id, position)
+        vocals = self._vocals[-int(seconds * RATE) :] if seconds else self._vocals[:0]
+        self._clock.compare(track.id, vocals, RATE, end=position + FRAME)
         if self._songs.is_placed(track.id):
             return  # everything is known already
         lines = get_lines(track.id)
-        seconds = self._unbroken(timeline, track.id, position)
-        vocals = self._vocals[-int(seconds * RATE) :] if seconds else self._vocals[:0]
         if not lines or len(vocals) < 2 * RATE or vocals.std() < 1e-3:
             return
-        end = position + FRAME
+        end = position + FRAME + self.offset(track.id)
         if self._songs.is_refined(track.id):
             self._align(vocals, end, lines, track.duration)
             return

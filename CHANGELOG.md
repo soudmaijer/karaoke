@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.12 (2026-12-29)
+
+- The lyrics of a song you played before are in time every time. The position that Spotify gives can differ 0.3 seconds from one time to
+  the next, and the app now corrects that by listening to the singing.
+- On an AirPlay speaker the screen no longer goes to the next song 2 seconds early.
+- Playing only a part of a song whose lyrics have no times no longer loses what was learned about the rest.
+- The title, the artist and the year say what they are, and each time appear with another effect.
+
 ## 0.1.11 (2026-12-29)
 
 - The lyrics no longer hang when one word seems to last many seconds, and lines that were not understood are not used. This also

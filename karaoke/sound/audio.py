@@ -153,6 +153,7 @@ class Player:
         self._stream = None
         self._audible = None  # (second, clock time it reaches the speaker, moving)
         self._lead_in = lead_in
+        self._ending: tuple[float, float, float] | None = None  # (second, clock time, end) of the last sound before a wait
         self._after_wait = 0.0  # second at which the sound went on after waiting: what was before it is over
         self._silence = 0.0  # seconds that are still to come before the song
         self.hold: Hold | None = None  # of the last song that started
@@ -166,6 +167,8 @@ class Player:
         """Drops what is still waiting to be played from before this second."""
         self._skip_to = second
         self._hushed_until = 0.0
+        self._ending = None
+        self._waiting_for = self._waiting_for or BUFFER
         if self._silence:
             self._silence, self.hold = 0.0, None
 
@@ -185,10 +188,20 @@ class Player:
 
     def buffered(self) -> float | None:
         """How full the buffer is, 0.0 to 1.0. None while playing."""
-        if not self._waiting_for or self.paused:
+        if not self._waiting_for or self.paused or self._still_ending(time.time()):
             return None
         coming = min(1.0, time.time() - self._last_added)
         return min(1.0, (self.ready.qsize() + coming) / self._waiting_for)
+
+    def _still_ending(self, now: float) -> bool:
+        """Whether the sound from before a wait still has to come out of the speaker: 2 seconds with AirPlay."""
+        return self._ending is not None and now < self._ending[2]
+
+    def _wait(self, second: float, speaker_time: float):
+        """There is nothing to play yet, and this second comes next."""
+        if self._audible and self._audible[2]:
+            self._ending = (*self._audible[:2], speaker_time)
+        self._audible = (second, speaker_time, False)
 
     def before_song(self, now: float) -> float:
         """How much earlier the song is than `audible_second` says, while it is held back for the countdown."""
@@ -196,6 +209,9 @@ class Player:
         return hold.end + KNOWN - now if hold and hold.begin <= now < hold.end + KNOWN else 0.0
 
     def audible_second(self, now: float) -> float | None:
+        if self._still_ending(now):
+            second, at, _end = self._ending
+            return second + now - at
         if self.before_song(now):
             return self.hold.second + KNOWN
         if self._audible is None:
@@ -268,21 +284,22 @@ class Player:
                 self._waiting_for = BUFFER
                 self.dropouts += 1
             if self._audible:
-                self._audible = (max(self.second, self._skip_to), speaker_time, False)
+                self._wait(max(self.second, self._skip_to), speaker_time)
             return False
+        waited = self._waiting_for > 0  # not when enough is ready for the next song
         self._waiting_for = max(self._waiting_for, waiting[0].wait_for)
         if len(waiting) < self._waiting_for:
             # Show the song that is coming: it may start halfway this hop.
-            self._audible = (waiting[0].second + len(waiting[0].frames) / SAMPLE_RATE - 0.01, speaker_time, False)
+            self._wait(waiting[0].second + len(waiting[0].frames) / SAMPLE_RATE - 0.01, speaker_time)
             return False
-        waited, self._waiting_for = self._waiting_for > 0, 0
+        self._waiting_for = 0
         hop = self.ready.get_nowait()
         if waited:
             self._after_wait, self.hold = hop.second, None
         self.second, self.current, self.effects.tempo = hop.second, hop.frames, hop.tempo
         if hop.opens:
             self._silence = self._lead_in(hop.opens)
-            begin = time.time() if waited else speaker_time  # otherwise the song before it is still heard
+            begin = max(time.time(), self._ending[2] if self._ending else 0) if waited else speaker_time  # otherwise the song before it is still heard
             self.hold = Hold(hop.second, self._silence, begin, speaker_time + self._silence)
         return True
 

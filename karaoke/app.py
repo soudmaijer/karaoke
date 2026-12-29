@@ -16,7 +16,7 @@ import numpy as np
 
 from karaoke.lyrics.aligner import Aligner, has_room
 from karaoke.lyrics.lrclib import LyricsStore
-from karaoke.lyrics.refine import Refiner, SongRecorder
+from karaoke.lyrics.refine import Refiner, Song, SongRecorder
 from karaoke.lyrics.songbook import SongBook
 from karaoke.lyrics.words import Listener, WordTimer, has_model
 from karaoke.lyrics.year import Years
@@ -120,7 +120,11 @@ def main():
     years = Years(songs)
     timeline, store, player = Timeline(), LyricsStore(songs), Player(levels, Effects(memory=DATA / "effects.json"), lead_in=lambda track_id: lead_in(track_id))
     refiner = Refiner(songs)
-    recorder = SongRecorder(SAMPLE_RATE, is_wanted=refiner.is_wanted, on_complete=refiner.add)
+
+    def refine(song: Song):
+        refiner.add(song._replace(begin=song.begin + timer.offset(song.track_id)))
+
+    recorder = SongRecorder(SAMPLE_RATE, is_wanted=refiner.is_wanted, on_complete=refine)
     preparation = Preparation(songs, store, is_refining=refiner.is_busy)
     capture = timer = last_sample = None
 
@@ -145,6 +149,7 @@ def main():
         if heard is None:
             return None
         track, position, _playing = heard
+        position += timer.offset(track.id)
         lines = store.get(track.id)["lines"]
         return position, turns(lines, levels.duet), best_starts(track.id), line_ends(lines, timer.words(track.id))
 
@@ -164,6 +169,7 @@ def main():
         if heard is None or timer is None:
             return {"track": None, "problem": problem, "buffered": player.buffered() if timer else None, "paused": True, "levels": mixer()}
         track, position, playing = heard
+        position += timer.offset(track.id)
         return {"track": asdict(track) | {"year": years.get(track.id)}, "position": position - player.before_song(now), "lead": player.hold.length if player.hold else 0, "shift": timer.shift(track.id), "problem": problem,
                 "words": timer.words(track.id), "starts": best_starts(track.id), "timed": starts_of(track.id) is None,
                 "turns": turns(store.get(track.id)["lines"], levels.duet),

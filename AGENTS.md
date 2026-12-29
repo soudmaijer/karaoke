@@ -195,6 +195,7 @@ move along word by word. Three requirements matter most:
 ## Known limitations
 
 - macOS only, Spotify only, and non-commercial use only because of the licenses of the speech models.
-- The position Spotify gives differs up to 0.3 s between two plays of the same song (measured on "High Hopes"). A new song is
-  measured live, but a known one uses stored times, so its lyrics can be that much early or late.
-- Playing a song without line times again, but only partly, replaces the word times that were learned earlier.
+- The position Spotify gives differs up to 0.3 s between two plays of the same song, and can still jump in the first 20 seconds.
+  `SongClock` compares the loudness of the last 6 s of vocals with the saved one, and `WordTimer.offset` puts everything on the clock of
+  the saved words. Not in `Timeline`: the player works with the raw position. Measured on 41 songs: none of 1766 stretches was placed
+  wrongly, and no stretch of another song was accepted. A new song has nothing to compare with.

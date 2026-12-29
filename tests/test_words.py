@@ -205,3 +205,26 @@ def test_a_quiet_intro_is_not_singing():
     intro = np.full(int(4 / FRAME), 10**-3.9, np.float32)
     assert not sung_frames(intro).any()
     assert phrases(np.concatenate([intro, np.full(int(4 / FRAME), 0.1, np.float32)]))[0][0] > 3.8
+
+
+def test_playing_a_part_again_keeps_what_was_learned_of_lyrics_without_times(tmp_path):
+    songs = SongBook(tmp_path / "songs")
+    names, sung = ["nelis", "leentje", "bootje", "gracht"], [2.0, 12.0, 22.0, 32.0]
+    lines = [{"time": 0.0, "text": name} for name in names]
+    earlier = Recording()
+    earlier.scores = spoken(int(40 / FRAME), [(name, int(at / FRAME)) for name, at in zip(names, sung)]).astype(np.float16)
+    earlier.context = np.full(len(earlier.scores), 200, np.int32)
+    times = np.arange(len(earlier.scores)) * FRAME
+    earlier.loudness = np.where(np.isin(times // 1, sung), 0.1, 1e-4).astype(np.float32)  # only singing where a word is
+    earlier.save(songs.recording("song"))
+    songs.update("song", lines=lines, timed=False, starts=sung, words={n: {0: [t, t + 0.5]} for n, t in enumerate(sung)}, heard=2000)
+
+    again = WordTimer(listen=lambda vocals: spoken(int(WINDOW / FRAME), [("nelis", int(2 / FRAME))]), songs=songs)
+    vocals = np.random.default_rng(0).normal(0, 0.1, (WINDOW * RATE, 2))
+    vocals[~np.isin(np.arange(len(vocals)) // RATE, sung)] *= 0.001
+    again.add(vocals, rate=RATE, second=0)
+    again.update(line_up((0, 0)), get_lines=lambda _track: lines)
+    again._finish(lambda _track: lines)  # someone chose another song after 16 seconds
+    again._worker.shutdown(wait=True)
+    assert [round(start) for start in songs.get("song")["starts"]] == [2, 12, 22, 32]
+    assert sorted(songs.get("song")["words"]) == [0, 1, 2, 3]
