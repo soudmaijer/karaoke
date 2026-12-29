@@ -128,7 +128,8 @@ def main():
             preparation.dismiss()
 
     try:
-        url = server.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare)
+        url = server.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
+                           effects=player.effects)
     except OSError:
         print(f"De karaoke draait al: {server.URL}")
         webbrowser.open(server.URL)

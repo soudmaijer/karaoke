@@ -16,7 +16,9 @@ move along word by word. Three requirements matter most:
 ## Working agreements
 
 - Reply to the user in Dutch, briefly and in plain language. Code, comments, tests, commits and documentation are in English.
-  Texts on the screen are in Dutch. Do not use em-dashes.
+  Do not use em-dashes.
+- Texts on the screen are in Dutch (the default) and English. Both are in `TEXTS` in `screen.html`, with the same keys. The app
+  itself reports problems in Dutch; `problems` translates them.
 - Keep the code simple and readable. Do not add a web framework or a build step: the screen is a single
   `karaoke/web/screen.html`.
 - The README always starts with all features and how to use them. Installation, requirements and technical details come after that.
@@ -95,6 +97,8 @@ move along word by word. Three requirements matter most:
 
 - macOS attenuates the captured sound depending on the number of outputs (measured: 6 dB with four channels). `capture.swift`
   corrects this. If the sound is thin, measure the level before suspecting the filter.
+- Effects run in the audio callback, so they are heard at once and must stay fast. They end by themselves when the screen disappears.
+- The graphics memory grows with every new length of sound. `Listener` gives back what is not used.
 - `demucs-infer` leaves part of the computation on the CPU; `separator.py` moves it back to the GPU.
 - A pause or another song must be heard at once, not when the buffer has run out.
 
@@ -107,7 +111,7 @@ move along word by word. Three requirements matter most:
 - In a duet the computer starts. On the singer's turn the backing vocals are gone too. The computer fades out briefly around its
   last word: 2.2 seconds was too long, stopping abruptly too harsh.
 - When it is unclear where the next line starts, the computer sings on. Silence is worse than one turn too many.
-- The screen stays empty apart from the lyrics: timing and Prepare are in a menu at the bottom left.
+- The screen stays empty apart from the lyrics: timing and Prepare are in a menu at the top right.
 - The mixer is at the bottom right, with vertical faders and the duet choice below them, and can be hidden.
 
 ## Testing

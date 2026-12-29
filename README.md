@@ -5,18 +5,20 @@ as it is sung. No audio is saved.
 
 ![A duet: your line of Drunken Sailor is coloured word by word, with the mixer at the bottom right](docs/singing.png)
 
-The interface is in Dutch. This README gives the Dutch labels where you need them.
+The interface is in Dutch or English. It starts in Dutch; choose English under "Taal" in the menu at the top right.
 
 ## Features
 
 - **Any song in Spotify.** Also requests the app has never heard before.
 - **No singer.** The vocals are removed live. Faders set how much you still hear of the lead and backing vocals.
 - **Lyrics that follow the voice.** Every word is coloured as it is sung, and corrected while the song plays.
+- **Effects.** A pad like that of a DJ: drag for a filter and an echo, and let go for the normal sound.
 - **Duets.** Take turns with the original singer, per line or per two lines.
 - **Countdown.** You know exactly when to start.
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
 - **Prepare a party.** It learns a whole playlist in silence beforehand.
 - **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
+- **Dutch or English.** Choose the language in the menu.
 - **Private.** The sound stays on your Mac and is never saved.
 
 ## Using it
@@ -25,15 +27,15 @@ The interface is in Dutch. This README gives the Dutch labels where you need the
 
 1. **Getting ready.** A bar runs from 0 to 100%. The app first listens ahead: 7 seconds for a song it knows, 20 for a new one.
    The sound is therefore behind Spotify, and the lyrics follow the sound you hear.
-2. **Countdown.** When the singing starts after 5 seconds or more, the screen shows: "Ben je klaar? Keel gesmeerd? Let's go!"
-   (Are you ready? Throat warmed up? Let's go!)
+2. **Countdown.** When the singing starts after 5 seconds or more, the screen shows: "Are you ready? Warmed up? Let's go!"
+   A bar below it runs empty until the moment you start.
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
 
-Pausing in Spotify is heard within a second. When you choose another song, the old one stops and the new one is made ready. The
-top right corner shows whether lyrics were found. Without lyrics the music simply plays on.
+Pausing in Spotify is heard within a second. When you choose another song, the old one stops and the new one is made ready. A
+green dot before the title means lyrics were found; click the title for details. Without lyrics the music simply plays on.
 
-If the lyrics are out of step, adjust them with the left and right arrow keys, or with "Later" and "Eerder" (earlier) in the menu at
-the bottom left.
+If the lyrics are out of step, adjust them with the left and right arrow keys, or with Later and Earlier in the menu at the
+top right.
 
 ![The countdown to Bohemian Rhapsody: Let's go!](docs/countdown.png)
 
@@ -41,12 +43,17 @@ the bottom left.
 
 | Control | What it does |
 |---|---|
-| Zang (vocals) | How much of the lead singer you hear: 0% is gone, 100% is the original |
-| Koortjes (backing vocals) | The same for the voices at the sides of the sound |
+| Vocals | How much of the lead singer you hear: 0% is gone, 100% is the original |
+| Backing | The same for the voices at the sides of the sound |
 | Duet | The computer sings the first line (or two lines) with the original vocals, you sing the next |
 
 In a duet all voices are gone on your turn, and the faders do not apply. When the app does not know where the next line starts,
 the computer sings on. The chevron or the M key hides the mixer and brings it back.
+
+The FX button opens the effect pad. Drag sideways to take away the high or the low notes, and up for an echo. The effect only lasts as
+long as you hold the pad.
+
+![The effect pad beside the mixer](docs/effects.png)
 
 ### Preparing a playlist
 
@@ -55,7 +62,7 @@ The app learns a song while it plays. You can do that before a party:
 ![Preparing a playlist: the result per song](docs/preparing.png)
 
 1. Start a playlist in Spotify and turn off Autoplay. Otherwise Spotify continues with songs of its own choice.
-2. Open the menu at the bottom left and click "Voorbereiden" (Prepare). The app plays the list in silence and shows the result per song.
+2. Open the menu at the top right and click Prepare. The app plays the list in silence and shows the result per song.
 3. It stops at the end of the list. Choose a song to sing.
 
 This takes as long as the list itself. Songs that were already worked out completely, or that have no lyrics, are skipped. Requests
@@ -111,6 +118,7 @@ cannot be reached. Starting it a second time only opens the screen.
 | `karaoke/` | `app.py` | Connects everything |
 | `karaoke/sound/` | `audio.py` | Recording, buffering, playing, and starting again after an interruption |
 | | `separator.py` | Removes the vocals with Demucs (`htdemucs`) |
+| | `effects.py` | The filter and the echo of the effect pad |
 | | `loudness.py` | Mixes music, vocals and backing vocals at the volume of the original |
 | `karaoke/spotify/` | `timeline.py` | Links track and position to the captured sound |
 | | `transitions.py` | Notices a pause, another song and seeking |

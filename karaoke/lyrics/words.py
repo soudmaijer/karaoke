@@ -28,6 +28,7 @@ from karaoke.lyrics.songbook import SongBook
 MODEL = "MahmoudAshraf/mms-300m-1130-forced-aligner"
 RATE = 16000  # what the model expects
 WINDOW = 16  # seconds of vocals to look at
+UNUSED = 1e9  # bytes the graphics card may keep aside before it has to give them back
 MARGIN = 0.4  # words this close to the end of the vocals may still change
 SHIFT_LINES = 5  # recent lines that decide how far the lyrics as a whole are off
 TIME_EVERY = 2  # the same for lyrics without times: soon, because the text on the screen waits for it
@@ -49,7 +50,10 @@ class Listener:
     def __call__(self, vocals: np.ndarray) -> np.ndarray:
         audio = (vocals - vocals.mean()) / (vocals.std() + 1e-5)
         with torch.inference_mode():
-            return self.model(torch.from_numpy(audio)[None].to(self.device)).logits[0].log_softmax(-1).cpu().numpy()
+            scores = self.model(torch.from_numpy(audio)[None].to(self.device)).logits[0].log_softmax(-1).cpu().numpy()
+        if self.device == "mps" and torch.mps.driver_allocated_memory() - torch.mps.current_allocated_memory() > UNUSED:
+            torch.mps.empty_cache()  # it grows with every new length of sound
+        return scores
 
 
 class Recording:

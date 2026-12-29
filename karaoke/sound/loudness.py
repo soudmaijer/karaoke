@@ -53,6 +53,11 @@ def mix(music: np.ndarray, vocals: np.ndarray, gain: np.ndarray, lead, backing) 
     middle = vocals.mean(axis=1, keepdims=True)
     sides = vocals - middle
     result = (music + lead * middle + backing * sides) * (1 + (gain - 1) * (1 - lead))
-    over = np.abs(result) > KNEE
-    result[over] = np.sign(result[over]) * (KNEE + (1 - KNEE) * np.tanh((np.abs(result[over]) - KNEE) / (1 - KNEE)))
+    soften(result)
     return result
+
+
+def soften(sound: np.ndarray):
+    """Rounds off the peaks, in place."""
+    over = np.abs(sound) > KNEE
+    sound[over] = np.sign(sound[over]) * (KNEE + (1 - KNEE) * np.tanh((np.abs(sound[over]) - KNEE) / (1 - KNEE)))

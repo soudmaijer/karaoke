@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "demucs-infer>=4.4.0",
     "numpy>=2.5.5",
+    "scipy>=1.18.1",
     "sounddevice>=0.5.6",
     "soxr>=1.2.0",
     "transformers>=5.27.1",

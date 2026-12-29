@@ -11,6 +11,7 @@ import numpy as np
 import sounddevice as sd
 import soxr
 
+from karaoke.sound.effects import EffectPad
 from karaoke.sound.loudness import Levels, mix
 from karaoke.sound.separator import HOP, SAMPLE_RATE
 
@@ -118,6 +119,7 @@ class Player:
         self.ready = queue.Queue()
         self.current = np.zeros((0, 5), np.float32)
         self.levels = levels
+        self.effects = EffectPad()
         self.computer_sings = False  # in a duet: keep all vocals
         self.lead, self.backing = levels.lead, levels.backing
         self.paused = False
@@ -178,6 +180,7 @@ class Player:
                 self._audible = (self.second, speaker_time, False)
             return
         self._play(out, frames, speaker_time)
+        self.effects.apply(out)
         volume = 0.0 if silent else 1.0
         if volume != self._volume:
             out *= np.linspace(self._volume, volume, frames, dtype=np.float32)[:, None]

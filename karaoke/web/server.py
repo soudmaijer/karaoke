@@ -11,7 +11,7 @@ URL = f"http://127.0.0.1:{PORT}"
 PAGE = Path(__file__).parent / "screen.html"
 
 
-def serve(get_state, get_lyrics, set_levels, set_preparing) -> str:
+def serve(get_state, get_lyrics, set_levels, set_preparing, effects) -> str:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             url = urlparse(self.path)
@@ -26,13 +26,17 @@ def serve(get_state, get_lyrics, set_levels, set_preparing) -> str:
 
         def do_POST(self):
             # Only our own page may change something, not another site that is open in the browser.
-            if self.path not in ("/levels", "/prepare") or self.headers.get("Origin") != URL:
+            if self.path not in ("/levels", "/prepare", "/effects") or self.headers.get("Origin") != URL:
                 self.send_error(403)
                 return
             try:
                 wanted = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1000)))
                 if self.path == "/prepare":
                     set_preparing(wanted["on"] is True)
+                elif self.path == "/effects" and wanted["held"] is True:
+                    effects.hold(x=float(wanted["x"]), y=float(wanted["y"]))
+                elif self.path == "/effects":
+                    effects.release()
                 else:
                     set_levels(lead=float(wanted["lead"]), backing=float(wanted["backing"]), duet=int(wanted["duet"]))
             except (ValueError, KeyError, TypeError):
