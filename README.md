@@ -115,7 +115,8 @@ first complete song. macOS also asks for permission to record system audio and t
 access in System Settings > Privacy & Security > Screen & System Audio Recording.
 
 Karaoke updates itself. It looks for a new version at the start and every 6 hours, and puts it in place when you close the app, so the
-music never stops for it. The button in the menu at the top right looks at once. Ctrl+Cmd+F shows the window full screen.
+music never stops for it. A yellow button at the top right
+tells you when a new version is ready, and restarts the app with it. "Look for updates" in the menu looks at once. Ctrl+Cmd+F shows the window full screen.
 
 Then play a song in Spotify. Stop the app by closing the window; Spotify can then be heard as usual again.
 

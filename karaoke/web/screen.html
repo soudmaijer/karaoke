@@ -30,6 +30,7 @@
   #time > div { flex: 1; height: 5px; border-radius: 3px; background: #333b50; overflow: hidden }
   #time > div div { height: 100%; background: #ffd34d; transform-origin: left }
   #problem { color: #fb7185 }
+  #updateReady { margin: -4px 0; background: #ffd34d; color: #10131c; font-weight: 600 }
   #details { position: fixed; inset: 72px auto auto 32px; width: 340px; padding: 18px; border-radius: 12px; border: 1px solid #333b50;
              background: linear-gradient(#232939, #171b28); box-shadow: 0 8px 24px #0008; color: #9aa3b8; font-size: 16px }
   #details dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 18px; margin: 0 }
@@ -189,6 +190,7 @@
     <dt data-text="duration"></dt><dd id="duration"></dd>
   </dl></div>
   <div id="menuSide"><span id="problem" role="status"></span>
+  <button id="updateReady" data-title="updateReady" hidden></button>
   <button id="openSpotify" data-title="openSpotify" data-label="openSpotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>Spotify</button>
   <button id="showMenu" popovertarget="menu" data-title="menu" data-label="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   <div id="menu" popover>
@@ -248,7 +250,7 @@ const TEXTS = {
     knobHelp: 'Sleep omhoog voor meer effect. Dubbelklik is nul.', choiceHelp: 'Kies een effect voor deze knop', optionHelp: 'Soort of maat van het effect',
     leftOn: 'Linkereffect aan of uit', rightOn: 'Rechtereffect aan of uit', openSpotify: 'Open Spotify om een nummer te kiezen', keys: 'Toetsen', leftEffect: 'Linkereffect', rightEffect: 'Rechtereffect', pressKey: 'Druk...',
     pause: 'Pauze of verder', next: 'Volgend nummer', space: 'Spatie',
-    version: 'Versie', update: 'Zoek naar updates',
+    version: 'Versie', update: 'Zoek naar updates', updateReady: 'Herstart Karaoke om bij te werken',
     keysHelp: 'Klik op een toets en druk op de nieuwe.',
     tempo: 'Tempo', effects: 'Effecten', lockHelp: 'Zang en koortjes samen bewegen', 
     duet: 'Duet', duetHelp: 'De computer zingt de eerste regel met de originele zang, jij de volgende', duetOff: 'Uit', duetLine: 'Per regel',
@@ -273,7 +275,7 @@ const TEXTS = {
     knobHelp: 'Drag up for more of the effect. Double-click is zero.', choiceHelp: 'Choose an effect for this knob', optionHelp: 'Kind or timing of the effect',
     leftOn: 'Left effect on or off', rightOn: 'Right effect on or off', openSpotify: 'Open Spotify to choose a song', keys: 'Keys', leftEffect: 'Left effect', rightEffect: 'Right effect', pressKey: 'Press...',
     pause: 'Pause or play', next: 'Next song', space: 'Space',
-    version: 'Version', update: 'Look for updates',
+    version: 'Version', update: 'Look for updates', updateReady: 'Restart Karaoke to update',
     keysHelp: 'Click a key and press the new one.',
     tempo: 'Tempo', effects: 'Effects', lockHelp: 'Move vocals and backing together', 
     duet: 'Duet', duetHelp: 'The computer sings the first line with the original vocals, you sing the next', duetOff: 'Off', duetLine: 'Per line',
@@ -455,7 +457,14 @@ $('showMixer').onclick = () => toggleMixer(true)
 if (window.karaokeVersion) { // only in Karaoke.app
   $('version').hidden = false
   $('versionNumber').textContent = window.karaokeVersion
-  $('update').onclick = () => { $('menu').hidePopover(); window.webkit.messageHandlers.update.postMessage('') }
+  const update = () => { $('menu').hidePopover(); window.webkit.messageHandlers.update.postMessage('') }
+  $('update').onclick = $('updateReady').onclick = update
+  // The app calls this once a new version has been downloaded.
+  window.showUpdate = () => {
+    $('updateReady').textContent = `Update ${window.karaokeUpdate}`
+    $('updateReady').hidden = !window.karaokeUpdate
+  }
+  window.showUpdate()
 }
 
 const ACTIONS = { left: () => knobs[0].power.click(), right: () => knobs[1].power.click(), mixer: () => toggleMixer($('mixer').hidden),

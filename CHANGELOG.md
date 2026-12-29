@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 (2026-12-29)
+
+- A yellow button at the top right tells you when an update is ready. Click it to restart with the new version.
+- "Herstart nu" no longer hangs when it installs an update.
+
 ## 0.1.1 (2026-12-29)
 
 - The player is at the bottom, with a bar as wide as the window. The title has more room, with the artist below it.

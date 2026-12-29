@@ -37,6 +37,12 @@ final class Karaoke: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
         window.makeFirstResponder(web)
         NSApp.activate()
         open()
+        updater.whenReady = { version in
+            // For the page that is open now, and for one that is loaded later.
+            let tell = "window.karaokeUpdate = '\(version)'; window.showUpdate?.()"
+            page.addUserScript(WKUserScript(source: tell, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            self.web.evaluateJavaScript(tell)
+        }
         updater.start()
     }
 

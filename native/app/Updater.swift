@@ -7,12 +7,13 @@ struct UpdateProblem: LocalizedError {
     init(_ description: String) { errorDescription = description }
 }
 
-final class Updater {
+final class Updater: @unchecked Sendable {  // its state is only used on the main thread
     static let interval = 6.0 * 60 * 60
 
     let releases = URL(string: Bundle.main.object(forInfoDictionaryKey: "KaraokeReleases") as! String)!
     let current = Version(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String)!
     private(set) var ready: (version: Version, app: URL)?  // downloaded and checked
+    var whenReady: ((Version) -> Void)?
     private var isLooking = false
     private var timer: Timer?
 
@@ -36,11 +37,16 @@ final class Updater {
         Task.detached {
             let result: Result<(version: Version, app: URL)?, Error>
             do { result = .success(try await self.fetch()) } catch { result = .failure(error) }
-            await MainActor.run {
+            // Not on the main queue: the answer can show a dialog or quit the app. Both wait for other work on that queue, which would never run.
+            RunLoop.main.perform {
                 self.isLooking = false
-                if case .success(let found?) = result { self.ready = found }
+                if case .success(let found?) = result {
+                    self.ready = found
+                    self.whenReady?(found.version)
+                }
                 then(result.map { $0?.version })
             }
+            CFRunLoopWakeUp(CFRunLoopGetMain())
         }
     }
 
