@@ -19,6 +19,7 @@ move along word by word. Three requirements matter most:
   Texts on the screen are in Dutch. Do not use em-dashes.
 - Keep the code simple and readable. Do not add a web framework or a build step: the screen is a single
   `karaoke/web/screen.html`.
+- The README always starts with all features and how to use them. Installation, requirements and technical details come after that.
 - Commit and push only when the user asks, with Conventional Commits. The repository on GitHub is public.
 - Reproduce a bug before fixing it, and capture it in a test. Run `uv run pytest -q` before every commit.
 - Never save audio. Send out only artist, title, album and duration, with a generic User-Agent.

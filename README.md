@@ -7,33 +7,21 @@ as it is sung. No audio is saved.
 
 The interface is in Dutch. This README gives the Dutch labels where you need them.
 
-## System requirements
+## Features
 
-| | Needed |
-|---|---|
-| Mac | Apple chip (M1 or later) |
-| macOS | 14.2 or later, for recording the sound of one app |
-| Memory | 16 GB recommended: the app uses about 2.6 GB, and more for a few seconds after a new song |
-| Disk | About 6 GB for the models and Python packages |
-| Software | The Spotify desktop app, [uv](https://docs.astral.sh/uv/) and the Xcode Command Line Tools (`xcode-select --install`) |
-| Internet | For Spotify, for the first start and for the lyrics of songs the app does not know yet |
+- **Any song in Spotify.** Also requests the app has never heard before.
+- **No singer.** The vocals are removed live. Faders set how much you still hear of the lead and backing vocals.
+- **Lyrics that follow the voice.** Every word is coloured as it is sung, and corrected while the song plays.
+- **Duets.** Take turns with the original singer, per line or per two lines.
+- **Countdown.** You know exactly when to start.
+- **It learns.** Every song it has heard starts faster and follows the voice better the next time.
+- **Prepare a party.** It learns a whole playlist in silence beforehand.
+- **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
+- **Private.** The sound stays on your Mac and is never saved.
 
-Developed and tested only on an M4 Pro with macOS 27.2. There, one second of music takes about 0.4 seconds to process. A slower
-Mac works as long as this stays well below one second; the terminal shows it as "rekentijd" (processing time).
+## Using it
 
-## Getting started
-
-    ./run.sh                 # starts the app and opens http://127.0.0.1:8765
-    ./run.sh --no-browser    # does not open the screen
-    uv run pytest            # tests
-
-The first time, the app downloads its models (over 2 GB in total; one of them after the first complete song). macOS also asks for permission to record system audio and
-to control Spotify. If the status in the terminal stays on "stil" (silent), give your terminal access in System Settings >
-Privacy & Security > Screen & System Audio Recording.
-
-Then play a song in Spotify. Stop the app with Ctrl-C; Spotify can then be heard as usual again.
-
-## Singing
+### Singing
 
 1. **Getting ready.** A bar runs from 0 to 100%. The app first listens ahead: 7 seconds for a song it knows, 20 for a new one.
    The sound is therefore behind Spotify, and the lyrics follow the sound you hear.
@@ -71,6 +59,37 @@ The app learns a song while it plays. You can do that before a party:
 
 This takes as long as the list itself. Songs that were already worked out completely, or that have no lyrics, are skipped. Requests
 also work without preparation.
+
+## Getting started
+
+    ./run.sh                 # starts the app and opens http://127.0.0.1:8765
+    ./run.sh --no-browser    # does not open the screen
+    uv run pytest            # tests
+
+The first time, the app downloads its models (over 2 GB in total; one of them after the first complete song). macOS also asks for permission to record system audio and
+to control Spotify. If the status in the terminal stays on "stil" (silent), give your terminal access in System Settings >
+Privacy & Security > Screen & System Audio Recording.
+
+Then play a song in Spotify. Stop the app with Ctrl-C; Spotify can then be heard as usual again.
+
+## System requirements
+
+| | Needed |
+|---|---|
+| Mac | Apple chip (M1 or later) |
+| macOS | 14.2 or later, for recording the sound of one app |
+| Memory | 16 GB recommended: the app uses about 2.6 GB, and more for a few seconds after a new song |
+| Disk | About 6 GB for the models and Python packages |
+| Software | The Spotify desktop app, [uv](https://docs.astral.sh/uv/) and the Xcode Command Line Tools (`xcode-select --install`) |
+| Internet | For Spotify, for the first start and for the lyrics of songs the app does not know yet |
+
+Developed and tested only on an M4 Pro with macOS 27.2. There, one second of music takes about 0.4 seconds to process. A slower
+Mac works as long as this stays well below one second; the terminal shows it as "rekentijd" (processing time).
+
+## When something goes wrong
+
+The app is built to carry on by itself when Spotify restarts, the sound moves to another device, the Mac has slept or LRCLIB
+cannot be reached. Starting it a second time only opens the screen.
 
 ## How it works
 
@@ -116,11 +135,6 @@ The sound of the current song is kept in memory until it was worked out, and nev
 If a song is wrong, delete its files in `songs/` and play it again.
 
 Only the artist, title, album and duration are sent out, to LRCLIB. The sound is processed on the Mac itself.
-
-## When something goes wrong
-
-The app is built to carry on by itself when Spotify restarts, the sound moves to another device, the Mac has slept or LRCLIB
-cannot be reached. Starting it a second time only opens the screen.
 
 ## License
 
