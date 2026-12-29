@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import soxr
 import torch
+from huggingface_hub.constants import HF_HUB_CACHE
 
 from karaoke.lyrics.matching import (
     BLANK,
@@ -34,6 +35,11 @@ MARGIN = 0.4  # words this close to the end of the vocals may still change
 SHIFT_LINES = 5  # recent lines that decide how far the lyrics as a whole are off
 TIME_EVERY = 2  # the same for lyrics without times: soon, because the text on the screen waits for it
 LEARN_EVERY = 45  # seconds of new singing after which the song so far is worked out again
+
+
+def has_model() -> bool:
+    """Whether the model is on this Mac already, or still has to be downloaded."""
+    return any((Path(HF_HUB_CACHE) / f"models--{MODEL.replace('/', '--')}").glob("snapshots/*/config.json"))
 
 
 class Listener:

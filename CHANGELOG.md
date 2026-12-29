@@ -1,0 +1,12 @@
+# Changelog
+
+## 0.1.0 (2026-12-29)
+
+First release as an app.
+
+- Sing along with any song in Spotify: the vocals are removed live and every word is coloured as it is sung.
+- Mixer with faders for the lead and backing vocals, a meter and the tempo of the song. Drag it to where you want it.
+- Two effect knobs, each with a filter, echo, reverb, flanger, compressor or de-esser.
+- Duets with the original singer, a countdown before you start, and a way to prepare a whole playlist.
+- Buttons and keys for pause, the next song and the effects. You choose the keys, and the app remembers all positions.
+- Karaoke updates itself: a new version is put in place when you close the app.

@@ -25,7 +25,7 @@ move along word by word. Three requirements matter most:
 - Commit and push only when the user asks, with Conventional Commits. The repository on GitHub is public.
 - Reproduce a bug before fixing it, and capture it in a test. Run `uv run pytest -q` before every commit.
 - Never save audio. Send out only artist, title, album and duration, with a generic User-Agent.
-- Do not commit `songs/`, `levels.json` or `build/`; they are in `.gitignore`.
+- Do not commit `songs/`, `levels.json`, `effects.json` or `build/`; they are in `.gitignore`.
 
 ### The app is often running while you work
 
@@ -41,12 +41,25 @@ move along word by word. Three requirements matter most:
   says what each file does. Import with the full path (`from karaoke.lyrics.matching import ...`).
 - `refiner/` runs in an environment of its own. Do not import it from the app.
 - `run.sh` builds `native/capture.swift` into `build/capture` and starts `python -m karaoke`.
-- `install-app.sh` builds `native/window.swift` into Karaoke.app, a window around the same screen that starts `run.sh --window`. It
-  keeps the input of the karaoke open; when that closes, the karaoke stops. When the karaoke already runs, the window only shows it.
-  macOS asks for permission again after each build, so only run it when `native/window.swift` or `App.plist` changed.
+- `native/app/` is Karaoke.app: a window around the same screen, and the updater. It keeps the input of the karaoke open; when that
+  closes, the karaoke stops. When the karaoke already runs, the window only shows it.
+- `scripts/build-app.sh dev` makes an app that runs the code in this folder, `scripts/build-app.sh <version>` one with its own copy.
+  Nothing may change inside an app, so `karaoke/places.py` says where everything else goes.
 - The window uses the engine of Safari, the browser often that of Chrome. Look at changes to `screen.html` in both.
+- The icon is `karaoke/web/icon.svg`. Run `scripts/make-icon.sh` after changing it.
 - `docs/` holds the images of the README. Real titles are fine in screenshots, but only show lyrics without copyright, such as
   the traditional "The House of the Rising Sun".
+
+### Releasing
+
+- Only after the user approves that version. Approval for one version does not cover the next.
+- Write the entry in `CHANGELOG.md` for the user of the app, in English. It becomes the text of the release.
+- `./scripts/make-dmg.sh <version>`, commit `chore: release <version>`, push, then
+  `gh release create v<version> build/Karaoke-<version>.dmg --title <version> --notes-file <(./scripts/release-notes.sh <version>)` and
+  `./scripts/update-cask.sh <version>`.
+- Always sign with "Karaoke Local Signing" from the login keychain. An installed app refuses an update with another signature.
+- The app looks for an update at the start and every 6 hours, and puts it in place when it closes. Do not replace the installed app
+  yourself.
 
 ## Core concepts
 

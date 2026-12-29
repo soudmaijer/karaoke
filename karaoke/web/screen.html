@@ -3,21 +3,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Karaoke</title>
+<link rel="icon" href="/icon.svg">
 <style>
   * { box-sizing: border-box; margin: 0 }
   body { height: 100vh; overflow: hidden; background: #10131c; color: #fff; display: flex; flex-direction: column;
          font-family: "Avenir Next", system-ui, sans-serif }
   header, footer { padding: 20px 32px; display: flex; gap: 12px; align-items: center; color: #9aa3b8; font-size: 18px }
   header strong { color: #fff }
-  #song { display: flex; align-items: center; gap: 12px; min-width: 0; margin: -6px -12px; padding: 6px 12px; background: none; color: inherit; font-size: inherit; text-align: left }
+  header > * { flex: none }
+  #logo { width: 40px; height: 40px; margin: -5px 9px -5px 0; border-radius: 9px; box-shadow: 0 0 0 1.5px #9aa3b8 }
+  #song { flex: 0 1 auto; display: flex; align-items: center; gap: 12px; min-width: 0; margin: -6px -12px; padding: 6px 12px; background: none; color: inherit; font-size: inherit; text-align: left }
   #song:enabled:hover, #song[aria-expanded=true] { background: #262c3d }
   #song:disabled { cursor: default; opacity: 1 }
-  #song strong, #song #artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  #song strong, #song #artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
+  #song #artist { flex: none; max-width: 40% } /* a long title gives way first */
+  #fullTitle { margin: 0 0 14px; color: #fff; font-weight: 600 }
   #song::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: #9aa3b8 }
   #song:disabled::before { display: none }
   #song.found::before { background: #4ade80 }
   #song.missing::before, #song.error::before { background: #fb7185 }
-  #time { display: flex; align-items: center; gap: 10px; margin-left: 16px; font-size: 15px; font-variant-numeric: tabular-nums }
+  #time { display: flex; align-items: center; gap: 10px; height: 36px; margin: -4px 0 -4px 4px; padding: 0 12px; border-radius: 8px; box-shadow: 0 0 0 1.5px #9aa3b8;
+          font-size: 15px; font-variant-numeric: tabular-nums }
   #time > div { width: 160px; height: 4px; border-radius: 2px; background: #333b50; overflow: hidden }
   #time > div div { height: 100%; background: #ffd34d; transform-origin: left }
   #problem { color: #fb7185 }
@@ -40,6 +46,8 @@
              text-align: center; padding: 32px }
   #buffer { position: absolute; inset: 0; z-index: 2; background: #10131c; display: flex; flex-direction: column;
             align-items: center; justify-content: center; gap: 28px; font-size: 32px; font-weight: 600; text-align: center }
+  #bufferTitle { color: #9aa3b8 }
+  #bufferTitle strong { color: #fff; font-weight: inherit }
   #buffer .bar { width: min(70vw, 900px); height: 18px; border-radius: 9px; background: #262c3d; overflow: hidden }
   #bufferBar { height: 100%; width: 0; background: #ffd34d; border-radius: 9px; transition: width .25s linear }
   #bufferPercent { font-size: 64px; font-weight: 800; color: #ffd34d; font-variant-numeric: tabular-nums }
@@ -68,7 +76,8 @@
   label { display: flex; align-items: center; gap: 10px }
   label:first-of-type { margin-left: auto }
   footer { position: relative; padding-right: 248px }
-  #mixer { position: absolute; right: 32px; bottom: 20px; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
+  #mixer.dragging, #mixer.dragging * { cursor: grabbing !important }
+  #mixer { position: fixed; right: 32px; bottom: 20px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
            background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   #showMixer { position: absolute; right: 32px; display: flex; align-items: center; gap: 8px }
   #transport { display: flex; gap: 6px; margin: -4px 0 -4px 12px }
@@ -76,7 +85,8 @@
   #transport button { display: grid; padding: 8px 10px }
   #transport svg { fill: currentColor }
   #pause.paused .playing, #pause:not(.paused) .paused { display: none }
-  #openSpotify { margin: -4px 0 -4px auto }
+  #openSpotify { display: flex; align-items: center; gap: 8px; margin: -4px 0 -4px auto }
+  #openSpotify svg { width: 21px; height: 21px; fill: currentColor }
   #openSpotify.wanted { color: #10131c; background: #ffd34d }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
   #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
@@ -101,7 +111,7 @@
   #showEffects svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; transition: rotate .2s }
   #showEffects[aria-expanded=false] { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50; border-radius: 0 }
   #showEffects[aria-expanded=false] svg { rotate: -90deg }
-  .effect .option { justify-self: center; width: 76px }
+  .effect .option { justify-self: center; width: 92px }
   .effect .choice { min-width: 0 }
   #knobs { display: flex; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50 }
   .knob { flex: 1; display: grid; justify-items: center; gap: 6px; cursor: ns-resize; touch-action: none; user-select: none; border-radius: 6px }
@@ -110,20 +120,22 @@
             background: radial-gradient(circle at 50% 30%, #6b7490, #2b3144); box-shadow: 0 2px 6px #000a }
   .knob i::after { content: ""; position: absolute; left: 50%; top: 4px; width: 4px; height: 16px; border-radius: 2px; translate: -50% 0; background: #9aa3b8 }
   .knob.on i::after { background: #ffd34d; box-shadow: 0 0 8px #ffd34d }
-  #hideMixer { display: grid; place-items: center; width: 100%; margin: -6px 0 6px; padding: 4px; background: none; color: #9aa3b8 }
-  #hideMixer:hover { background: #262c3d; color: #fff }
+  #mixer::before { content: ''; position: absolute; top: 15px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: #3d4660 } /* the grip */
+  #hideMixer { display: grid; place-items: center; width: 26px; height: 22px; margin: -8px -4px 8px auto; padding: 0; border-radius: 6px; color: #9aa3b8 }
+  #hideMixer:hover { background: #333b50; color: #fff }
+  #mixer #hideMixer svg { width: 14px; height: 14px }
   #menu { position: fixed; inset: 72px 32px auto auto; width: 280px; padding: 18px; border-radius: 12px; border: 1px solid #333b50;
           background: linear-gradient(#232939, #171b28); box-shadow: 0 8px 24px #0008; color: #9aa3b8; font-size: 16px }
   #menu h2 { font-size: 16px; color: #fff; margin-bottom: 10px }
   #menu .row { display: flex; align-items: center; justify-content: space-between }
   #menu p { margin-top: 10px; font-size: 14px; line-height: 1.4 }
-  #menu p + h2 { margin-top: 18px; padding-top: 16px; border-top: 1px solid #333b50 }
+  #menu p + h2, #version { margin-top: 18px; padding-top: 16px; border-top: 1px solid #333b50 }
   #menu button { background: #333b50 }
   #keys { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center }
   #menu #keys button { min-width: 64px; padding: 4px 8px; font-size: 15px; border-radius: 4px; color: #ffd34d; background: #0b0d14 }
   #menu #keys button.waiting { color: #10131c; background: #ffd34d }
   #menu { max-height: calc(100vh - 92px); overflow-y: auto }
-  #prepare, #language { width: 100% }
+  #prepare, #language, #update { width: 100% }
   #offset { font-variant-numeric: tabular-nums }
   #lock { position: absolute; left: 50%; top: -1px; translate: -50% 0; padding: 4px; background: none; color: #9aa3b8 }
   #lock:hover { background: #262c3d }
@@ -162,17 +174,17 @@
   output { width: 3.2em; color: #fff; font-variant-numeric: tabular-nums }
   @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } }
 </style>
-<header><button id="song" popovertarget="details" data-title="details" disabled><strong id="title">Karaoke</strong><span id="artist"></span></button>
+<header><img id="logo" src="/icon.svg#svgView(viewBox(100,100,824,824))" alt=""><button id="song" popovertarget="details" data-title="details" disabled><strong id="title">Karaoke</strong><span id="artist"></span></button>
   <div id="transport"><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
   <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div><span id="problem" role="status"></span>
-  <div id="details" popover><dl>
+  <div id="details" popover><p id="fullTitle"></p><dl>
     <dt data-text="lyrics"></dt><dd id="source"></dd>
     <dt data-text="followed"></dt><dd id="followed"></dd>
     <dt data-text="album"></dt><dd id="album"></dd>
     <dt data-text="tempo"></dt><dd id="tempo"></dd>
     <dt data-text="duration"></dt><dd id="duration"></dd>
   </dl></div>
-  <button id="openSpotify" data-title="openSpotify" data-label="openSpotify">Spotify</button>
+  <button id="openSpotify" data-title="openSpotify" data-label="openSpotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>Spotify</button>
   <button id="showMenu" popovertarget="menu" data-title="menu" data-label="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div id="menu" popover>
     <h2 data-text="lyrics"></h2>
@@ -186,9 +198,10 @@
     <p data-text="keysHelp"></p>
     <h2 data-text="language"></h2>
     <select id="language" data-label="language"><option value="nl">Nederlands</option><option value="en">English</option></select>
+    <div id="version" hidden><h2><span data-text="version"></span> <span id="versionNumber"></span></h2><button id="update" data-text="update"></button></div>
   </div>
 </header>
-<main><div id="buffer" hidden><p id="bufferTitle"></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="countdownBar" aria-hidden="true"><div></div></div><div id="lines"></div><div id="message" data-text="playSomething"></div></main>
+<main><div id="buffer" hidden><p id="bufferTitle"><span></span><strong></strong><span></span></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="countdownBar" aria-hidden="true"><div></div></div><div id="lines"></div><div id="message" data-text="playSomething"></div></main>
 <footer>
   <button id="showMixer" data-title="show" data-key="mixer" data-label="showMixer" hidden><span data-text="mixer"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
   <div id="mixer">
@@ -228,6 +241,7 @@ const TEXTS = {
     knobHelp: 'Sleep omhoog voor meer effect. Dubbelklik is nul.', choiceHelp: 'Kies een effect voor deze knop', optionHelp: 'Soort of maat van het effect',
     leftOn: 'Linkereffect aan of uit', rightOn: 'Rechtereffect aan of uit', openSpotify: 'Open Spotify om een nummer te kiezen', keys: 'Toetsen', leftEffect: 'Linkereffect', rightEffect: 'Rechtereffect', pressKey: 'Druk...',
     pause: 'Pauze of verder', next: 'Volgend nummer', space: 'Spatie',
+    version: 'Versie', update: 'Zoek naar updates',
     keysHelp: 'Klik op een toets en druk op de nieuwe.',
     tempo: 'Tempo', effects: 'Effecten', lockHelp: 'Zang en koortjes samen bewegen', 
     duet: 'Duet', duetHelp: 'De computer zingt de eerste regel met de originele zang, jij de volgende', duetOff: 'Uit', duetLine: 'Per regel',
@@ -235,7 +249,7 @@ const TEXTS = {
     sources: { loading: 'Songtekst zoeken', found: 'Songtekst gevonden', missing: 'Geen songtekst gevonden', error: 'Songtekst ophalen mislukt' },
     messages: { loading: 'Songtekst zoeken...', missing: 'Geen meelopende songtekst gevonden voor dit nummer. De muziek speelt gewoon door.',
                 error: 'Songtekst ophalen is mislukt' },
-    gettingReady: title => `${title ?? 'De muziek'} wordt klaargezet`, playSomething: 'Speel iets af in Spotify', stopped: 'De karaoke is gestopt',
+    gettingReady: title => ['', title ?? 'De muziek', ' wordt klaargezet'], playSomething: 'Speel iets af in Spotify', stopped: 'De karaoke is gestopt',
     preparing: 'Nummers voorbereiden', prepared: 'Voorbereiding klaar', preparedHelp: 'Kies een nummer in Spotify om te zingen.',
     preparingHelp: 'Je hoort niets: de app luistert de afspeellijst door. Dat duurt even lang als de lijst zelf, zonder de nummers die al bekend zijn.',
     startPlaylist: 'Zet een afspeellijst aan in Spotify.', stop: 'Stoppen', close: 'Sluiten',
@@ -252,19 +266,20 @@ const TEXTS = {
     knobHelp: 'Drag up for more of the effect. Double-click is zero.', choiceHelp: 'Choose an effect for this knob', optionHelp: 'Kind or timing of the effect',
     leftOn: 'Left effect on or off', rightOn: 'Right effect on or off', openSpotify: 'Open Spotify to choose a song', keys: 'Keys', leftEffect: 'Left effect', rightEffect: 'Right effect', pressKey: 'Press...',
     pause: 'Pause or play', next: 'Next song', space: 'Space',
+    version: 'Version', update: 'Look for updates',
     keysHelp: 'Click a key and press the new one.',
     tempo: 'Tempo', effects: 'Effects', lockHelp: 'Move vocals and backing together', 
     duet: 'Duet', duetHelp: 'The computer sings the first line with the original vocals, you sing the next', duetOff: 'Off', duetLine: 'Per line',
     duetTwoLines: 'Per 2 lines', human: 'You', computer: 'Computer', countdown: ['Are you ready?', 'Warmed up?', "Let's go!"],
     sources: { loading: 'Finding lyrics', found: 'Lyrics found', missing: 'No lyrics found', error: 'Getting the lyrics failed' },
     messages: { loading: 'Finding lyrics...', missing: 'No lyrics found for this song. The music simply plays on.', error: 'Getting the lyrics failed' },
-    gettingReady: title => `Getting ${title ?? 'the music'} ready`, playSomething: 'Play something in Spotify', stopped: 'The karaoke has stopped',
+    gettingReady: title => ['Getting ', title ?? 'the music', ' ready'], playSomething: 'Play something in Spotify', stopped: 'The karaoke has stopped',
     preparing: 'Preparing songs', prepared: 'Preparation done', preparedHelp: 'Choose a song in Spotify to sing.',
     preparingHelp: 'You hear nothing: the app is listening to the playlist. This takes as long as the list itself, without the songs it already knows.',
     startPlaylist: 'Start a playlist in Spotify.', stop: 'Stop', close: 'Close',
     songs: { learning: 'Listening', working: 'Being worked out', learned: 'Learned', known: 'Already known', unclear: 'Vocals hard to understand',
              partial: 'Not heard completely', missing: 'No lyrics' },
-    problems: { 'Modellen laden': 'Loading the models', 'Wacht op Spotify': 'Waiting for Spotify', 'Druk op play in Spotify': 'Press play in Spotify' },
+    problems: { 'Modellen laden': 'Loading the models', 'Modellen ophalen, alleen de eerste keer': 'Getting the models, only the first time', 'Wacht op Spotify': 'Waiting for Spotify', 'Druk op play in Spotify': 'Press play in Spotify' },
   },
 }
 let text = TEXTS.nl
@@ -289,9 +304,11 @@ const EFFECTS = { // the same choices as in effects.py
   echo: ['2/1', '1/1', '1/2', '1/4', '1/8', '1/16', '1/32', '1/64'],
   reverb: ['room', 'hall', 'space'],
   flanger: ['4/1', '2/1', '1/1', '1/2', '1/4'],
+  compressor: ['soft', 'medium', 'hard'],
+  deesser: ['5 kHz', '6 kHz', '8 kHz'],
 }
-const capital = name => name[0].toUpperCase() + name.slice(1)
-const chosen = { filter: 'low', echo: '1/4', reverb: 'hall', flanger: '2/1' } // the last option of each effect
+const capital = name => name === 'deesser' ? 'De-esser' : name[0].toUpperCase() + name.slice(1)
+const chosen = { filter: 'low', echo: '1/4', reverb: 'hall', flanger: '2/1', compressor: 'medium', deesser: '6 kHz' } // the last option of each effect
 let effects = [{ effect: 'filter', option: 'low', amount: 0, on: true }, { effect: 'echo', option: '1/4', amount: 0, on: true }]
 const knobs = [...document.querySelectorAll('.effect')].map(box =>
   ({ power: box.querySelector('.switch'), option: box.querySelector('.option'), knob: box.querySelector('.knob'), choice: box.querySelector('.choice') }))
@@ -372,6 +389,54 @@ function followMeter() {
 }
 document.addEventListener('visibilitychange', followMeter)
 
+const MIXER_HOME = { right: 32, bottom: 20 } // pixels from the edge of the window
+let mixerPlace = JSON.parse(localStorage.getItem('mixerPlace')) ?? MIXER_HOME
+
+function placeMixer() {
+  // In a window that is too small for the chosen place it moves inside, and back again later.
+  const { offsetWidth: width, offsetHeight: height } = $('mixer')
+  const inside = (wanted, room) => `${Math.max(0, Math.min(wanted, room))}px`
+  $('mixer').style.right = inside(mixerPlace.right, innerWidth - width)
+  $('mixer').style.bottom = inside(mixerPlace.bottom, innerHeight - height)
+}
+function moveMixer(place) {
+  mixerPlace = place
+  localStorage.setItem('mixerPlace', JSON.stringify(place))
+  placeMixer()
+}
+const isControl = target => target.closest('input, select, .knob, .switch, #lock')
+let dragged = null // where the pointer and the mixer were when it was picked up
+$('mixer').onpointerdown = event => {
+  if (event.button || isControl(event.target)) return
+  const box = $('mixer').getBoundingClientRect()
+  dragged = { x: event.clientX, y: event.clientY, right: innerWidth - box.right, bottom: innerHeight - box.bottom, moved: false }
+}
+$('mixer').onpointermove = event => {
+  if (!dragged) return
+  const x = event.clientX - dragged.x, y = event.clientY - dragged.y
+  if (!dragged.moved) {
+    if (Math.hypot(x, y) < 5) return // still a click
+    dragged.moved = true
+    $('mixer').setPointerCapture(event.pointerId)
+    $('mixer').classList.add('dragging')
+  }
+  const box = $('mixer').getBoundingClientRect()
+  moveMixer({ right: Math.max(0, Math.min(dragged.right - x, innerWidth - box.width)), bottom: Math.max(0, Math.min(dragged.bottom - y, innerHeight - box.height)) })
+}
+$('mixer').onpointerup = $('mixer').onpointercancel = () => {
+  $('mixer').classList.remove('dragging')
+  // The click that follows on a drag must not press the button under the pointer.
+  if (dragged?.moved) {
+    const ignore = event => event.stopPropagation()
+    $('mixer').addEventListener('click', ignore, { capture: true, once: true })
+    setTimeout(() => $('mixer').removeEventListener('click', ignore, { capture: true }))
+  }
+  dragged = null
+}
+$('mixer').ondblclick = event => { if (!isControl(event.target) && !event.target.closest('button')) moveMixer(MIXER_HOME) }
+new ResizeObserver(placeMixer).observe($('mixer')) // also when the effects fold in or out
+addEventListener('resize', placeMixer)
+
 function toggleMixer(visible) {
   localStorage.setItem('mixer', visible ? 'shown' : 'hidden')
   $('mixer').hidden = !visible
@@ -380,6 +445,12 @@ function toggleMixer(visible) {
 }
 $('hideMixer').onclick = () => toggleMixer(false)
 $('showMixer').onclick = () => toggleMixer(true)
+if (window.karaokeVersion) { // only in Karaoke.app
+  $('version').hidden = false
+  $('versionNumber').textContent = window.karaokeVersion
+  $('update').onclick = () => { $('menu').hidePopover(); window.webkit.messageHandlers.update.postMessage('') }
+}
+
 const ACTIONS = { left: () => knobs[0].power.click(), right: () => knobs[1].power.click(), mixer: () => toggleMixer($('mixer').hidden),
   pause: () => $('pause').click(), next: () => $('next').click() }
 const keys = { left: '1', right: '2', mixer: 'm', pause: ' ', next: 'n', ...JSON.parse(localStorage.getItem('keys') ?? '{}') }
@@ -621,7 +692,7 @@ function showBuffer({ buffered, track, problem }) {
   $('buffer').hidden = !busy
   if (!busy) return
   const percent = Math.round(buffered * 100)
-  $('bufferTitle').textContent = text.gettingReady(track?.title)
+  text.gettingReady(track?.title).forEach((part, i) => { $('bufferTitle').children[i].textContent = part })
   $('bufferBar').style.width = `${percent}%`
   $('bufferPercent').textContent = `${percent}%`
 }
@@ -636,7 +707,7 @@ async function poll() {
     if (next.track) {
       if (next.track.id !== shownTrack) {
         shownTrack = next.track.id
-        $('title').textContent = next.track.title
+        $('title').textContent = $('fullTitle').textContent = next.track.title
         $('artist').textContent = next.track.artist
         showLines({ status: 'loading', lines: [] })
       }

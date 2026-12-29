@@ -519,7 +519,7 @@ wheels = [
 [[package]]
 name = "hypersync"
 version = "1.0.0"
-source = { git = "https://github.com/HyperAGILab/HyperSync.git?rev=36edbe210f4b23fec8df24fa8dab26264db87fa6#36edbe210f4b23fec8df24fa8dab26264db87fa6" }
+source = { url = "https://github.com/HyperAGILab/HyperSync/archive/36edbe210f4b23fec8df24fa8dab26264db87fa6.tar.gz" }
 dependencies = [
     { name = "huggingface-hub" },
     { name = "numba" },
@@ -530,6 +530,20 @@ dependencies = [
     { name = "torch" },
     { name = "torchaudio" },
     { name = "transformers" },
+]
+sdist = { hash = "sha256:979751ba73ed01ca363f9401df6b85f6d42e716c36e431e1c359f4d7deb9d49a" }
+
+[package.metadata]
+requires-dist = [
+    { name = "huggingface-hub", specifier = ">=0.25.0" },
+    { name = "numba", specifier = ">=0.59.0" },
+    { name = "numpy", specifier = ">=1.24.0" },
+    { name = "qwen-asr", specifier = ">=0.0.6" },
+    { name = "safetensors", specifier = ">=0.4.0" },
+    { name = "soundfile", specifier = ">=0.12.0" },
+    { name = "torch", specifier = ">=2.2.0" },
+    { name = "torchaudio", specifier = ">=2.2.0" },
+    { name = "transformers", specifier = ">=4.45.0" },
 ]
 
 [[package]]
@@ -583,7 +597,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "hypersync", git = "https://github.com/HyperAGILab/HyperSync.git?rev=36edbe210f4b23fec8df24fa8dab26264db87fa6" }]
+requires-dist = [{ name = "hypersync", url = "https://github.com/HyperAGILab/HyperSync/archive/36edbe210f4b23fec8df24fa8dab26264db87fa6.tar.gz" }]
 
 [[package]]
 name = "lazy-loader"

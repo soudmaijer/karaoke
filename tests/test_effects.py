@@ -232,3 +232,44 @@ def test_the_screen_offers_the_same_choices():
     for name, effect in EFFECTS.items():
         offered = re.search(rf"^  {name}: \[(.*)\],?$", page, re.MULTILINE).group(1)
         assert set(re.findall(r"'([^']+)'", offered)) == set(effect.OPTIONS)
+
+
+def test_the_knobs_are_remembered(tmp_path):
+    memory = tmp_path / "effects.json"
+    settings = (Setting("reverb", "space", 0.4, on=True), Setting("flanger", "1/2", 0.7, on=False))
+    Effects(memory).set(list(settings))
+    assert Effects(memory).settings == settings
+
+
+@pytest.mark.parametrize("damaged", ["", "[]", '[{"effect": "laser", "option": "low"}, {"effect": "echo", "option": "1/4"}]', '[{"other": 1}, {}]'])
+def test_a_damaged_memory_does_not_stop_the_app(tmp_path, damaged):
+    memory = tmp_path / "effects.json"
+    memory.write_text(damaged)
+    assert Effects(memory).settings == Effects().settings
+
+
+def level(sound: np.ndarray) -> float:
+    return 20 * np.log10(loudness(sound))
+
+
+@pytest.mark.parametrize(("option", "difference"), [("soft", 10), ("medium", 5), ("hard", 2)])
+def test_the_compressor_brings_loud_and_soft_together(option, difference):
+    loud, soft = tone(440) * 0.5 / np.abs(tone(440)).max(), tone(440) * 0.05 / np.abs(tone(440)).max()  # 20 dB apart
+    effects = only("compressor", option)
+    parts = [run(effects, part) for part in [loud, soft] * 4][-2:]
+    ends = [level(part[len(part) // 2 :]) for part in parts]
+    assert ends[0] - ends[1] == pytest.approx(difference, abs=3)
+
+
+def hiss(seconds: float = 1.0) -> np.ndarray:
+    from scipy.signal import butter, sosfilt
+
+    noise = np.random.default_rng(0).normal(0, 0.1, (int(seconds * SAMPLE_RATE), 2))
+    return sosfilt(butter(4, 7000, "highpass", fs=SAMPLE_RATE, output="sos"), noise, axis=0).astype(np.float32)
+
+
+def test_the_de_esser_softens_only_sharp_sounds():
+    effects = only("deesser", "6 kHz")
+    assert level(run(effects, hiss())) < level(hiss()) - 10
+    run(effects, SILENCE)
+    assert level(run(effects, tone(440))) == pytest.approx(level(tone(440)), abs=0.3)

@@ -1,6 +1,7 @@
 """Serves the lyrics screen to a browser on this computer."""
 
 import json
+import os
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,10 +10,11 @@ from urllib.parse import parse_qs, urlparse
 
 from karaoke.sound.effects import Setting
 
-PORT = 8765
+PORT = int(os.environ.get("KARAOKE_PORT", 8765))
 URL = f"http://127.0.0.1:{PORT}"
 METER_PAUSE = 0.05  # seconds
 PAGE = Path(__file__).parent / "screen.html"
+ICON = Path(__file__).parent / "icon.svg"
 
 
 def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control_spotify, get_loudness) -> str:
@@ -21,6 +23,8 @@ def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control
             url = urlparse(self.path)
             if url.path == "/":
                 self._send(PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif url.path == "/icon.svg":
+                self._send(ICON.read_bytes(), "image/svg+xml")
             elif url.path == "/state":
                 self._send(json.dumps(get_state()).encode(), "application/json")
             elif url.path == "/meter":

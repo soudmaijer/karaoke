@@ -21,3 +21,12 @@ def test_only_our_own_page_opens_spotify(monkeypatch):
     assert not opened
     assert press(server.URL) == 200
     assert opened == ["open"]
+
+
+def test_the_logo_is_served(monkeypatch):
+    port = 8795
+    monkeypatch.setattr(server, "PORT", port)
+    server.serve(get_state=dict, get_lyrics=dict, set_levels=None, set_preparing=None, set_effects=None, control_spotify=None, get_loudness=None)
+    answer = urllib.request.urlopen(f"http://127.0.0.1:{port}/icon.svg", timeout=5)
+    assert answer.headers["Content-Type"] == "image/svg+xml"
+    assert b"<svg" in answer.read()

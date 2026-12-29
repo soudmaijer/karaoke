@@ -11,17 +11,18 @@ import time
 import traceback
 import webbrowser
 from dataclasses import asdict
-from pathlib import Path
 
 import numpy as np
 
 from karaoke.lyrics.lrclib import LyricsStore
 from karaoke.lyrics.refine import Refiner, SongRecorder
 from karaoke.lyrics.songbook import SongBook
-from karaoke.lyrics.words import Listener, WordTimer
+from karaoke.lyrics.words import Listener, WordTimer, has_model
 from karaoke.modes.duet import Duet, line_ends, line_starts, turns
 from karaoke.modes.prepare import Preparation, tell_spotify
+from karaoke.places import DATA
 from karaoke.sound.audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
+from karaoke.sound.effects import Effects
 from karaoke.sound.loudness import Levels, Loudness
 from karaoke.sound.separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
 from karaoke.sound.tempo import Tempo
@@ -29,7 +30,6 @@ from karaoke.spotify.timeline import Follower, Sample, Timeline
 from karaoke.spotify.transitions import Playback, commands_for_next, is_chosen
 from karaoke.web import server
 
-FOLDER = Path(__file__).parent.parent  # songs and levels are kept next to the code
 
 
 def warm_up(separator: LiveSeparator):
@@ -100,8 +100,8 @@ def main():
     if args.window:
         threading.Thread(target=stop_with_window, daemon=True).start()
 
-    songs, levels = SongBook(FOLDER / "songs"), Levels(memory=FOLDER / "levels.json")
-    timeline, store, player = Timeline(), LyricsStore(songs), Player(levels)
+    songs, levels = SongBook(DATA / "songs"), Levels(memory=DATA / "levels.json")
+    timeline, store, player = Timeline(), LyricsStore(songs), Player(levels, Effects(memory=DATA / "effects.json"))
     refiner = Refiner(songs)
     recorder = SongRecorder(SAMPLE_RATE, is_wanted=refiner.is_wanted, on_complete=refiner.add)
     preparation = Preparation(songs, store, is_refining=refiner.is_busy)
@@ -130,7 +130,7 @@ def main():
 
     def state() -> dict:
         now = time.time()
-        problem = capture.problem if capture else "Modellen laden"
+        problem = capture.problem if capture else "Modellen laden" if has_model() else "Modellen ophalen, alleen de eerste keer"
         if preparation.mode != "off":
             return {"track": None, "problem": problem, "buffered": None, "levels": mixer(),
                     "preparation": preparation.as_dict()}

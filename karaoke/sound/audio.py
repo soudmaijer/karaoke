@@ -6,18 +6,17 @@ import subprocess
 import threading
 import time
 from collections import deque
-from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
 import sounddevice as sd
 import soxr
 
+from karaoke.places import CAPTURE
 from karaoke.sound.effects import Effects
 from karaoke.sound.loudness import Levels, mix
 from karaoke.sound.separator import HOP, SAMPLE_RATE
 
-CAPTURE = Path(__file__).parents[2] / "build" / "capture"  # made by run.sh
 FRAME_BYTES = 8  # stereo float32
 BUFFER = 7  # hops of a second to have ready before playing: words are only recognised well with some singing after them
 BUFFER_UNKNOWN = 20  # the same for a song that is sung for the first time
@@ -121,11 +120,11 @@ class Hop(NamedTuple):
 class Player:
     """Plays finished hops. Waits for a buffer at the start of a song, and after a dropout."""
 
-    def __init__(self, levels: Levels):
+    def __init__(self, levels: Levels, effects: Effects | None = None):
         self.ready = queue.Queue()
         self.current = np.zeros((0, 5), np.float32)
         self.levels = levels
-        self.effects = Effects()
+        self.effects = effects or Effects()
         self.computer_sings = False  # in a duet: keep all vocals
         self.lead, self.backing = levels.lead, levels.backing
         self.paused = False

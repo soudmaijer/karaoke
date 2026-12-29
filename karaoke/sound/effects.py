@@ -1,12 +1,14 @@
-"""The two effect knobs of the mixer. They stay as they are set, until the app stops."""
+"""The two effect knobs of the mixer."""
 
+import json
 import math
 from functools import lru_cache
+from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
 from scipy.linalg import hadamard
-from scipy.signal import lfilter, sosfilt
+from scipy.signal import butter, lfilter, sosfilt
 
 from karaoke.sound.separator import SAMPLE_RATE
 
@@ -36,6 +38,29 @@ def filters_for(mode: str, amount: float) -> np.ndarray:
 @lru_cache
 def ramp(frames: int) -> np.ndarray:
     return np.linspace(0, 1, frames, dtype=np.float32)[:, None]
+
+
+def run_filters(rows: np.ndarray, before: np.ndarray, sound: np.ndarray) -> np.ndarray:
+    """Starts from the sound itself and not from the state of the previous filter, which would click. Updates what was before."""
+    for row, heard in zip(rows, before):
+        _b0, b1, b2, _a0, a1, a2 = row
+        (in1, in2), (out1, out2) = heard
+        state = np.array([[b1 * in1 + b2 * in2 - a1 * out1 - a2 * out2, b2 * in1 - a2 * out1]])
+        filtered, _state = sosfilt(row[None], sound, axis=0, zi=state)
+        if len(sound) > 1:
+            heard[:] = sound[:-3:-1], filtered[:-3:-1]
+        sound = filtered
+    return sound
+
+
+def softer_above(frequency: float, less: float) -> np.ndarray:
+    """A filter that turns down the notes above a frequency by this many dB (a "high shelf")."""
+    a = 10 ** (-less / 40)
+    turn = 2 * math.pi * frequency / SAMPLE_RATE
+    cos, slope = math.cos(turn), math.sqrt(2 * a) * math.sin(turn)
+    b = [a * ((a + 1) + (a - 1) * cos + slope), -2 * a * ((a - 1) + (a + 1) * cos), a * ((a + 1) + (a - 1) * cos - slope)]
+    a = [(a + 1) - (a - 1) * cos + slope, 2 * ((a - 1) - (a + 1) * cos), (a + 1) - (a - 1) * cos - slope]
+    return np.array([[*b, *a]]) / a[0]
 
 
 class Effect:
@@ -80,21 +105,9 @@ class Filter(Effect):
             self._heard[:] = 0
             return
         level = self._glide(wanted, len(sound))
-        filtered = self._filter(filters_for(self.option, float(level.max())), sound)
+        filtered = run_filters(filters_for(self.option, float(level.max())), self._heard, sound)
         wet = np.minimum(1, level / 0.1)
         sound[:] = sound * (1 - wet) + filtered * wet
-
-    def _filter(self, rows: np.ndarray, sound: np.ndarray) -> np.ndarray:
-        """Starts from the sound itself and not from the state of the previous filter, which would click."""
-        for row, heard in zip(rows, self._heard):
-            _b0, b1, b2, _a0, a1, a2 = row
-            (in1, in2), (out1, out2) = heard
-            state = np.array([[b1 * in1 + b2 * in2 - a1 * out1 - a2 * out2, b2 * in1 - a2 * out1]])
-            filtered, _state = sosfilt(row[None], sound, axis=0, zi=state)
-            if len(sound) > 1:
-                heard[:] = sound[:-3:-1], filtered[:-3:-1]
-            sound = filtered
-        return sound
 
 
 class Lingering(Effect):
@@ -242,7 +255,85 @@ class Flanger(Lingering):
         return self.DEPTH * added
 
 
-EFFECTS = {"filter": Filter, "echo": Echo, "reverb": Reverb, "flanger": Flanger}
+def decibels(sound: np.ndarray) -> float:
+    return 10 * math.log10(float((sound**2).mean()) + 1e-10)
+
+
+def follow(value: float, wanted: float, frames: int, rising: float, falling: float) -> float:
+    """One step on the way to a value, with the seconds it takes to get most of the way up or down."""
+    return wanted + (value - wanted) * math.exp(-frames / ((rising if wanted > value else falling) * SAMPLE_RATE))
+
+
+class Compressor(Effect):
+    """Brings loud and soft parts closer together. The whole stays about as loud."""
+
+    RATIOS = {"medium": 4, "soft": 2, "hard": 10}  # how many dB more go in for each dB more that comes out
+    OPTIONS = tuple(RATIOS)
+    HIGHEST, LOWEST = -10, -40  # dB above which it works, with the knob closed and fully open
+    ATTACK, RELEASE = 0.01, 0.15  # seconds
+    AVERAGE = 2.0  # seconds over which the lost volume is given back
+
+    def __init__(self):
+        super().__init__()
+        self._forget()
+
+    def _forget(self):
+        self._less = self._usual = 0.0  # dB taken off now, and on average
+        self._gain = 1.0
+
+    def apply(self, sound, amount, option, on, tempo):
+        self.option = option
+        wanted = amount if on else 0.0
+        if not (wanted or self.level):
+            return
+        frames, loudness = len(sound), decibels(sound)
+        self._glide(wanted, frames)
+        limit = self.HIGHEST + (self.LOWEST - self.HIGHEST) * self.level
+        less = max(0.0, loudness - limit) * (1 - 1 / self.RATIOS[option])
+        self._less = follow(self._less, less, frames, rising=self.ATTACK, falling=self.RELEASE)
+        if loudness > -60:  # a silence says nothing about the music
+            self._usual = follow(self._usual, self._less, frames, rising=self.AVERAGE, falling=self.AVERAGE)
+        before, self._gain = self._gain, 10 ** ((self._usual - self._less) * min(1.0, self.level / 0.1) / 20)
+        sound *= before + (self._gain - before) * ramp(frames)
+        if not self.level:
+            self._forget()
+
+
+class DeEsser(Effect):
+    """Softens sharp s sounds: turns down only the high notes, and only while they stand out."""
+
+    FROM = {"6 kHz": 6000, "5 kHz": 5000, "8 kHz": 8000}  # lower for a low voice, higher for a high one
+    OPTIONS = tuple(FROM)
+    FILTERS = {option: butter(2, start, "highpass", fs=SAMPLE_RATE, output="sos") for option, start in FROM.items()}
+    HIGHEST, LOWEST = -6, -24  # dB of the high notes compared with everything, from where it works: closed and fully open
+    MOST = 20  # dB
+    ATTACK, RELEASE = 0.002, 0.06  # seconds
+
+    def __init__(self):
+        super().__init__()
+        self._forget()
+
+    def _forget(self):
+        self._state = np.zeros((1, 2, 2))
+        self._heard = np.zeros((1, 2, 2, 2))
+        self._less = 0.0  # dB
+
+    def apply(self, sound, amount, option, on, tempo):
+        self.option = option
+        wanted = amount if on else 0.0
+        if not (wanted or self.level):
+            return
+        self._glide(wanted, len(sound))
+        high, self._state = sosfilt(self.FILTERS[option], sound, axis=0, zi=self._state)
+        limit = self.HIGHEST + (self.LOWEST - self.HIGHEST) * self.level
+        less = min(self.MOST, max(0.0, decibels(high) - decibels(sound) - limit)) if decibels(sound) > -60 else 0.0
+        self._less = follow(self._less, less, len(sound), rising=self.ATTACK, falling=self.RELEASE)
+        sound[:] = run_filters(softer_above(self.FROM[option], self._less * min(1.0, self.level / 0.1)), self._heard, sound)
+        if not self.level:
+            self._forget()
+
+
+EFFECTS = {"filter": Filter, "echo": Echo, "reverb": Reverb, "flanger": Flanger, "compressor": Compressor, "deesser": DeEsser}
 
 
 class Setting(NamedTuple):
@@ -253,10 +344,16 @@ class Setting(NamedTuple):
 
 
 class Effects:
-    """Two knobs, one after the other. Each has one effect at a time."""
+    """Two knobs, one after the other. Each has one effect at a time. Remembered between runs when there is a place for it."""
 
-    def __init__(self):
+    def __init__(self, memory: Path | None = None):
+        self._memory = memory
         self.settings = (Setting("filter", "low"), Setting("echo", "1/4"))
+        if memory and memory.exists():
+            try:
+                self.set([Setting(**setting) for setting in json.loads(memory.read_text())])
+            except (ValueError, TypeError) as error:
+                print(f"Effecten niet terug te zetten: {error}")
         self.tempo = None  # beats per minute of what is playing now
         self._playing = [EFFECTS[setting.effect]() for setting in self.settings]
         self._gain = 1.0
@@ -268,6 +365,8 @@ class Effects:
             if setting.effect not in EFFECTS or setting.option not in EFFECTS[setting.effect].OPTIONS or not math.isfinite(setting.amount):
                 raise ValueError(f"not a setting: {setting}")
         self.settings = tuple(setting._replace(amount=min(1.0, max(0.0, setting.amount))) for setting in settings)
+        if self._memory:
+            self._memory.write_text(json.dumps([setting._asdict() for setting in self.settings]))
 
     def as_dict(self) -> dict:
         return {"effects": [setting._asdict() for setting in self.settings], "tempo": self.tempo}

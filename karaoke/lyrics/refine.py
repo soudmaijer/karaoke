@@ -8,17 +8,16 @@ import queue
 import statistics
 import subprocess
 import threading
-from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
 
 from karaoke.lyrics.matching import letters
 from karaoke.lyrics.songbook import HEARD, SongBook
+from karaoke.places import REFINER, refiner_environment
 from karaoke.spotify.timeline import Track
 
-REFINER = Path(__file__).parents[2] / "refiner"
-COMMAND = ["nice", "-n", "10", "uv", "run", "--quiet", "--project", str(REFINER), "python", str(REFINER / "align.py")]
+COMMAND = ["nice", "-n", "10", "uv", "run", "--quiet", "--frozen", "--project", str(REFINER), "python", str(REFINER / "align.py")]
 TIMEOUT = 1800  # seconds: the first time it also downloads the model
 LATE_START = 3  # seconds of the song that may be missing at the start
 JUMP = 0.3  # seconds: a larger difference means that someone moved to another place in the song
@@ -136,7 +135,8 @@ class Refiner:
             self._songs.update(song.track_id, refined=False)
 
     def _run(self, song: Song, lines: list[str]) -> list:
-        self._process = subprocess.Popen(COMMAND, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self._process = subprocess.Popen(COMMAND, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                         env=refiner_environment())
         request = json.dumps({"rate": song.rate, "lines": lines}).encode() + b"\n"
         try:
             answer, errors = self._process.communicate(request + song.sound.astype(np.float32).tobytes(), timeout=TIMEOUT)
