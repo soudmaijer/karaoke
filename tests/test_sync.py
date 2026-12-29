@@ -1,6 +1,6 @@
 from karaoke.lyrics.lrclib import best_match, parse_lrc
 from karaoke.spotify.timeline import Sample, Timeline, Track
-from karaoke.spotify.transitions import commands_for_next
+from karaoke.spotify.transitions import commands_for_next, commands_for_restart
 
 SONG = Track(id="a", title="A", artist="X", album="", duration=100)
 NEXT = Track(id="b", title="B", artist="X", album="", duration=100)
@@ -60,3 +60,9 @@ def test_next_does_not_skip_a_song_that_spotify_already_started():
     assert commands_for_next(heard=SONG, playing=SONG) == ["next track", "play"]
     assert commands_for_next(heard=SONG, playing=NEXT) == ["set player position to 0", "play"]
     assert commands_for_next(heard=None, playing=NEXT) == ["next track", "play"]
+
+
+def test_restart_goes_back_to_the_song_that_is_heard():
+    assert commands_for_restart(heard=SONG, playing=SONG) == ["set player position to 0", "play"]
+    assert commands_for_restart(heard=SONG, playing=NEXT) == ["set player position to 0", "previous track", "play"]
+    assert commands_for_restart(heard=None, playing=NEXT) == ["set player position to 0", "play"]

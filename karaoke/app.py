@@ -27,7 +27,7 @@ from karaoke.sound.loudness import Levels, Loudness
 from karaoke.sound.separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
 from karaoke.sound.tempo import Tempo
 from karaoke.spotify.timeline import Follower, Sample, Timeline
-from karaoke.spotify.transitions import Playback, commands_for_next, is_chosen
+from karaoke.spotify.transitions import Playback, commands_for_next, commands_for_restart, is_chosen
 from karaoke.web import server
 
 
@@ -147,17 +147,18 @@ def main():
                 "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "paused": player.paused, "at": now, "buffered": player.buffered(), "levels": mixer()}
 
     def control_spotify(wish: str):
-        if wish not in ("open", "play", "pause", "next"):
+        if wish not in ("open", "play", "pause", "next", "restart"):
             raise ValueError(f"not a wish: {wish}")
         if wish == "open":
             open_spotify()
         elif preparation.running:
             pass  # it chooses the songs itself
-        elif wish == "next":
+        elif wish in ("next", "restart"):
             second = player.audible_second(time.time())
-            on_its_way = player.silent and not player.paused  # to another song, so this asks for the one after that
+            on_its_way = player.silent and not player.paused  # to another song, so this is about that one
             heard = timeline.at(second) if second is not None and not on_its_way else None
-            tell_spotify(*commands_for_next(heard and heard[0], last_sample and last_sample.track))
+            commands = commands_for_next if wish == "next" else commands_for_restart
+            tell_spotify(*commands(heard and heard[0], last_sample and last_sample.track))
             player.hush()
         else:
             tell_spotify(wish)

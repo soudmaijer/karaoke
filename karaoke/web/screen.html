@@ -84,7 +84,7 @@
   #mixer { position: fixed; right: 32px; bottom: 104px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
            background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   #showMixer { position: absolute; right: 32px; bottom: 46px; display: flex; align-items: center; gap: 8px }
-  #transport { display: flex; justify-content: center; align-items: center; gap: 14px; padding-left: 54px } /* pause in the middle */
+  #transport { display: flex; justify-content: center; align-items: center; gap: 14px }
   #transport[hidden] { display: none }
   #transport button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: none }
   #transport button:hover { background: #262c3d }
@@ -201,7 +201,7 @@
     <button id="prepare" data-text="prepare"></button>
     <p data-text="prepareHelp"></p>
     <h2 data-text="keys"></h2>
-    <div id="keys"><span data-text="leftEffect"></span><button data-action="left"></button><span data-text="rightEffect"></span><button data-action="right"></button><span data-text="mixer"></span><button data-action="mixer"></button><span data-text="pause"></span><button data-action="pause"></button><span data-text="next"></span><button data-action="next"></button></div>
+    <div id="keys"><span data-text="leftEffect"></span><button data-action="left"></button><span data-text="rightEffect"></span><button data-action="right"></button><span data-text="mixer"></span><button data-action="mixer"></button><span data-text="pause"></span><button data-action="pause"></button><span data-text="next"></span><button data-action="next"></button><span data-text="restart"></span><button data-action="restart"></button></div>
     <p data-text="keysHelp"></p>
     <h2 data-text="language"></h2>
     <select id="language" data-label="language"><option value="nl">Nederlands</option><option value="en">English</option></select>
@@ -209,7 +209,7 @@
   </div>
 </header>
 <main><div id="buffer" hidden><p id="bufferTitle"><span></span><strong></strong><span></span></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="countdownBar" aria-hidden="true"><div></div></div><div id="lines"></div><div id="message" data-text="playSomething"></div></main>
-<div id="player"><div id="transport"><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
+<div id="player"><div id="transport"><button id="restart" data-key="restart" data-title="restart" data-label="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L9 12l10 7zM5 5v14"/></svg></button><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
   <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div></div>
 <footer>
   <button id="showMixer" data-title="show" data-key="mixer" data-label="showMixer" hidden><span data-text="mixer"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
@@ -249,7 +249,7 @@ const TEXTS = {
     lead: 'Zang', leadHelp: 'De hoofdzanger, meestal midden in het geluid', backing: 'Koortjes', backingHelp: 'Stemmen aan de zijkanten van het geluid',
     knobHelp: 'Sleep omhoog voor meer effect. Dubbelklik is nul.', choiceHelp: 'Kies een effect voor deze knop', optionHelp: 'Soort of maat van het effect',
     leftOn: 'Linkereffect aan of uit', rightOn: 'Rechtereffect aan of uit', openSpotify: 'Open Spotify om een nummer te kiezen', keys: 'Toetsen', leftEffect: 'Linkereffect', rightEffect: 'Rechtereffect', pressKey: 'Druk...',
-    pause: 'Pauze of verder', next: 'Volgend nummer', space: 'Spatie',
+    pause: 'Pauze of verder', next: 'Volgend nummer', restart: 'Terug naar begin', space: 'Spatie',
     version: 'Versie', update: 'Zoek naar updates', updateReady: 'Herstart Karaoke om bij te werken',
     keysHelp: 'Klik op een toets en druk op de nieuwe.',
     tempo: 'Tempo', effects: 'Effecten', lockHelp: 'Zang en koortjes samen bewegen', 
@@ -274,7 +274,7 @@ const TEXTS = {
     lead: 'Vocals', leadHelp: 'The lead singer, usually in the middle of the sound', backing: 'Backing', backingHelp: 'Voices at the sides of the sound',
     knobHelp: 'Drag up for more of the effect. Double-click is zero.', choiceHelp: 'Choose an effect for this knob', optionHelp: 'Kind or timing of the effect',
     leftOn: 'Left effect on or off', rightOn: 'Right effect on or off', openSpotify: 'Open Spotify to choose a song', keys: 'Keys', leftEffect: 'Left effect', rightEffect: 'Right effect', pressKey: 'Press...',
-    pause: 'Pause or play', next: 'Next song', space: 'Space',
+    pause: 'Pause or play', next: 'Next song', restart: 'Back to start', space: 'Space',
     version: 'Version', update: 'Look for updates', updateReady: 'Restart Karaoke to update',
     keysHelp: 'Click a key and press the new one.',
     tempo: 'Tempo', effects: 'Effects', lockHelp: 'Move vocals and backing together', 
@@ -468,8 +468,8 @@ if (window.karaokeVersion) { // only in Karaoke.app
 }
 
 const ACTIONS = { left: () => knobs[0].power.click(), right: () => knobs[1].power.click(), mixer: () => toggleMixer($('mixer').hidden),
-  pause: () => $('pause').click(), next: () => $('next').click() }
-const keys = { left: '1', right: '2', mixer: 'm', pause: ' ', next: 'n', ...JSON.parse(localStorage.getItem('keys') ?? '{}') }
+  pause: () => $('pause').click(), next: () => $('next').click(), restart: () => $('restart').click() }
+const keys = { left: '1', right: '2', mixer: 'm', pause: ' ', next: 'n', restart: 'b', ...JSON.parse(localStorage.getItem('keys') ?? '{}') }
 const keyName = action => keys[action] === ' ' ? text.space : keys[action].toUpperCase()
 let assigning = null // the action that waits for its new key
 
@@ -542,6 +542,7 @@ $('pause').onclick = () => {
   showPaused()
 }
 $('next').onclick = () => spotify('next')
+$('restart').onclick = () => spotify('restart')
 $('prepare').onclick = () => { $('menu').hidePopover(); prepare(true) }
 $('preparationStop').onclick = () => prepare(false)
 let shownSongs = ''
@@ -668,7 +669,7 @@ function showSource() {
   $('time').hidden = !track
   write('bpm', track && state.levels?.tempo ? String(Math.round(state.levels.tempo)) : '---')
   $('transport').hidden = !state || Boolean(state.preparation)
-  $('next').hidden = !track
+  $('next').hidden = $('restart').hidden = !track
   showPaused()
   $('openSpotify').classList.toggle('wanted', !track)
   write('problem', track ? problem : '') // without a song the message in the middle says it

@@ -61,7 +61,9 @@ final class Updater: @unchecked Sendable {  // its state is only used on the mai
     }
 
     private func fetch() async throws -> (version: Version, app: URL)? {
-        var request = URLRequest(url: releases.appendingPathComponent("latest"), cachePolicy: .reloadIgnoringLocalCacheData)
+        // GitHub repeats its last answer for some minutes, except for an address it has not seen yet.
+        let now = URLQueryItem(name: "t", value: "\(Int(Date().timeIntervalSince1970))")
+        var request = URLRequest(url: releases.appendingPathComponent("latest").appending(queryItems: [now]), cachePolicy: .reloadIgnoringLocalCacheData)
         request.httpMethod = "HEAD"
         let (_, response) = try await URLSession.shared.data(for: request)
         if response.url?.lastPathComponent == "releases" { return nil }  // there is no release yet

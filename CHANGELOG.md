@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3 (2026-12-29)
+
+- A button and the B key go back to the start of the song.
+- A new version is found at once, also in the first minutes after its release.
+
 ## 0.1.2 (2026-12-29)
 
 - A yellow button at the top right tells you when an update is ready. Click it to restart with the new version.

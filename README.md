@@ -24,7 +24,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
 - **Prepare a party.** It learns a whole playlist in silence beforehand.
 - **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
-- **A real Mac app.** With buttons for pause and the next song, and keys you can choose. It updates itself.
+- **A real Mac app.** With buttons for pause, the next song and starting again, and keys you can choose. It updates itself.
 - **Dutch or English.** Choose the language in the menu.
 - **Private.** The sound stays on your Mac and is never saved.
 
@@ -38,8 +38,8 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
    During the whole intro a bar runs empty until the moment you start.
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
 
-The Spotify button at the top right opens Spotify to choose a song. The buttons at the bottom pause the music and
-go to the next song, and so do the space bar and the N key. Pausing in Spotify works too, within a second.
+The Spotify button at the top right opens Spotify to choose a song. The buttons at the bottom go back to the
+start of the song, pause the music and go to the next song. So do the B key, the space bar and the N key. Pausing in Spotify works too, within a second.
 
 When you choose another song, the old one stops and the new one is made ready. A green dot before the title means lyrics were found;
 click the title for details. The bar at the bottom shows how long the song has played and what is left. Without lyrics the music simply plays on.
@@ -79,7 +79,7 @@ up for more of the effect, and double-click it for none.
 | De-esser | Softens sharp s sounds, for when you keep some of the vocals | The high notes from 5, 6 or 8 kHz |
 
 On/Off above a knob switches the effect at once and keeps its settings. The 1 key does this for the left knob, 2 for the right one, and
-M shows or hides the mixer. You can choose other keys in the menu, also for pause and the next song.
+M shows or hides the mixer. You can choose other keys in the menu, also for the buttons at the bottom.
 The app remembers all positions.
 
 <img src="docs/effects.png" width="260" alt="The mixer: tempo, two effect knobs, faders and the meter">
