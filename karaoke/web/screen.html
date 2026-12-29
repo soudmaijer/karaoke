@@ -10,21 +10,26 @@
          font-family: "Avenir Next", system-ui, sans-serif }
   header, footer { padding: 20px 32px; display: flex; gap: 12px; align-items: center; color: #9aa3b8; font-size: 18px }
   header strong { color: #fff }
-  header > * { flex: none }
-  #logo { width: 40px; height: 40px; margin: -5px 9px -5px 0; border-radius: 9px; box-shadow: 0 0 0 1.5px #9aa3b8 }
-  #song { flex: 0 1 auto; display: flex; align-items: center; gap: 12px; min-width: 0; margin: -6px -12px; padding: 6px 12px; background: none; color: inherit; font-size: inherit; text-align: left }
+  /* The player is in the middle, and the title gets all the room beside it. */
+  #songSide, #player, #menuSide { display: flex; align-items: center; gap: 12px }
+  #songSide { flex: 1 1 0; min-width: 0 }
+  #player { flex: none }
+  #menuSide { flex: 1 1 0; min-width: max-content; justify-content: flex-end }
+  #logo { flex: none; width: 40px; height: 40px; margin: -5px 9px -5px 0; border-radius: 9px; box-shadow: 0 0 0 1.5px #262c3d }
+  #song { flex: 0 1 auto; display: flex; align-items: center; gap: 12px; min-width: 0; margin: -8px -12px; padding: 4px 12px; background: none; color: inherit; font-size: inherit; text-align: left }
   #song:enabled:hover, #song[aria-expanded=true] { background: #262c3d }
   #song:disabled { cursor: default; opacity: 1 }
-  #song strong, #song #artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
-  #song #artist { flex: none; max-width: 40% } /* a long title gives way first */
+  #names { min-width: 0; line-height: 1.25 }
+  #names > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  #artist { font-size: 14px }
   #fullTitle { margin: 0 0 14px; color: #fff; font-weight: 600 }
   #song::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: #9aa3b8 }
   #song:disabled::before { display: none }
   #song.found::before { background: #4ade80 }
   #song.missing::before, #song.error::before { background: #fb7185 }
-  #time { display: flex; align-items: center; gap: 10px; height: 36px; margin: -4px 0 -4px 4px; padding: 0 12px; border-radius: 8px; box-shadow: 0 0 0 1.5px #9aa3b8;
+  #time { display: flex; align-items: center; gap: 10px; height: 36px; margin: -4px 0; padding: 0 12px; border-radius: 8px; box-shadow: 0 0 0 1.5px #262c3d;
           font-size: 15px; font-variant-numeric: tabular-nums }
-  #time > div { width: 160px; height: 4px; border-radius: 2px; background: #333b50; overflow: hidden }
+  #time > div { width: clamp(70px, 14vw, 220px); height: 4px; border-radius: 2px; background: #333b50; overflow: hidden }
   #time > div div { height: 100%; background: #ffd34d; transform-origin: left }
   #problem { color: #fb7185 }
   #details { position: fixed; inset: 72px auto auto 32px; width: 340px; padding: 18px; border-radius: 12px; border: 1px solid #333b50;
@@ -80,12 +85,12 @@
   #mixer { position: fixed; right: 32px; bottom: 20px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
            background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   #showMixer { position: absolute; right: 32px; display: flex; align-items: center; gap: 8px }
-  #transport { display: flex; gap: 6px; margin: -4px 0 -4px 12px }
+  #transport { display: flex; gap: 6px; margin: -4px 0 }
   #transport[hidden] { display: none }
   #transport button { display: grid; padding: 8px 10px }
   #transport svg { fill: currentColor }
   #pause.paused .playing, #pause:not(.paused) .paused { display: none }
-  #openSpotify { display: flex; align-items: center; gap: 8px; margin: -4px 0 -4px auto }
+  #openSpotify { display: flex; align-items: center; gap: 8px; margin: -4px 0 }
   #openSpotify svg { width: 21px; height: 21px; fill: currentColor }
   #openSpotify.wanted { color: #10131c; background: #ffd34d }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
@@ -174,9 +179,9 @@
   output { width: 3.2em; color: #fff; font-variant-numeric: tabular-nums }
   @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } }
 </style>
-<header><img id="logo" src="/icon.svg#svgView(viewBox(100,100,824,824))" alt=""><button id="song" popovertarget="details" data-title="details" disabled><strong id="title">Karaoke</strong><span id="artist"></span></button>
-  <div id="transport"><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
-  <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div><span id="problem" role="status"></span>
+<header><div id="songSide"><img id="logo" src="/icon.svg#svgView(viewBox(100,100,824,824))" alt=""><button id="song" popovertarget="details" data-title="details" disabled><span id="names"><strong id="title">Karaoke</strong><span id="artist"></span></span></button></div>
+  <div id="player"><div id="transport"><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
+  <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div></div>
   <div id="details" popover><p id="fullTitle"></p><dl>
     <dt data-text="lyrics"></dt><dd id="source"></dd>
     <dt data-text="followed"></dt><dd id="followed"></dd>
@@ -184,8 +189,9 @@
     <dt data-text="tempo"></dt><dd id="tempo"></dd>
     <dt data-text="duration"></dt><dd id="duration"></dd>
   </dl></div>
+  <div id="menuSide"><span id="problem" role="status"></span>
   <button id="openSpotify" data-title="openSpotify" data-label="openSpotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>Spotify</button>
-  <button id="showMenu" popovertarget="menu" data-title="menu" data-label="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <button id="showMenu" popovertarget="menu" data-title="menu" data-label="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   <div id="menu" popover>
     <h2 data-text="lyrics"></h2>
     <div class="row"><button id="later" data-text="later"></button><span id="offset"></span><button id="earlier" data-text="earlier"></button></div>
