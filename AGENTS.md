@@ -97,7 +97,7 @@ move along word by word. Three requirements matter most:
 
 - macOS attenuates the captured sound depending on the number of outputs (measured: 6 dB with four channels). `capture.swift`
   corrects this. If the sound is thin, measure the level before suspecting the filter.
-- Effects run in the audio callback, so they are heard at once and must stay fast. They end by themselves when the screen disappears.
+- Effects run in the audio callback, so they are heard at once and must stay fast. They are not remembered, so a new evening starts clean.
 - The graphics memory grows with every new length of sound. `Listener` gives back what is not used.
 - `demucs-infer` leaves part of the computation on the CPU; `separator.py` moves it back to the GPU.
 - A pause or another song must be heard at once, not when the buffer has run out.

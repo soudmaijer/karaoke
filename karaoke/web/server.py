@@ -11,7 +11,7 @@ URL = f"http://127.0.0.1:{PORT}"
 PAGE = Path(__file__).parent / "screen.html"
 
 
-def serve(get_state, get_lyrics, set_levels, set_preparing, effects) -> str:
+def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects) -> str:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             url = urlparse(self.path)
@@ -33,10 +33,9 @@ def serve(get_state, get_lyrics, set_levels, set_preparing, effects) -> str:
                 wanted = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1000)))
                 if self.path == "/prepare":
                     set_preparing(wanted["on"] is True)
-                elif self.path == "/effects" and wanted["held"] is True:
-                    effects.hold(x=float(wanted["x"]), y=float(wanted["y"]))
                 elif self.path == "/effects":
-                    effects.release()
+                    set_effects(filter=float(wanted["filter"]), echo=float(wanted["echo"]),
+                                filter_killed=wanted["filterKilled"] is True, echo_killed=wanted["echoKilled"] is True)
                 else:
                     set_levels(lead=float(wanted["lead"]), backing=float(wanted["backing"]), duet=int(wanted["duet"]))
             except (ValueError, KeyError, TypeError):

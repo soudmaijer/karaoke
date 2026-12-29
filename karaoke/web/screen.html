@@ -24,6 +24,7 @@
   #details dd { margin: 0; color: #fff; text-align: right; font-variant-numeric: tabular-nums }
   main { flex: 1; overflow: hidden; position: relative;
          mask-image: linear-gradient(transparent, #000 20%, #000 75%, transparent) }
+  .mixing main { margin-right: 202px } /* the lyrics stay beside the mixer, never under it */
   [hidden] { display: none !important }
   #lines { position: absolute; inset: 0 6vw auto; transition: transform .35s ease-out; text-align: center }
   #lines p { white-space: nowrap; font-size: calc(var(--fit, 1) * clamp(28px, 4.6vw, 76px)); font-weight: 700; line-height: 1.2; padding: .28em 0; min-height: 1.76em;
@@ -70,24 +71,18 @@
   #showMixer { position: absolute; right: 32px; display: flex; align-items: center; gap: 8px }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 -4px auto }
   #showMixer svg, #hideMixer svg, #showMenu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
-  #mixerTop { display: flex; justify-content: space-between; align-items: center; margin: -4px 0 10px }
-  #showEffects { padding: 3px 12px; font-size: 14px; font-weight: 700; color: #9aa3b8 }
-  #showEffects[aria-expanded=true] { background: #ffd34d; color: #10131c }
-  #effects { position: absolute; right: 246px; bottom: 20px; z-index: 4; width: 220px; padding: 12px; border-radius: 12px; font-size: 13px; line-height: 1.4;
-             background: linear-gradient(#232939, #171b28); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
-  #effects p { margin-top: 10px }
-  #pad { position: relative; height: 194px; border-radius: 8px; overflow: hidden; cursor: crosshair; touch-action: none; user-select: none;
-         background: linear-gradient(#ffd34d2e, transparent), linear-gradient(90deg, #6cb8ff40, transparent 35% 65%, #fb718540),
-                     repeating-linear-gradient(#333b5080 0 1px, transparent 1px 24.25px), repeating-linear-gradient(90deg, #333b5080 0 1px, transparent 1px 24.25px), #0b0d14;
-         box-shadow: inset 0 0 0 1px #333b50 }
-  #pad.held { box-shadow: inset 0 0 0 2px #ffd34d }
-  #pad span { position: absolute; left: 0; right: 0; text-align: center; top: 8px; pointer-events: none }
-  #pad span + span { top: auto; bottom: 8px }
-  #pad i { position: absolute; left: var(--x, 50%); top: var(--y, 100%); width: 26px; height: 26px; translate: -50% -50%; border-radius: 50%; pointer-events: none;
-           background: #ffd34d; box-shadow: 0 0 24px 6px #ffd34d99; opacity: .35; transition: opacity .15s }
-  #pad:not(.held) i { transition: left .2s, top .2s, opacity .2s }
-  #pad.held i { opacity: 1 }
-  #hideMixer { display: grid; place-items: center; padding: 4px; background: none; color: #9aa3b8 }
+  .effect { flex: 1; display: grid; gap: 10px }
+  .kill { padding: 4px 0; font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #fb7185; background: #2a1a24; box-shadow: inset 0 0 0 1px #fb718580 }
+  .kill[aria-pressed=true] { color: #fff; background: #e11d48; box-shadow: 0 0 14px #e11d48aa }
+  .kill[aria-pressed=true] + .knob { opacity: .4 }
+  #knobs { display: flex; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50 }
+  .knob { flex: 1; display: grid; justify-items: center; gap: 6px; cursor: ns-resize; touch-action: none; user-select: none; border-radius: 6px }
+  .knob:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px }
+  .knob i { position: relative; width: 48px; height: 48px; border-radius: 50%; border: 1px solid #0b0d14; rotate: var(--turn, 0deg);
+            background: radial-gradient(circle at 50% 30%, #6b7490, #2b3144); box-shadow: 0 2px 6px #000a }
+  .knob i::after { content: ""; position: absolute; left: 50%; top: 4px; width: 4px; height: 16px; border-radius: 2px; translate: -50% 0; background: #9aa3b8 }
+  .knob.on i::after { background: #ffd34d; box-shadow: 0 0 8px #ffd34d }
+  #hideMixer { display: grid; place-items: center; width: 100%; margin: -6px 0 6px; padding: 4px; background: none; color: #9aa3b8 }
   #hideMixer:hover { background: #262c3d; color: #fff }
   #menu { position: fixed; inset: 72px 32px auto auto; width: 280px; padding: 18px; border-radius: 12px; border: 1px solid #333b50;
           background: linear-gradient(#232939, #171b28); box-shadow: 0 8px 24px #0008; color: #9aa3b8; font-size: 16px }
@@ -99,7 +94,12 @@
   #prepare, #language { width: 100% }
   #language { background: #333b50 }
   #offset { font-variant-numeric: tabular-nums }
-  #faders { display: flex; gap: 8px; transition: opacity .2s }
+  #lock { position: absolute; left: 50%; top: -1px; translate: -50% 0; padding: 4px; background: none; color: #9aa3b8 }
+  #lock:hover { background: #262c3d }
+  #lock svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round }
+  #lock[aria-pressed=true] { color: #ffd34d }
+  #lock[aria-pressed=true] .open, #lock[aria-pressed=false] .shut { display: none }
+  #faders { position: relative; display: flex; gap: 8px; transition: opacity .2s }
   .unused #faders { opacity: .4 } /* in a duet the turns decide who is heard */
   #faders label { flex-direction: column; gap: 8px; width: 84px; margin: 0; font-size: 16px }
   #mixer output { width: auto; font-size: 15px; padding: 2px 8px; border-radius: 4px; background: #0b0d14; color: #ffd34d }
@@ -150,13 +150,16 @@
 <main><div id="buffer" hidden><p id="bufferTitle"></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="countdownBar" aria-hidden="true"><div></div></div><div id="lines"></div><div id="message" data-text="playSomething"></div></main>
 <footer>
   <button id="showMixer" data-title="show" data-label="showMixer" hidden><span data-text="mixer"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
-  <div id="effects" hidden>
-    <div id="pad" role="application" data-label="effectsHelp"><i></i><span data-text="echo"></span><span data-text="filter"></span></div>
-    <p data-text="effectsHelp"></p>
-  </div>
   <div id="mixer">
-    <div id="mixerTop"><button id="showEffects" data-label="effects" aria-expanded="false">FX</button><button id="hideMixer" data-title="hide" data-label="hideMixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button></div>
+    <button id="hideMixer" data-title="hide" data-label="hideMixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+    <div id="knobs">
+    <div class="effect"><button class="kill" id="filterKill" data-title="filterKillHelp" data-label="filterKill" aria-pressed="false">Kill</button>
+    <div class="knob" id="filter" role="slider" tabindex="0" aria-valuemin="-100" aria-valuemax="100" data-title="filterHelp" data-label="filter"><output></output><i></i><span data-text="filter"></span></div></div>
+    <div class="effect"><button class="kill" id="echoKill" data-title="echoKillHelp" data-label="echoKill" aria-pressed="false">Kill</button>
+    <div class="knob" id="echo" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="echoHelp" data-label="echo"><output></output><i></i><span data-text="echo"></span></div></div>
+    </div>
     <div id="faders">
+    <button id="lock" data-title="lockHelp" data-label="lockHelp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="open" d="M8 11V7a4 4 0 0 1 7.5-2"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
     <label data-title="leadHelp"><output id="leadShown"></output><input id="lead" type="range" min="0" max="100" step="5"><span data-text="lead"></span></label>
     <label data-title="backingHelp"><output id="backingShown"></output><input id="backing" type="range" min="0" max="100" step="5"><span data-text="backing"></span></label>
     </div>
@@ -174,7 +177,8 @@ const TEXTS = {
     prepare: 'Voorbereiden', prepareHelp: 'Speel een lijst vooraf stil af, zodat de app alle nummers leert.', language: 'Taal',
     mixer: 'Mengpaneel', show: 'Tonen (M)', hide: 'Verbergen (M)', showMixer: 'Mengpaneel tonen', hideMixer: 'Mengpaneel verbergen',
     lead: 'Zang', leadHelp: 'De hoofdzanger, meestal midden in het geluid', backing: 'Koortjes', backingHelp: 'Stemmen aan de zijkanten van het geluid',
-    effects: 'Effecten', echo: 'Echo', filter: 'Filter', effectsHelp: 'Sleep opzij voor filter en omhoog voor echo. Laat los voor het gewone geluid.',
+    filter: 'Filter', filterHelp: 'Sleep omhoog voor alleen hoge tonen, omlaag voor alleen lage. Dubbelklik is uit.',
+    echo: 'Echo', echoHelp: 'Sleep omhoog voor meer echo. Dubbelklik is uit.', off: 'Uit', lockHelp: 'Zang en koortjes samen bewegen', filterKillHelp: 'Direct uit en weer aan (F)', echoKillHelp: 'Direct uit en weer aan (E)', filterKill: 'Filter uitschakelen', echoKill: 'Echo uitschakelen',
     duet: 'Duet', duetHelp: 'De computer zingt de eerste regel met de originele zang, jij de volgende', duetOff: 'Uit', duetLine: 'Per regel',
     duetTwoLines: 'Per 2 regels', human: 'Jij', computer: 'Computer', countdown: ['Ben je klaar?', 'Keel gesmeerd?', "Let's go!"],
     sources: { loading: 'Songtekst zoeken', found: 'Songtekst gevonden', missing: 'Geen songtekst gevonden', error: 'Songtekst ophalen mislukt' },
@@ -194,7 +198,8 @@ const TEXTS = {
     prepare: 'Prepare', prepareHelp: 'Play a list in silence beforehand, so the app learns every song.', language: 'Language',
     mixer: 'Mixer', show: 'Show (M)', hide: 'Hide (M)', showMixer: 'Show the mixer', hideMixer: 'Hide the mixer',
     lead: 'Vocals', leadHelp: 'The lead singer, usually in the middle of the sound', backing: 'Backing', backingHelp: 'Voices at the sides of the sound',
-    effects: 'Effects', echo: 'Echo', filter: 'Filter', effectsHelp: 'Drag sideways for a filter and up for an echo. Let go for the normal sound.',
+    filter: 'Filter', filterHelp: 'Drag up for only high notes, down for only low ones. Double-click is off.',
+    echo: 'Echo', echoHelp: 'Drag up for more echo. Double-click is off.', off: 'Off', lockHelp: 'Move vocals and backing together', filterKillHelp: 'Off at once, and on again (F)', echoKillHelp: 'Off at once, and on again (E)', filterKill: 'Kill the filter', echoKill: 'Kill the echo',
     duet: 'Duet', duetHelp: 'The computer sings the first line with the original vocals, you sing the next', duetOff: 'Off', duetLine: 'Per line',
     duetTwoLines: 'Per 2 lines', human: 'You', computer: 'Computer', countdown: ['Are you ready?', 'Warmed up?', "Let's go!"],
     sources: { loading: 'Finding lyrics', found: 'Lyrics found', missing: 'No lyrics found', error: 'Getting the lyrics failed' },
@@ -224,65 +229,88 @@ addEventListener('keydown', e => { if (['range', 'select-one'].includes(e.target
 const sliders = { lead: $('lead'), backing: $('backing') }
 let levelsChanged = 0
 
-const KEEP_ALIVE = 250 // ms: the app lets go of the effect by itself when it hears nothing for a second
-let hand = null, sent = 0 // where the pad is held
+const knobs = { filter: 0, echo: 0 } // in percent; the filter also goes below zero
+const KNOB_TRAVEL = 120 // pixels of dragging for 100%
+const killed = { filter: false, echo: false }
+let knobsSent = 0, knobsWaiting = null
 
-function showEffects(open = localStorage.getItem('effects') === 'shown') {
-  localStorage.setItem('effects', open ? 'shown' : 'hidden')
-  $('effects').hidden = !open || $('mixer').hidden
-  $('showEffects').ariaExpanded = open
-  letGo()
+function showKnobs() {
+  for (const [name, value] of Object.entries(knobs)) {
+    const knob = $(name), shown = value ? `${name === 'filter' && value > 0 ? '+' : ''}${value}%` : text.off
+    knob.style.setProperty('--turn', `${name === 'filter' ? value * 1.35 : value * 2.7 - 135}deg`)
+    knob.classList.toggle('on', value !== 0)
+    knob.firstElementChild.textContent = knob.ariaValueText = shown
+    knob.ariaValueNow = value
+  }
+  for (const name of Object.keys(killed)) $(`${name}Kill`).ariaPressed = killed[name]
 }
-function sendEffects() {
-  sent = Date.now()
-  fetch('/effects', { method: 'POST', body: JSON.stringify(hand ? { held: true, ...hand } : { held: false }) }).catch(() => {})
+function turnKnob(name, value) {
+  value = Math.round(Math.min(100, Math.max(name === 'filter' ? -100 : 0, value)))
+  knobs[name] = name === 'filter' && Math.abs(value) < 5 ? 0 : value // easy to find the middle
+  sendKnobs()
 }
-function movePad(event) {
-  const box = $('pad').getBoundingClientRect(), part = (value, size) => Math.min(1, Math.max(0, value / size))
-  const x = part(event.clientX - box.left, box.width), y = part(event.clientY - box.top, box.height)
-  $('pad').style.setProperty('--x', `${x * 100}%`)
-  $('pad').style.setProperty('--y', `${y * 100}%`)
-  hand = { x: x * 2 - 1, y: 1 - y }
-  if (Date.now() - sent > 30) sendEffects()
+function sendKnobs() {
+  levelsChanged = Date.now()
+  showKnobs()
+  // While dragging a few times per second is enough, but the last position always arrives.
+  knobsWaiting ??= setTimeout(() => {
+    knobsWaiting = null
+    knobsSent = Date.now()
+    fetch('/effects', { method: 'POST', body: JSON.stringify({ filter: knobs.filter / 100, echo: knobs.echo / 100, filterKilled: killed.filter, echoKilled: killed.echo }) }).catch(() => {})
+  }, Math.max(0, knobsSent + 30 - Date.now()))
 }
-function letGo() {
-  $('pad').classList.remove('held')
-  $('pad').style.removeProperty('--x')
-  $('pad').style.removeProperty('--y')
-  if (hand) { hand = null; sendEffects() }
+for (const name of Object.keys(killed)) $(`${name}Kill`).onclick = () => { killed[name] = !killed[name]; sendKnobs() }
+for (const name of Object.keys(knobs)) {
+  let from = null
+  $(name).onpointerdown = event => { $(name).setPointerCapture(event.pointerId); from = { y: event.clientY, value: knobs[name] } }
+  $(name).onpointermove = event => { if (from) turnKnob(name, from.value + (from.y - event.clientY) / KNOB_TRAVEL * 100) }
+  $(name).onpointerup = $(name).onpointercancel = () => { from = null }
+  $(name).ondblclick = () => turnKnob(name, 0)
+  $(name).onkeydown = event => {
+    const step = { ArrowUp: 10, ArrowDown: -10 }[event.key]
+    if (step) { event.preventDefault(); turnKnob(name, knobs[name] + step) }
+  }
 }
-$('pad').onpointerdown = event => { $('pad').setPointerCapture(event.pointerId); $('pad').classList.add('held'); movePad(event) }
-$('pad').onpointermove = event => { if (hand) movePad(event) }
-$('pad').onpointerup = $('pad').onpointercancel = $('pad').onlostpointercapture = letGo
-$('showEffects').onclick = () => showEffects($('effects').hidden)
-setInterval(() => { if (hand) sendEffects() }, KEEP_ALIVE)
 
 function toggleMixer(visible) {
   localStorage.setItem('mixer', visible ? 'shown' : 'hidden')
   $('mixer').hidden = !visible
   $('showMixer').hidden = visible
-  showEffects()
+  document.body.classList.toggle('mixing', visible)
+  dispatchEvent(new Event('resize')) // the lyrics get another width
 }
 $('hideMixer').onclick = () => toggleMixer(false)
 $('showMixer').onclick = () => toggleMixer(true)
+const SHORTCUTS = { m: () => toggleMixer($('mixer').hidden), e: () => $('echoKill').click(), f: () => $('filterKill').click() }
 addEventListener('keydown', e => {
-  if (e.key.toLowerCase() !== 'm' || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
-  e.preventDefault() // a list that still has the focus would look for a choice with an M
-  toggleMixer($('mixer').hidden)
+  const shortcut = SHORTCUTS[e.key.toLowerCase()]
+  if (!shortcut || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+  e.preventDefault() // a list that still has the focus would look for a choice with this letter
+  shortcut()
 })
 toggleMixer(localStorage.getItem('mixer') !== 'hidden')
 
 function showLevels() { for (const [name, slider] of Object.entries(sliders)) $(`${name}Shown`).textContent = `${slider.value}%` }
+const lock = locked => { localStorage.setItem('lock', locked ? 'on' : 'off'); $('lock').ariaPressed = locked }
+$('lock').onclick = () => lock($('lock').ariaPressed !== 'true')
+lock(localStorage.getItem('lock') === 'on')
 for (const slider of Object.values(sliders)) slider.oninput = () => {
+  if ($('lock').ariaPressed === 'true') for (const other of Object.values(sliders)) other.value = slider.value
+  sendLevels()
+}
+function sendLevels() {
   levelsChanged = Date.now()
   showLevels()
   fetch('/levels', { method: 'POST', body: JSON.stringify({ lead: sliders.lead.value / 100, backing: sliders.backing.value / 100, duet: Number($('duet').value) }) })
 }
-$('duet').onchange = () => { sliders.lead.oninput(); $('duet').blur() } // so the arrow keys move the lyrics again
+$('duet').onchange = () => { sendLevels(); $('duet').blur() } // so the arrow keys move the lyrics again
 function followLevels(levels) {
   if (Date.now() - levelsChanged < 1000) return // do not pull the slider out of someone's hand
   for (const [name, slider] of Object.entries(sliders)) slider.value = Math.round(levels[name] * 100)
   $('duet').value = levels.duet
+  for (const name of Object.keys(knobs)) knobs[name] = Math.round((levels[name] ?? 0) * 100)
+  for (const name of Object.keys(killed)) killed[name] = levels[`${name}Killed`] ?? false
+  showKnobs()
   $('mixer').classList.toggle('unused', levels.duet > 0)
   showLevels()
 }
@@ -302,6 +330,7 @@ function setLanguage(language) {
   document.body.style.setProperty('--human', JSON.stringify(text.human))
   document.body.style.setProperty('--computer', JSON.stringify(text.computer))
   if (shownTrack) $('message').textContent = text.messages[status] ?? ''
+  showKnobs()
   shownSongs = '' // so the list of songs is written again
 }
 $('language').onchange = () => { setLanguage($('language').value); $('language').blur() }

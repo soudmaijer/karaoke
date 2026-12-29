@@ -12,7 +12,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Any song in Spotify.** Also requests the app has never heard before.
 - **No singer.** The vocals are removed live. Faders set how much you still hear of the lead and backing vocals.
 - **Lyrics that follow the voice.** Every word is coloured as it is sung, and corrected while the song plays.
-- **Effects.** A pad like that of a DJ: drag for a filter and an echo, and let go for the normal sound.
+- **Effects.** Knobs for a filter and an echo, like on the mixer of a DJ.
 - **Duets.** Take turns with the original singer, per line or per two lines.
 - **Countdown.** You know exactly when to start.
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
@@ -47,13 +47,16 @@ top right.
 | Backing | The same for the voices at the sides of the sound |
 | Duet | The computer sings the first line (or two lines) with the original vocals, you sing the next |
 
+Close the lock between the vocal faders to move them together, so one pull takes both out.
+
 In a duet all voices are gone on your turn, and the faders do not apply. When the app does not know where the next line starts,
 the computer sings on. The chevron or the M key hides the mixer and brings it back.
 
-The FX button opens the effect pad. Drag sideways to take away the high or the low notes, and up for an echo. The effect only lasts as
-long as you hold the pad.
+Drag the Filter knob down to keep only the low notes, or up for only the high ones. The Echo knob adds an echo. Double-click a knob to
+turn it off. The Kill switch above a knob silences that effect at once, and brings it back with a second click.
+The keys are F for the filter, E for the echo and M to show or hide the mixer. Both effects are off again when the app starts.
 
-![The effect pad beside the mixer](docs/effects.png)
+![The mixer with the filter and echo knobs](docs/effects.png)
 
 ### Preparing a playlist
 
@@ -118,7 +121,7 @@ cannot be reached. Starting it a second time only opens the screen.
 | `karaoke/` | `app.py` | Connects everything |
 | `karaoke/sound/` | `audio.py` | Recording, buffering, playing, and starting again after an interruption |
 | | `separator.py` | Removes the vocals with Demucs (`htdemucs`) |
-| | `effects.py` | The filter and the echo of the effect pad |
+| | `effects.py` | The filter and the echo |
 | | `loudness.py` | Mixes music, vocals and backing vocals at the volume of the original |
 | `karaoke/spotify/` | `timeline.py` | Links track and position to the captured sound |
 | | `transitions.py` | Notices a pause, another song and seeking |

@@ -100,23 +100,26 @@ def main():
         lines = store.get(track.id)["lines"]
         return position, turns(lines, levels.duet), best_starts(track.id), line_ends(lines, timer.words(track.id))
 
+    def mixer() -> dict:
+        return {**levels.as_dict(), **player.effects.as_dict()}
+
     def state() -> dict:
         now = time.time()
         problem = capture.problem if capture else "Modellen laden"
         if preparation.mode != "off":
-            return {"track": None, "problem": problem, "buffered": None, "levels": levels.as_dict(),
+            return {"track": None, "problem": problem, "buffered": None, "levels": mixer(),
                     "preparation": preparation.as_dict()}
         if player.paused and player.audible_second(now) is None:
             problem = problem or "Druk op play in Spotify"
         second = player.audible_second(now)
         heard = timeline.at(second) if second is not None else None
         if heard is None or timer is None:
-            return {"track": None, "problem": problem, "buffered": player.buffered() if timer else None, "levels": levels.as_dict()}
+            return {"track": None, "problem": problem, "buffered": player.buffered() if timer else None, "levels": mixer()}
         track, position, playing = heard
         return {"track": asdict(track), "position": position, "shift": timer.shift(track.id), "problem": problem,
                 "words": timer.words(track.id), "starts": best_starts(track.id), "timed": starts_of(track.id) is None,
                 "turns": turns(store.get(track.id)["lines"], levels.duet),
-                "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "at": now, "buffered": player.buffered(), "levels": levels.as_dict()}
+                "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "at": now, "buffered": player.buffered(), "levels": mixer()}
 
     def prepare(on: bool):
         if on and capture and not preparation.running:
@@ -129,7 +132,7 @@ def main():
 
     try:
         url = server.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
-                           effects=player.effects)
+                           set_effects=player.effects.set)
     except OSError:
         print(f"De karaoke draait al: {server.URL}")
         webbrowser.open(server.URL)
