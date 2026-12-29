@@ -702,9 +702,9 @@ function markBreaks() {
 
 // The middle of the text of a line, or of the note below it.
 function middleOf(p, ofNote) {
-  const note = p.classList.contains('break') ? p.lastChild : null
-  if (ofNote) return note.offsetTop + note.offsetHeight / 2
-  return p.offsetTop + (p.offsetHeight - (note ? parseFloat(getComputedStyle(p).fontSize) * 1.76 : 0)) / 2
+  const row = parseFloat(getComputedStyle(p).fontSize) * 1.76
+  if (ofNote) return p.offsetTop + p.offsetHeight - row / 2
+  return p.offsetTop + (p.offsetHeight - (p.classList.contains('break') ? row : 0)) / 2
 }
 
 function showSource() {

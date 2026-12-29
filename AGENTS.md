@@ -167,6 +167,7 @@ move along word by word. Three requirements matter most:
 - `songs/*.npz` holds `scores`, `context` and `loudness` of real songs. Replay a problem by giving `time_lyrics` or `find_words`
   only the first N seconds: that shows what the app knew at that moment.
 - Test the screen in a browser by replacing `fetch` and setting `state` yourself.
+  Measure where the current line is, also far into a long song: near the top a wrong place hardly shows.
 - Difficult songs to check with:
 
 | Song | Why |

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10 (2026-12-29)
+
+- The lyrics no longer jump to the top when the note of a break appears.
+
 ## 0.1.9 (2026-12-29)
 
 - The note is back: when nobody sings for a while, the screen shows ♪ until the next line. Also when the lyrics do not mention the break.
