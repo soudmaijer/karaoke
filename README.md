@@ -38,11 +38,11 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
    During the whole intro a bar runs empty until the moment you start.
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
 
-The Spotify button at the top right opens Spotify to choose a song. The buttons beside the title pause the music and
+The Spotify button at the top right opens Spotify to choose a song. The buttons at the bottom pause the music and
 go to the next song, and so do the space bar and the N key. Pausing in Spotify works too, within a second.
 
 When you choose another song, the old one stops and the new one is made ready. A green dot before the title means lyrics were found;
-click the title for details. Beside it you see how long the song has played and what is left. Without lyrics the music simply plays on.
+click the title for details. The bar at the bottom shows how long the song has played and what is left. Without lyrics the music simply plays on.
 
 If the lyrics are out of step, adjust them with the left and right arrow keys, or with Later and Earlier in the menu at the
 top right.
