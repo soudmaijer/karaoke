@@ -29,7 +29,8 @@ def line_starts(
 ) -> list[float | None]:
     """The best known start of each line: from its words, else from the lyrics. None when nothing is known yet.
 
-    A line never starts in a silence: when its words were not heard, it waits until the voice is back.
+    A line never starts in a silence: when its words were not heard, it waits until the voice is back. An empty line is a break, so
+    that one does.
     """
     result, previous = [], 0.0
     for number, line in enumerate(lines):
@@ -37,7 +38,7 @@ def line_starts(
         if heard := words.get(number):
             first = min(heard)
             start = heard[first][0] - sum(len(letters(w)) for w in line["text"].split()[:first]) * SECONDS_PER_LETTER
-        elif start is not None:
+        elif start is not None and line["text"]:
             start = next((end for begin, end in silences if begin <= start < end), start)
         if start is not None:
             start = previous = max(start, previous)

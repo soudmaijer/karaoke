@@ -47,6 +47,12 @@ def test_a_line_that_was_not_heard_waits_until_the_silence_is_over():
     assert starts == [10.0, 17.5, 18, 20, 24]
 
 
+def test_the_note_of_a_break_stays_in_the_silence():
+    lines = [{"time": 10.0, "text": "one two"}, {"time": 14.0, "text": ""}, {"time": 30.0, "text": "three"}]
+    starts = line_starts(lines, shift=0.0, words={0: {0: [10.0, 10.5]}}, starts=None, silences=[[12.0, 30.5]])
+    assert starts == [10.0, 14.0, 30.5]
+
+
 def test_computer_takes_over_when_the_next_line_is_unknown():
     who, starts, ends = turns(LINES, 1), [10.0, 14.0, None, None, None], [12.0, 16.0, None, None, None]
     assert singer_at(17, who, starts, ends) == HUMAN

@@ -46,6 +46,12 @@
   #lines p.now, #lines p.next { color: #fff }
   #lines p.now span { color: transparent; background: linear-gradient(90deg, var(--sing) var(--sung, 0%), #fff var(--sung, 0%));
                       -webkit-background-clip: text; background-clip: text }
+  /* The note in a break: a row of its own below the line, as if the lyrics had an empty line there. */
+  #lines i { display: none; margin-top: .56em; height: 1.2em; font-style: normal; color: #566079 }
+  #lines .break i { display: block }
+  #lines .sung i { color: inherit }
+  #lines p.now.resting span { color: #353c4f; background: none }
+  #lines .resting i { color: #fff }
   #message { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; color: #9aa3b8;
              text-align: center; padding: 32px }
   #buffer { position: absolute; inset: 0; z-index: 2; background: #10131c; display: flex; flex-direction: column;
@@ -298,7 +304,7 @@ const TEXTS = {
 let text = TEXTS.nl
 const problemText = problem => problem && (text.problems[problem] ?? problem)
 let drawn = null // the state that was drawn last: most work is only needed for a new one
-let lastPosition = -1, state = null, source = [], timing = '', lines = [], shownTrack = null, status = '', current = null
+let lastPosition = -1, state = null, source = [], timing = '', lines = [], shownTrack = null, status = '', current = null, resting = false
 let offset = Number(localStorage.getItem('offset') ?? 0)
 
 function shift(delta) {
@@ -629,6 +635,8 @@ function syllables(word) {
   return plain.match(/[aeiouy]+/g)?.length ?? Math.max(1, Math.round(plain.length / 2))
 }
 
+const BREAK = 6 // seconds without singing that are worth a note
+const REST_AFTER = 0.5 // seconds after the last word before the note takes over
 const SHOW_AHEAD = 1 // seconds a line turns white before its first word is sung
 
 // measured[line][word] = [start, end] for the words that were recognised in the vocals.
@@ -680,6 +688,25 @@ function fillWords(line, p, position) {
   })
 }
 
+const endOf = line => line.words.at(-1)?.end ?? line.time
+
+// Only below lines that are still to come, so nothing on the screen jumps.
+function markBreaks() {
+  const rows = $('lines').children
+  for (let i = Math.max(current ?? 0, 0); i < lines.length - 1; i++) {
+    if (i === current && resting) continue
+    const next = lines[i + 1]
+    rows[i].classList.toggle('break', Boolean(lines[i].words.length && next.words.length) && isFinite(next.time) && next.time - endOf(lines[i]) >= BREAK)
+  }
+}
+
+// The middle of the text of a line, or of the note below it.
+function middleOf(p, ofNote) {
+  const note = p.classList.contains('break') ? p.lastChild : null
+  if (ofNote) return note.offsetTop + note.offsetHeight / 2
+  return p.offsetTop + (p.offsetHeight - (note ? parseFloat(getComputedStyle(p).fontSize) * 1.76 : 0)) / 2
+}
+
 function showSource() {
   const track = state?.track, problem = problemText(state?.problem) ?? ''
   const write = (id, shown) => { if ($(id).textContent !== shown) $(id).textContent = shown }
@@ -717,6 +744,7 @@ function showLines(result) {
       span.textContent = word.text
       p.append(i ? ' ' : '', span)
     })
+    if (line.words.length) p.append(Object.assign(document.createElement('i'), { textContent: '♪' }))
     return p
   }))
   fitLines()
@@ -830,6 +858,7 @@ function draw() {
     const first = lines.findIndex(line => line.words.length)
     if (singing && current <= first && lines[first]?.time > position + 1.5) current = null // the song had not begun after all
     else if (singing) lines[current] = singing
+    markBreaks()
   }
   if (fresh) [...$('lines').children].forEach((p, i) => {
     p.classList.toggle('human', state.turns[i] === 'human')
@@ -838,11 +867,14 @@ function draw() {
   let index = lines.findLastIndex(line => line.showAt <= position)
   if (position >= lastPosition - 1 && current !== null && index < current) index = current
   lastPosition = position
-  if (index !== current) {
+  const rest = index >= 0 && $('lines').children[index].classList.contains('break') && position > endOf(lines[index]) + REST_AFTER
+  if (index !== current || rest !== resting) {
     current = index
-    ;[...$('lines').children].forEach((p, i) => { p.classList.remove('now', 'sung', 'next'); if (i <= index) p.classList.add(i === index ? 'now' : 'sung') })
+    resting = rest
+    ;[...$('lines').children].forEach((p, i) => { p.classList.remove('now', 'sung', 'next', 'resting'); if (i <= index) p.classList.add(i === index ? 'now' : 'sung') })
     const p = $('lines').children[Math.max(index, 0)]
-    $('lines').style.transform = `translateY(${innerHeight * 0.36 - p.offsetTop - p.offsetHeight / 2 + (index < 0 ? innerHeight * 0.16 : 0)}px)`
+    p.classList.toggle('resting', rest)
+    $('lines').style.transform = `translateY(${innerHeight * 0.36 - middleOf(p, rest) + (index < 0 ? innerHeight * 0.16 : 0)}px)`
   }
   $('lines').children[index + 1]?.classList.toggle('next', lines[index + 1].time - SHOW_AHEAD <= position)
   if (index >= 0) fillWords(lines[index], $('lines').children[index], position)

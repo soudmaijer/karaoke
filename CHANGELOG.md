@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9 (2026-12-29)
+
+- The note is back: when nobody sings for a while, the screen shows ♪ until the next line. Also when the lyrics do not mention the break.
+
 ## 0.1.8 (2026-12-29)
 
 - The sound no longer stutters on AirPlay speakers, such as Sonos.
