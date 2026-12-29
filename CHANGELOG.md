@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6 (2026-12-29)
+
+- Far more words are on time the first time you play a song. A new model, FuseAlign, places the words while the app listens ahead.
+  The app downloads it once, 1.3 GB. Until then the lyrics work as before.
+  It takes 2.4 GB of memory, only while there are new songs to learn. A Mac with 8 GB leaves it out.
+- Songs you played before get the better times too, while you play them again.
+- You can drag the mixer over the bar at the bottom.
+
 ## 0.1.5 (2026-12-29)
 
 - The lyrics follow a song better the first time: every word is placed again with the last 45 seconds in mind, instead of 16.

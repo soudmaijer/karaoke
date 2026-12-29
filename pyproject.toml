@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "demucs-infer>=4.4.0",
+    "fusealign-hub",
     "numpy>=2.5.5",
     "scipy>=1.18.1",
     "sounddevice>=0.5.6",
@@ -19,3 +20,6 @@ dev = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[tool.uv.sources]
+fusealign-hub = { url = "https://github.com/Zyphra/fusealign-multilingual/archive/3f11097be1323b0432020c754d148212dd9ed2d7.tar.gz" }

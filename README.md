@@ -126,8 +126,8 @@ Then play a song in Spotify. Stop the app by closing the window; Spotify can the
 |---|---|
 | Mac | Apple chip (M1 or later) |
 | macOS | 14.2 or later, for recording the sound of one app |
-| Memory | 16 GB recommended: the app uses about 2.6 GB, and more for a few seconds after a new song |
-| Disk | About 6 GB for the models and Python packages |
+| Memory | 16 GB recommended: the app uses about 2.6 GB, 5 GB while it learns a new song, and more for a few seconds after it. A Mac with 8 GB leaves out FuseAlign, so its words are less exact |
+| Disk | About 8 GB for the models and Python packages |
 | Software | The Spotify desktop app |
 | Internet | For Spotify, for the first start and for the lyrics of songs the app does not know yet |
 
@@ -149,9 +149,10 @@ When Karaoke.app stops by itself, the window shows the last messages and Cmd+R s
 1. `capture` records the sound of Spotify and mutes the app itself.
 2. Demucs splits every second into music and vocals.
 3. LRCLIB provides the lyrics, usually with a time per line. Those times can be seconds off, and are sometimes missing.
-4. A speech model listens to the vocals and finds when each word is sung. That keeps correcting the lyrics.
-5. When a song was heard completely, a second model (HyperSync) works it out once more and places every word. It needs the
-   whole song, so it cannot do this live. The result is only used when it agrees with what was heard live.
+4. A speech model (MMS) listens to the vocals and finds which line is being sung. A second one (FuseAlign) then places every word
+   of the last half minute. The app hears the song ahead of you, so this is ready before you sing.
+5. When a song was heard completely, a third model (HyperSync) works it out once more and adds the lines that were missed.
+   The result is only used when it agrees with what was heard live.
 6. The player and the screen use the same clock, so lyrics and sound stay together.
 
 ### Code
@@ -168,6 +169,7 @@ When Karaoke.app stops by itself, the window shows the last messages and Cmd+R s
 | | `transitions.py` | Notices a pause, another song and seeking |
 | `karaoke/lyrics/` | `lrclib.py` | Finds lyrics at LRCLIB |
 | | `words.py`, `matching.py` | Work out when each word is sung |
+| | `aligner.py` | Places the words of the last lines with FuseAlign |
 | | `refine.py` | Works out a complete song once more in the background |
 | | `songbook.py` | Stores what was learned about each song |
 | `karaoke/modes/` | `duet.py` | Decides whose turn it is |
@@ -205,5 +207,5 @@ Needs [uv](https://docs.astral.sh/uv/) and the Xcode Command Line Tools (`xcode-
 
 ## License
 
-The code is available under the [MIT license](LICENSE). The app downloads two models that may only be used non-commercially:
+The code is available under the [MIT license](LICENSE). The app downloads FuseAlign (`Zyphra/zyphra-fusealign-v2`, Apache 2.0) and two models that may only be used non-commercially:
 `MahmoudAshraf/mms-300m-1130-forced-aligner` (CC-BY-NC) and `HyperAGI/HyperSync-420M` (CC-BY-NC-SA).

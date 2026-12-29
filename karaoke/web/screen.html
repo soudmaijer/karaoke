@@ -410,7 +410,7 @@ function placeMixer() {
   const { offsetWidth: width, offsetHeight: height } = $('mixer')
   const inside = (wanted, room) => `${Math.max(0, Math.min(wanted, room))}px`
   $('mixer').style.right = inside(mixerPlace.right, innerWidth - width)
-  $('mixer').style.bottom = inside(Math.max(mixerPlace.bottom, MIXER_HOME.bottom), innerHeight - height)
+  $('mixer').style.bottom = inside(mixerPlace.bottom, innerHeight - height)
 }
 function moveMixer(place) {
   mixerPlace = place

@@ -10,6 +10,7 @@ import soxr
 import torch
 from huggingface_hub.constants import HF_HUB_CACHE
 
+from karaoke.lyrics.aligner import Aligner, find_stretch, heard_so_far
 from karaoke.lyrics.matching import (
     BLANK,
     FRAME,
@@ -29,12 +30,15 @@ from karaoke.lyrics.songbook import SongBook
 
 MODEL = "MahmoudAshraf/mms-300m-1130-forced-aligner"
 RATE = 16000  # what the model expects
+KEEP = 30  # seconds of vocals to remember
 WINDOW = 16  # seconds of vocals the model listens to at once
 LOOK_BACK = 45  # seconds in which the words are placed again: more context places them better, and even longer adds nothing
 UNUSED = 1e9  # bytes the graphics card may keep aside before it has to give them back
 MARGIN = 0.4  # words this close to the end of the vocals may still change
 SHIFT_LINES = 5  # recent lines that decide how far the lyrics as a whole are off
 TIME_EVERY = 2  # the same for lyrics without times: soon, because the text on the screen waits for it
+ALIGN_EVERY = 4  # seconds of new singing after which FuseAlign places the last lines again
+SETTLED = 15  # seconds after which a placed line no longer changes, because it is almost on the screen
 LEARN_EVERY = 45  # seconds of new singing after which the song so far is worked out again
 
 
@@ -112,8 +116,10 @@ class Recording:
 
 
 class WordTimer:
-    def __init__(self, listen, songs: SongBook):
+    def __init__(self, listen, songs: SongBook, aligner: Aligner | None = None):
         self._listen = listen
+        self._aligner = aligner
+        self._aligned_to = 0.0  # second of the current song
         self._songs = songs
         self._vocals = np.zeros(0, np.float32)
         self._end = 0.0  # second of captured audio where the vocals end
@@ -157,8 +163,9 @@ class WordTimer:
         def due(line: int) -> float | None:
             return lines[line]["time"] + self.shift(track_id) if timed and line < len(lines) else None
 
+        placed = self._songs.aligned(track_id)
         return {
-            n: tidy(words, lines[n]["text"], next_line=due(n + 1)) if n < len(lines) else words
+            n: words if n in placed else tidy(words, lines[n]["text"], next_line=due(n + 1)) if n < len(lines) else words
             for n, words in result.items()
         }
 
@@ -173,10 +180,12 @@ class WordTimer:
         if abs(second - self._end) > 0.05:
             self._vocals = self._vocals[:0]  # the capture was interrupted: what came before does not connect
         mono = soxr.resample(vocals.mean(axis=1), rate, RATE).astype(np.float32)
-        self._vocals = np.concatenate([self._vocals, mono])[-WINDOW * RATE :]
+        self._vocals = np.concatenate([self._vocals, mono])[-KEEP * RATE :]
         self._end = second + len(vocals) / rate
 
     def update(self, timeline, get_lines):
+        if self._aligner:
+            self._aligner.rest()
         heard = timeline.at(self._end - FRAME)
         if heard is None:
             return
@@ -188,15 +197,20 @@ class WordTimer:
             self._finish(get_lines)
             self._track, self._found, self._recording = track.id, {}, Recording()
             self._live = dict(list(self._live.items())[-1:]) | {track.id: self._found}
-            self._heard_to = 0.0
-        if self._songs.is_refined(track.id):
+            self._heard_to = self._aligned_to = 0.0
+        if self._songs.is_placed(track.id):
             return  # everything is known already
         lines = get_lines(track.id)
         seconds = self._unbroken(timeline, track.id, position)
         vocals = self._vocals[-int(seconds * RATE) :] if seconds else self._vocals[:0]
         if not lines or len(vocals) < 2 * RATE or vocals.std() < 1e-3:
             return
-        self._match(vocals, begin=position + FRAME - len(vocals) / RATE, end=position + FRAME, lines=lines)
+        end = position + FRAME
+        if self._songs.is_refined(track.id):
+            self._align(vocals, end, lines, track.duration)
+            return
+        self._match(vocals[-WINDOW * RATE :], begin=end - min(WINDOW, len(vocals) / RATE), end=end, lines=lines)
+        self._align(vocals, end, lines, track.duration)
         if self._songs.get(track.id).get("timed", True) and self._recording.fresh * FRAME >= LEARN_EVERY:
             self._learn(lines)
 
@@ -215,6 +229,8 @@ class WordTimer:
     def close(self):
         if self._track:
             self._keep()
+        if self._aligner:
+            self._aligner.close()
         for process in (self._finder, self._worker):
             process.shutdown(wait=False, cancel_futures=True)
 
@@ -250,9 +266,41 @@ class WordTimer:
             elif word is None and known and begin + 1 < known[0] < end - MARGIN:
                 # This look has the most context, so it also overrules an earlier one that did hear the word.
                 del self._found[key]
-        shift = median_shift(self._found, lines, recent=SHIFT_LINES)
+        song = self._songs.get(self._track)
+        placed = {(n, 0): song["words"][n][0] for n in self._songs.aligned(self._track) if 0 in song["words"][n]}
+        shift = median_shift({key: t for key, t in (self._found | placed).items() if t[0] < end}, lines, recent=SHIFT_LINES)
         if shift is not None and abs(shift - self.shift(self._track)) >= 0.1:
             self._songs.update_live(self._track, shift=shift)
+
+    def _align(self, vocals: np.ndarray, end: float, lines: list[dict], duration: float):
+        """Lets FuseAlign place the last lines."""
+        track_id = self._track
+        if not self._aligner or not self._aligner.wake():
+            return
+        if abs(end - self._aligned_to) < ALIGN_EVERY:
+            return
+        song = self._songs.get(track_id)
+        if not song.get("timed", True):
+            lines = heard_so_far(lines, song.get("starts", []))
+        shift = self.shift(track_id)
+        if self._songs.is_refined(track_id):  # its words say better than its lines where they are
+            lines = [
+                {**line, "time": min(song["words"][n].values())[0] if song["words"].get(n) else line["time"] + shift}
+                for n, line in enumerate(lines)
+            ]
+            shift = 0.0
+        begin = end - len(vocals) / RATE
+        stretch = find_stretch(lines, shift, begin, end, duration)
+        if stretch is None:
+            return
+        self._aligned_to = end
+        sound = vocals[round((stretch.begin - begin) * RATE) : round((stretch.end - begin) * RATE)]
+
+        def remember(words):
+            known = self._songs.aligned(track_id)
+            self._songs.align(track_id, {n: line for n, line in words.items() if n not in known or min(line.values())[0] > end - SETTLED})
+
+        self._aligner.align(sound, stretch, lines, on_done=remember)
 
     def _time_lyrics(self, lines: list[dict], finished: bool = False):
         track_id, recording = self._track, self._recording
@@ -273,6 +321,7 @@ class WordTimer:
             words: dict[int, dict[int, list[float]]] = {}
             for (line, word), (start, end, _score) in sorted(found.items()):
                 words.setdefault(line, {})[word] = [round(start, 2), round(end, 2)]
+            words, starts = self._songs.keep_aligned(track_id, words, starts)
             changes = {"words": words, "starts": starts}
             known = [start for start in starts if start is not None]
             if finished and from_start and len(known) >= 0.85 * len(starts):

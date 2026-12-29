@@ -10,6 +10,8 @@ from karaoke.lyrics.matching import FRAME
 
 HEARD = 0.9  # part of a song
 CHECK = 2  # raise this when `agrees` changes: songs that did not pass an earlier check then get another chance
+PLACED = 0.8  # part of the lines that FuseAlign must have placed; it does not find all of them
+MOVED = 3.0  # seconds a line may differ from the live model, for lyrics without times
 
 
 class SongBook:
@@ -46,9 +48,10 @@ class SongBook:
         self.update(track_id, rejected=CHECK, proposed=words)
 
     def refine(self, track_id: str, words: dict[int, dict[int, list[float]]]):
-        """The final times. Lyrics without times of their own get them from the words."""
+        """The final times. Lines that FuseAlign placed stay. Lyrics without times of their own get them from the words."""
         with self._lock:
             song = self.get(track_id)
+            words = words | {line: song["words"][line] for line in self.aligned(track_id)}
             changes = {"words": words, "refined": True}
             if not song.get("timed", True):
                 lines, time = [], 0.0
@@ -57,6 +60,10 @@ class SongBook:
                     lines.append({**line, "time": time})
                 changes |= {"lines": lines, "timed": True, "shift": 0.0}
             self.update(track_id, **changes)
+
+    def is_placed(self, track_id: str) -> bool:
+        """Whether FuseAlign has nothing left to do for a refined song. Those of before 0.1.6 only have times from HyperSync."""
+        return self.is_refined(track_id) and len(self.aligned(track_id)) >= PLACED * len(self.get(track_id)["words"])
 
     def update_live(self, track_id: str, **changes):
         """What was worked out from the live model, unless there is something better by now."""
@@ -69,9 +76,43 @@ class SongBook:
         words = dict(self.get(track_id).get("words", {}))
         for line in heard_lines:
             fresh = {word: [round(t[0], 2), round(t[1], 2)] for (number, word), t in sorted(found.items()) if number == line}
-            if fresh and len(fresh) >= len(words.get(line, {})):
+            if line not in self.aligned(track_id) and fresh and len(fresh) >= len(words.get(line, {})):
                 words[line] = fresh
         self.update_live(track_id, words=words, shift=shift)
+
+    def align(self, track_id: str, words: dict[int, dict[int, list[float]]]):
+        """Adds lines that FuseAlign placed. They go before what the live model finds."""
+        with self._lock:
+            song = self.get(track_id)
+            self.update(track_id, words=song.get("words", {}) | words, aligned=sorted(self.aligned(track_id) | set(words)))
+
+    def keep_aligned(self, track_id: str, words: dict, starts: list[float | None]) -> tuple[dict, list[float | None]]:
+        """For lyrics without times: puts the lines from FuseAlign in what the live model found.
+
+        When the live model has moved a line, FuseAlign had looked in the wrong place, so that line is dropped. A line that the
+        live model did not hear only has a guessed start, so that one just has to stay between the lines around it.
+        """
+        with self._lock:
+            known = self.get(track_id).get("words", {})
+            words, starts, kept = dict(words), list(starts), []
+            heard = set(words)
+            for line in sorted(self.aligned(track_id)):
+                begin = min(known[line].values())[0]
+                if line in heard:
+                    fits = abs(begin - starts[line]) <= MOVED
+                else:
+                    before = [starts[n] for n in heard if n < line]
+                    after = [starts[n] for n in heard if n > line]
+                    fits = max(before, default=0) <= begin <= min(after, default=begin)
+                if not fits:
+                    continue
+                words[line], starts[line] = known[line], begin
+                kept.append(line)
+            self.update_live(track_id, aligned=kept)
+            return words, starts
+
+    def aligned(self, track_id: str) -> set[int]:
+        return set(self.get(track_id).get("aligned", []))
 
     def is_known(self, track_id: str) -> bool:
         """Whether most of the song was worked out before, so it can start without listening far ahead."""

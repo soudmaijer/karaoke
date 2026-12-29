@@ -14,6 +14,7 @@ from dataclasses import asdict
 
 import numpy as np
 
+from karaoke.lyrics.aligner import Aligner, has_room
 from karaoke.lyrics.lrclib import LyricsStore
 from karaoke.lyrics.refine import Refiner, SongRecorder
 from karaoke.lyrics.songbook import SongBook
@@ -183,7 +184,7 @@ def main():
     print("Modellen laden...")
     separator = LiveSeparator()
     warm_up(separator)
-    timer = WordTimer(listen=Listener(), songs=songs)
+    timer = WordTimer(listen=Listener(), songs=songs, aligner=Aligner() if has_room() else None)
     # The sound shares Python with all other work, and must never wait long for its turn.
     sys.setswitchinterval(0.001)
     gc.collect()

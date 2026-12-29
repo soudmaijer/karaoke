@@ -129,7 +129,7 @@ class Refiner:
             if placed := place_words(lines[number]["text"], heard, song.begin):
                 words[number] = placed
         known = self._songs.get(song.track_id)
-        if agrees(words, known.get("words", {}), known.get("sung", [])):
+        if agrees(words, known.get("words", {}), known.get("sung", []), placed=self._songs.aligned(song.track_id)):
             self._songs.refine(song.track_id, words)
         else:
             print("\nNummer verfijnen: het resultaat past niet bij wat er gehoord is")
@@ -167,9 +167,12 @@ def size_of(word: str) -> int:
     return sum(character.isalnum() for character in word)
 
 
-def agrees(words: Words, known: Words, sung: list[list[float]]) -> bool:
-    """Whether the result fits the words that were understood live. When those are too few: whether it is sung where it says."""
-    both = [abs(words[line][word][0] - times[0]) for line, heard in known.items() if not is_guess(heard)
+def agrees(words: Words, known: Words, sung: list[list[float]], placed: set[int] = frozenset()) -> bool:
+    """Whether the result fits the words that were understood live. When those are too few: whether it is sung where it says.
+
+    placed: the lines from FuseAlign, whose words may connect without being a guess.
+    """
+    both = [abs(words[line][word][0] - times[0]) for line, heard in known.items() if line in placed or not is_guess(heard)
             for word, times in heard.items() if word in words.get(line, {})]
     if len(both) >= ENOUGH:
         return sum(difference <= CLOSE for difference in both) >= AGREEMENT * len(both)

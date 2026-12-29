@@ -23,9 +23,19 @@ move along word by word. Three requirements matter most:
   `karaoke/web/screen.html`.
 - The README always starts with all features and how to use them. Installation, requirements and technical details come after that.
 - Commit and push only when the user asks, with Conventional Commits. The repository on GitHub is public.
-- Reproduce a bug before fixing it, and capture it in a test. Run `uv run pytest -q` before every commit.
+- Run `uv run pytest -q` before every commit.
 - Never save audio. Send out only artist, title, album and duration, with a generic User-Agent.
 - Do not commit `songs/`, `levels.json`, `effects.json` or `build/`; they are in `.gitignore`.
+
+### Code and bugs
+
+- No duplicates. Keep the logic of one subject in one place. Before adding a check or a fallback, look for the place that already
+  decides this and change it there: the same decision in two places is a bug waiting. Code that is needed twice becomes one function.
+- Every requirement gets a test. Decisions are plain functions without sound, model or Spotify, so a test can reach them.
+- Find the cause of a bug and prove it before changing code: reproduce it, or show it in the log or in a saved song. A fix for a
+  symptom comes back as the next bug.
+- When a bug got through, add the test that would have caught it.
+- Fix everything that is open first, then release. No release with a known bug that is being worked on.
 
 ### The app is often running while you work
 
@@ -75,8 +85,8 @@ move along word by word. Three requirements matter most:
 - **Mumbled line**: there is singing, but the model does not understand it. The line gets a whole stretch of singing and its
   words are spread over that.
 - **Phrases / silences**: stretches with and without singing, derived from the loudness of the vocals.
-- **Refined**: a complete song was worked out once more by HyperSync (`refine.py`). `refined: true` means its word times are final
-  and the live model is no longer used for it. `rejected` means the result did not agree with the words that were understood live,
+- **Refined**: a complete song was worked out once more by HyperSync (`refine.py`). `refined: true` means every word has a time
+  and the live model is no longer used for it. Lines in `aligned` keep the times of FuseAlign. `rejected` means the result did not agree with the words that were understood live,
   so the live times stay; its value is the `CHECK` it did not pass, and `proposed` has the times, to find out why. Raise `CHECK`
   when `agrees` changes, and those songs are tried again. Guessed words of mumbled lines do not count in that comparison.
 - **starts**: the best start time per line, computed in Python (`duet.line_starts`). The screen and the duet both use these.
@@ -100,11 +110,23 @@ move along word by word. Three requirements matter most:
 - The first seconds of a song are a guess. The screen therefore does not follow along while the buffer fills.
 - Working out a whole song happens in a separate process. In the main process it makes the sound stutter.
 
-### Two models
+### Three models
 
-- MMS works live: it gives letter probabilities for any stretch of sound, so the app can skip words and lines itself.
-- HyperSync places all words, also those MMS does not understand, but only when it gets the whole song. With part of a song it
-  squeezes all lyrics into that part. On "High Hopes" it placed all 255 words, MMS about 71%.
+- MMS works live: it gives letter probabilities for any stretch of sound, so the app can skip words and lines itself. It finds which
+  line is being sung, and with that the shift.
+- FuseAlign (`aligner.py`) places every word of the last 28 seconds, with only the lines that belong in that stretch. Lines it placed
+  are in `aligned` and go before those of MMS. It takes 30 seconds at most and says per word whether it is there. It is made for
+  speech, but does well on separated vocals; with the music still in it, it is less good. For lyrics without
+  line times it uses the starts that MMS found so far. A line MMS did not hear only has a guessed start: never let that guess throw
+  away a placed line (`keep_aligned`).
+- HyperSync places a whole song. With part of a song and all lyrics it squeezes all of them into that part; with only the lines that
+  belong there it is as good as FuseAlign, but slower and heavier.
+- FuseAlign is only in memory while there are songs to place (`wake`, `rest`), and not at all on a Mac with little memory
+  (`has_room`). It runs in half precision, which places the words just as well and takes 2.4 GB instead of 2.9.
+- What FuseAlign placed stays when HyperSync works out the song; HyperSync only adds the missing lines. In "High Hopes" HyperSync
+  starts "hopes" 2 seconds before it is sung, after a long "high". Refined songs of before 0.1.6 are placed while they play.
+- Measured on ten songs of JamendoLyrics (8 English, 2 German, 2784 words timed by people), with only the sound the app has by then.
+  Words within 0.3 s: MMS 58% (28% not found), HyperSync 94% (20 s) and 96% (40 s), FuseAlign 96% (28 s, vocals).
 - HyperSync does not list Dutch, but handles it: on "Bloed, zweet en tranen" it placed all 211 words (MMS 159), 99% of them while
   there was singing, with a median difference of 0.06 s to MMS. `agrees` guards against bad results.
 - It needs an older `transformers` than the app, so `refiner/` is a uv project of its own. The app sends the sound through a
