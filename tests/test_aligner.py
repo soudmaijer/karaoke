@@ -4,6 +4,7 @@ import numpy as np
 
 from karaoke.lyrics.aligner import Aligner, Stretch, find_stretch, heard_so_far, in_order, place
 from karaoke.lyrics.refine import agrees
+from karaoke.lyrics.matching import is_exclamation, misplaced
 from karaoke.lyrics.songbook import SongBook
 from karaoke.lyrics.words import RATE, WordTimer
 from karaoke.spotify.timeline import Sample, Timeline, Track
@@ -198,3 +199,29 @@ def test_the_model_leaves_the_memory_when_there_is_nothing_to_place(monkeypatch)
     assert aligner._process is None
     wait_for(aligner)  # and it comes back for the next song
     aligner.close()
+
+
+def test_an_exclamation_in_the_place_of_another_one_is_not_used(tmp_path):
+    """From "Use Somebody": the second of four was put at the third, 6 seconds late."""
+    due = [73.2, 80.4, 87.3, 88.7, 95.6, 102.8, 109.8, 115.5]
+    begins = [73.2, 80.4, 87.3, 88.8, 102.03, 102.02, 109.0, 115.5]
+    lines = [{"time": t, "text": "(Oh, oh)" if 3 <= n <= 6 else "some words"} for n, t in enumerate(due)]
+    words = {n: {0: [t, t + 0.5]} for n, t in enumerate(begins)}
+    songs = SongBook(tmp_path)
+    songs.update("a", lines=lines, timed=True)
+    songs.align("a", words)
+    assert songs.aligned("a") == {0, 1, 2, 3, 5, 6, 7} and 4 not in songs.get("a")["words"]
+    songs.update("a", words=words, aligned=list(range(8)))  # as an earlier version saved it
+    assert SongBook(tmp_path).aligned("a") == {0, 1, 2, 3, 5, 6, 7}
+
+
+def test_other_lines_only_have_to_be_in_order():
+    lines = [{"time": 5.0 * n, "text": "some words"} for n in range(8)]
+    words = {n: {0: [5.0 * n, 5.0 * n + 1]} for n in range(8)}
+    assert misplaced(words | {3: {0: [18.0, 19.0]}}, set(range(8)), lines) == set()  # the lyrics can be what is wrong
+    assert misplaced(words | {3: {0: [20.5, 21.0]}}, set(range(8)), lines) == {3}
+
+
+def test_exclamations_are_recognised():
+    assert all(is_exclamation(text) for text in ("(Oh, oh)", "La la la", "Hey! Yeah", "Ooh", "Na-na-na"))
+    assert not any(is_exclamation(text) for text in ("Oh my love", "", "Mama", "Home"))

@@ -6,12 +6,18 @@ import threading
 from pathlib import Path
 from urllib.parse import quote
 
-from karaoke.lyrics.matching import FRAME, is_tangled
+from karaoke.lyrics.matching import FRAME, is_tangled, misplaced
 
 HEARD = 0.9  # part of a song
 CHECK = 2  # raise this when `agrees` changes: songs that did not pass an earlier check then get another chance
 PLACED = 0.8  # part of the lines that FuseAlign must have placed; it does not find all of them
 MOVED = 3.0  # seconds a line may differ from the live model, for lyrics without times
+
+
+def without_misplaced(song: dict, words: dict, aligned: set[int]) -> tuple[dict, set[int]]:
+    """Without the lines that FuseAlign put in the wrong place. The screen then uses the time of the lyrics."""
+    wrong = misplaced(words, aligned, song.get("lines", [])) if song.get("timed", True) else set()
+    return {n: line for n, line in words.items() if n not in wrong}, aligned - wrong
 
 
 class SongBook:
@@ -84,7 +90,8 @@ class SongBook:
         """Adds lines that FuseAlign placed. They go before what the live model finds."""
         with self._lock:
             song = self.get(track_id)
-            self.update(track_id, words=song.get("words", {}) | words, aligned=sorted(self.aligned(track_id) | set(words)))
+            words, aligned = without_misplaced(song, song.get("words", {}) | words, self.aligned(track_id) | set(words))
+            self.update(track_id, words=words, aligned=sorted(aligned))
 
     def keep_aligned(self, track_id: str, words: dict, starts: list[float | None]) -> tuple[dict, list[float | None]]:
         """For lyrics without times: puts the lines from FuseAlign in what the live model found.
@@ -134,10 +141,13 @@ class SongBook:
         try:
             song = json.loads(self._path(track_id).read_text())
             words = {int(n): {int(w): t for w, t in line.items()} for n, line in song.get("words", {}).items()}
-            # Versions 0.1.6 to 0.1.10 kept lines that FuseAlign had not understood.
-            tangled = {n for n in song.get("aligned", []) if is_tangled(words.get(n, {}))}
-            if tangled:
-                song["aligned"] = [n for n in song["aligned"] if n not in tangled]
-            return {**song, "words": {n: line for n, line in words.items() if n not in tangled}}
+            # Earlier versions kept lines that FuseAlign had not understood or had put in the wrong place.
+            aligned = set(song.get("aligned", []))
+            tangled = {n for n in aligned if is_tangled(words.get(n, {}))}
+            words = {n: line for n, line in words.items() if n not in tangled}
+            if aligned:
+                words, aligned = without_misplaced(song, words, aligned - tangled)
+                song["aligned"] = sorted(aligned)
+            return {**song, "words": words}
         except (OSError, ValueError, AttributeError):
             return {}  # not there yet, or damaged: learn it again

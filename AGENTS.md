@@ -126,6 +126,9 @@ move along word by word. Three requirements matter most:
 - FuseAlign is sometimes wrong without a low probability: words of 10 seconds, or a line whose words run through each other ("No Lie",
   "Precious Little Diamond"). `in_order` limits the first and `is_tangled` rejects the second: 24% of such words are in the right place
   and 98% of the others. Full precision makes no difference.
+- FuseAlign takes exclamations ("oh, oh") for one another: 5 of 46 were more than 2 s off, against 21 of 1208 other lines. `misplaced`
+  drops an exclamation that is over 1 s from where the lines around it say, and lines that are not in order. The screen then uses the
+  time of the lyrics. Long drawn-out sounds stay less exact than words.
 - FuseAlign is only in memory while there are songs to place (`wake`, `rest`), and not at all on a Mac with little memory
   (`has_room`). It runs in half precision, which places the words just as well and takes 2.4 GB instead of 2.9.
 - What FuseAlign placed stays when HyperSync works out the song; HyperSync only adds the missing lines. In "High Hopes" HyperSync

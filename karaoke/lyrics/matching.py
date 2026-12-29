@@ -34,6 +34,9 @@ LONGEST_LINE = (1.5, 0.2)  # the same for a line that was not understood
 LETTERS = {c: i + 4 for i, c in enumerate("aienoutsrmkldghybpwcvjzf'qx")}
 LETTER_COUNT = 31
 BLANK = 0
+EXCLAMATION = re.compile(r"o+h*|a+h*|u+h+|h[aeo]+y*|l[aå]+|na+|ye+a+h*|m+|wh?o+a*h*|da+|doo+|eh+|hé", re.IGNORECASE)
+EXCLAMATION_OFF = 1.0  # seconds an exclamation may start from where the lines around it say
+NEARBY = 5  # lines
 
 
 def letters(word: str) -> list[int]:
@@ -244,6 +247,35 @@ def is_tangled(words: dict[int, list[float]]) -> bool:
     order = [words[n] for n in sorted(words)]
     through = sum(end - begin > 0.5 for (_, end), (begin, _) in zip(order, order[1:]))
     return through >= max(1, len(order) / 3)
+
+
+def is_exclamation(text: str) -> bool:
+    """Whether a line only has sounds such as "oh, oh" or "la la la"."""
+    words = re.findall(r"[^\W\d_]+", text)
+    return bool(words) and all(EXCLAMATION.fullmatch(word) for word in words)
+
+
+def misplaced(words: dict[int, dict[int, list[float]]], placed: set[int], lines: list[dict]) -> set[int]:
+    """The lines that FuseAlign put in the wrong place, going by the times of the lyrics and the lines around them.
+
+    Exclamations sound alike, so it takes one for another: of 46, 5 were more than 2 seconds off, and of 1208 other lines 21. For
+    those others the time in the lyrics can also be what is wrong, so they only have to be in the right order.
+    """
+    placed = sorted(n for n in placed if words.get(n) and n < len(lines))
+    starts = {n: min(words[n].values())[0] for n in placed}
+    late = {n: starts[n] - lines[n]["time"] for n in placed}
+
+    def off(n: int) -> float | None:
+        around = [late[m] for m in placed if m != n and abs(m - n) <= NEARBY]
+        return abs(late[n] - float(np.median(around))) if len(around) >= 3 else None
+
+    distance = {n: off(n) for n in placed}
+    wrong = {n for n in placed if is_exclamation(lines[n]["text"]) and (distance[n] or 0) > EXCLAMATION_OFF}
+    left = [n for n in placed if n not in wrong]
+    for a, b in zip(left, left[1:]):
+        if starts[a] >= starts[b] and distance[a] is not None and distance[b] is not None:
+            wrong.add(max(a, b, key=distance.get))
+    return wrong
 
 
 def tidy(words: dict[int, list[float]], text: str, next_line: float | None = None) -> dict[int, list[float]]:

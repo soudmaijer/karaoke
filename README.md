@@ -27,6 +27,8 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
 - **A real Mac app.** With buttons for pause, the next song and starting again, and keys you can choose. It updates itself.
 - **The year.** Title, artist and the year the song first came out roll by at the top left.
+- **Easy to follow.** The line to sing is the largest and the others get smaller step by step. In the menu you choose how much, or turn
+  it off.
 - **Dutch or English.** Choose the language in the menu.
 - **Private.** The sound stays on your Mac and is never saved. Only the artist, title, album and duration are sent, to look up the lyrics
   (LRCLIB) and the year (iTunes).

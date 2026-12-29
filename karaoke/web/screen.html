@@ -48,7 +48,7 @@
   [hidden] { display: none !important }
   #lines { position: absolute; inset: 0 6vw auto; transition: transform .35s ease-out; text-align: center }
   #lines p { white-space: nowrap; font-size: calc(var(--fit, 1) * clamp(28px, 4.6vw, 76px)); font-weight: 700; line-height: 1.2; padding: .28em 0; min-height: 1.76em;
-             color: #566079; transition: color .15s }
+             color: #566079; transition: color .15s, transform .35s ease-out; transform: scale(var(--size, 1)) }
   #lines p.long { white-space: normal; text-wrap: balance }
   #lines p.sung { color: #353c4f }
   #lines p.now, #lines p.next { color: #fff }
@@ -152,7 +152,7 @@
   #menu h2 { font-size: 16px; color: #fff; margin-bottom: 10px }
   #menu .row { display: flex; align-items: center; justify-content: space-between }
   #menu p { margin-top: 10px; font-size: 14px; line-height: 1.4 }
-  #menu p + h2, #version { margin-top: 18px; padding-top: 16px; border-top: 1px solid #333b50 }
+  #menu p + h2, #menu select + h2, #version { margin-top: 18px; padding-top: 16px; border-top: 1px solid #333b50 }
   #menu button { background: #333b50 }
   #keys { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center }
   #menu #keys button { min-width: 64px; padding: 4px 8px; font-size: 15px; border-radius: 4px; color: #ffd34d; background: #0b0d14 }
@@ -213,6 +213,8 @@
     <h2 data-text="lyrics"></h2>
     <div class="row"><button id="later" data-text="later"></button><span id="offset"></span><button id="earlier" data-text="earlier"></button></div>
     <p data-text="arrows"></p>
+    <h2 data-text="zoom"></h2>
+    <select id="zoom" data-label="zoom"><option value="off" data-text="zoomOff"></option><option value="some" data-text="zoomSome"></option><option value="much" data-text="zoomMuch"></option></select>
     <h2 data-text="playlist"></h2>
     <button id="prepare" data-text="prepare"></button>
     <p data-text="prepareHelp"></p>
@@ -263,6 +265,7 @@ const TEXTS = {
     details: 'Details van het nummer', followed: 'Woorden gevolgd', wordsOf: (heard, all) => `${heard} van ${all}`, album: 'Album', duration: 'Duur',
     menu: 'Menu', lyrics: 'Tekst', later: 'Later', earlier: 'Eerder', arrows: 'Of met de pijltjes links en rechts.', playlist: 'Afspeellijst',
     prepare: 'Voorbereiden', prepareHelp: 'Speel een lijst vooraf stil af, zodat de app alle nummers leert.', language: 'Taal',
+    zoom: 'Andere regels kleiner', zoomOff: 'Uit', zoomSome: 'Een beetje', zoomMuch: 'Veel',
     mixer: 'Mengpaneel', show: 'Tonen', hide: 'Verbergen', showMixer: 'Mengpaneel tonen', hideMixer: 'Mengpaneel verbergen',
     lead: 'Zang', leadHelp: 'De hoofdzanger, meestal midden in het geluid', backing: 'Koortjes', backingHelp: 'Stemmen aan de zijkanten van het geluid',
     knobHelp: 'Sleep omhoog voor meer effect. Dubbelklik is nul.', choiceHelp: 'Kies een effect voor deze knop', optionHelp: 'Soort of maat van het effect',
@@ -288,6 +291,7 @@ const TEXTS = {
     details: 'Details of the song', followed: 'Words followed', wordsOf: (heard, all) => `${heard} of ${all}`, album: 'Album', duration: 'Length',
     menu: 'Menu', lyrics: 'Lyrics', later: 'Later', earlier: 'Earlier', arrows: 'Or use the left and right arrow keys.', playlist: 'Playlist',
     prepare: 'Prepare', prepareHelp: 'Play a list in silence beforehand, so the app learns every song.', language: 'Language',
+    zoom: 'Other lines smaller', zoomOff: 'Off', zoomSome: 'A little', zoomMuch: 'A lot',
     mixer: 'Mixer', show: 'Show', hide: 'Hide', showMixer: 'Show the mixer', hideMixer: 'Hide the mixer',
     lead: 'Vocals', leadHelp: 'The lead singer, usually in the middle of the sound', backing: 'Backing', backingHelp: 'Voices at the sides of the sound',
     knobHelp: 'Drag up for more of the effect. Double-click is zero.', choiceHelp: 'Choose an effect for this knob', optionHelp: 'Kind or timing of the effect',
@@ -878,6 +882,15 @@ function showTime(position) {
   }
 }
 
+// The line to sing is the largest, and the next one stays large enough to read ahead. A scale moves no other lines, so it is smooth.
+const SIZES = { off: [1], some: [1, .86, .74, .64, .56], much: [1, .7, .52, .42, .36] }
+function sizeLines() {
+  const sizes = SIZES[$('zoom').value], middle = Math.max(current ?? 0, 0)
+  ;[...$('lines').children].forEach((p, i) => p.style.setProperty('--size', sizes[Math.min(Math.abs(i - middle), sizes.length - 1)]))
+}
+$('zoom').value = localStorage.getItem('zoom') in SIZES ? localStorage.getItem('zoom') : 'some'
+$('zoom').onchange = () => { localStorage.setItem('zoom', $('zoom').value); sizeLines(); $('zoom').blur() }
+
 function draw() {
   requestAnimationFrame(draw)
   if (state?.track) showTime(songPosition())
@@ -912,6 +925,7 @@ function draw() {
     current = index
     resting = rest
     ;[...$('lines').children].forEach((p, i) => { p.classList.remove('now', 'sung', 'next', 'resting'); if (i <= index) p.classList.add(i === index ? 'now' : 'sung') })
+    sizeLines()
     const p = $('lines').children[Math.max(index, 0)]
     p.classList.toggle('resting', rest)
     $('lines').style.transform = `translateY(${innerHeight * 0.36 - middleOf(p, rest) + (index < 0 ? innerHeight * 0.16 : 0)}px)`

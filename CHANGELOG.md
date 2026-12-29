@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.13 (2026-12-29)
+
+- Lines such as "oh, oh" are no longer taken for one another, which made the lyrics wait and jump. This also repairs the songs you
+  played before.
+- The line to sing is the largest, and the lines above and below it get smaller step by step. Choose how much, or turn it off,
+  in the menu.
+
 ## 0.1.12 (2026-12-29)
 
 - The lyrics of a song you played before are in time every time. The position that Spotify gives can differ 0.3 seconds from one time to
