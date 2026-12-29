@@ -17,6 +17,9 @@
   #song:disabled::before { display: none }
   #song.found::before { background: #4ade80 }
   #song.missing::before, #song.error::before { background: #fb7185 }
+  #time { display: flex; align-items: center; gap: 10px; margin-left: 16px; font-size: 15px; font-variant-numeric: tabular-nums }
+  #time > div { width: 160px; height: 4px; border-radius: 2px; background: #333b50; overflow: hidden }
+  #time > div div { height: 100%; background: #ffd34d; transform-origin: left }
   #problem { color: #fb7185 }
   #details { position: fixed; inset: 72px auto auto 32px; width: 340px; padding: 18px; border-radius: 12px; border: 1px solid #333b50;
              background: linear-gradient(#232939, #171b28); box-shadow: 0 8px 24px #0008; color: #9aa3b8; font-size: 16px }
@@ -24,7 +27,6 @@
   #details dd { margin: 0; color: #fff; text-align: right; font-variant-numeric: tabular-nums }
   main { flex: 1; overflow: hidden; position: relative;
          mask-image: linear-gradient(transparent, #000 20%, #000 75%, transparent) }
-  .mixing main { margin-right: 202px } /* the lyrics stay beside the mixer, never under it */
   [hidden] { display: none !important }
   #lines { position: absolute; inset: 0 6vw auto; transition: transform .35s ease-out; text-align: center }
   #lines p { white-space: nowrap; font-size: calc(var(--fit, 1) * clamp(28px, 4.6vw, 76px)); font-weight: 700; line-height: 1.2; padding: .28em 0; min-height: 1.76em;
@@ -54,12 +56,12 @@
   #preparationSongs .learning span { color: #ffd34d }
   #preparationSongs .missing span, #preparationSongs .partial span { color: #fb7185 }
   #countdown { position: absolute; top: calc(36vh - 34px); left: 0; right: 0; transform: translateY(-50%); text-align: center; z-index: 1;
-               font-size: clamp(48px, 9vw, 160px); font-weight: 800; line-height: 1; color: #ffd34d }
+               font-size: clamp(48px, 9vw, 160px); font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 2px 18px #10131c }
   .counting #lines p.sung, .counting #lines p.now, .counting #lines p.now span { color: transparent; background: none }
-  #countdownBar { position: absolute; top: calc(36vh + 62px); left: 50%; translate: -50% 0; z-index: 1; width: min(60vw, 720px); height: 14px; border-radius: 7px;
-                  background: #262c3d; overflow: hidden; visibility: hidden }
-  .counting #countdownBar { visibility: visible }
-  #countdownBar div { height: 100%; border-radius: 7px; background: #ffd34d; transform-origin: left }
+  #countdownBar { position: absolute; top: calc(36vh - 34px); left: 50%; translate: -50% -50%; z-index: 0; width: min(90%, 1500px); height: clamp(24px, 2.4vw, 42px); border-radius: 60px;
+                  background: #1b2030; overflow: hidden; visibility: hidden }
+  .intro #countdownBar { visibility: visible }
+  #countdownBar div { height: 100%; background: linear-gradient(90deg, #ffd34d40, #ffd34da0); transform-origin: left }
   #countdown.tick { animation: tick .35s ease-out }
   @keyframes tick { from { scale: 1.35; opacity: .3 } }
   button { font: inherit; color: #fff; background: #262c3d; border: 0; border-radius: 8px; padding: 6px 16px; cursor: pointer }
@@ -67,14 +69,33 @@
   label:first-of-type { margin-left: auto }
   footer { position: relative; padding-right: 248px }
   #mixer { position: absolute; right: 32px; bottom: 20px; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
-           background: linear-gradient(#232939, #171b28); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
+           background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   #showMixer { position: absolute; right: 32px; display: flex; align-items: center; gap: 8px }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 -4px auto }
   #showMixer svg, #hideMixer svg, #showMenu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
   .effect { flex: 1; display: grid; gap: 10px }
-  .kill { padding: 4px 0; font-size: 13px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #fb7185; background: #2a1a24; box-shadow: inset 0 0 0 1px #fb718580 }
-  .kill[aria-pressed=true] { color: #fff; background: #e11d48; box-shadow: 0 0 14px #e11d48aa }
-  .kill[aria-pressed=true] + .knob { opacity: .4 }
+  .switch { padding: 4px 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; color: #9aa3b8; background: #0b0d14; box-shadow: inset 0 0 0 1px #333b50 }
+  .switch[aria-pressed=true] { color: #10131c; background: #ffd34d; box-shadow: 0 0 12px #ffd34d66 }
+  .switch[aria-pressed=false] ~ * { opacity: .4 }
+  .effect select { justify-self: center; appearance: none; width: 60px; padding: 2px 0; border-radius: 4px; font-size: 15px; text-align: center; text-align-last: center; background: #0b0d14; color: #ffd34d }
+  .effect select:hover { background: #262c3d }
+  #meter { align-self: end; display: grid; grid-template-columns: 6px 1fr 6px; gap: 2px 3px; width: 50px; text-align: center; color: #9aa3b8 }
+  #meter b { height: 6px; border-radius: 1px; opacity: .16; background: var(--light) }
+  #meter b.lit { opacity: 1; box-shadow: 0 0 5px var(--light) }
+  #meter .green { --light: #a3e635 }
+  #meter .orange { --light: #fb923c }
+  #meter .red { --light: #ef4444 }
+  #meter small { grid-row: span 2; align-self: center; font-size: 10px; line-height: 1; font-variant-numeric: tabular-nums }
+  #meter i { font-size: 9px; font-style: normal; line-height: 1.2 }
+  #clip { grid-column: 1 / -1; font-size: 10px; font-weight: 700; line-height: 1.2; color: #ef4444; opacity: .3 }
+  #clip.lit { opacity: 1; text-shadow: 0 0 6px #ef4444 }
+  #tempoShown { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-bottom: 12px; padding: 8px 0; border-radius: 8px; background: #0b0d14; box-shadow: inset 0 0 0 1px #333b50; font-size: 14px }
+  #bpm { font-size: 40px; line-height: 1; font-weight: 400; color: #ffd34d; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px #ffd34d66 }
+  #showEffects { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 10px; padding: 4px 6px; font-size: 14px; font-weight: 600; background: none; color: #9aa3b8 }
+  #showEffects:hover { background: #262c3d; color: #fff }
+  #showEffects svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; transition: rotate .2s }
+  #showEffects[aria-expanded=false] { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50; border-radius: 0 }
+  #showEffects[aria-expanded=false] svg { rotate: -90deg }
   #knobs { display: flex; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50 }
   .knob { flex: 1; display: grid; justify-items: center; gap: 6px; cursor: ns-resize; touch-action: none; user-select: none; border-radius: 6px }
   .knob:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px }
@@ -100,7 +121,7 @@
   #lock[aria-pressed=true] { color: #ffd34d }
   #lock[aria-pressed=true] .open, #lock[aria-pressed=false] .shut { display: none }
   #faders { position: relative; display: flex; gap: 8px; transition: opacity .2s }
-  .unused #faders { opacity: .4 } /* in a duet the turns decide who is heard */
+  .unused #faders > :not(#meter) { opacity: .4 } /* in a duet the turns decide who is heard */
   #faders label { flex-direction: column; gap: 8px; width: 84px; margin: 0; font-size: 16px }
   #mixer output { width: auto; font-size: 15px; padding: 2px 8px; border-radius: 4px; background: #0b0d14; color: #ffd34d }
   #mixer input { appearance: none; writing-mode: vertical-lr; direction: rtl; width: 64px; height: 170px; margin: 0; cursor: grab;
@@ -128,11 +149,12 @@
   output { width: 3.2em; color: #fff; font-variant-numeric: tabular-nums }
   @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } }
 </style>
-<header><button id="song" popovertarget="details" data-title="details" disabled><strong id="title">Karaoke</strong><span id="artist"></span></button><span id="problem" role="status"></span>
+<header><button id="song" popovertarget="details" data-title="details" disabled><strong id="title">Karaoke</strong><span id="artist"></span></button><div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div><span id="problem" role="status"></span>
   <div id="details" popover><dl>
     <dt data-text="lyrics"></dt><dd id="source"></dd>
     <dt data-text="followed"></dt><dd id="followed"></dd>
     <dt data-text="album"></dt><dd id="album"></dd>
+    <dt data-text="tempo"></dt><dd id="tempo"></dd>
     <dt data-text="duration"></dt><dd id="duration"></dd>
   </dl></div>
   <button id="showMenu" popovertarget="menu" data-title="menu" data-label="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -152,15 +174,20 @@
   <button id="showMixer" data-title="show" data-label="showMixer" hidden><span data-text="mixer"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
   <div id="mixer">
     <button id="hideMixer" data-title="hide" data-label="hideMixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+    <div id="tempoShown" data-title="tempo"><strong id="bpm">---</strong><span>BPM</span></div>
+    <button id="showEffects" aria-controls="knobs"><span data-text="effects"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
     <div id="knobs">
-    <div class="effect"><button class="kill" id="filterKill" data-title="filterKillHelp" data-label="filterKill" aria-pressed="false">Kill</button>
-    <div class="knob" id="filter" role="slider" tabindex="0" aria-valuemin="-100" aria-valuemax="100" data-title="filterHelp" data-label="filter"><output></output><i></i><span data-text="filter"></span></div></div>
-    <div class="effect"><button class="kill" id="echoKill" data-title="echoKillHelp" data-label="echoKill" aria-pressed="false">Kill</button>
-    <div class="knob" id="echo" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="echoHelp" data-label="echo"><output></output><i></i><span data-text="echo"></span></div></div>
+    <div class="effect"><button class="switch" id="filterOn" data-title="filterOnHelp" data-label="filterOnHelp"></button>
+    <select id="filterMode" data-title="filterModeHelp" data-label="filterModeHelp"><option value="low">Low</option><option value="mid">Mid</option><option value="hi">Hi</option></select>
+    <div class="knob" id="filter" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="filterHelp" data-label="filter"><i></i><span data-text="filter"></span></div></div>
+    <div class="effect"><button class="switch" id="echoOn" data-title="echoOnHelp" data-label="echoOnHelp"></button>
+    <select id="echoNote" data-title="echoNoteHelp" data-label="echoNoteHelp"><option>2/1</option><option>1/1</option><option>1/2</option><option>1/4</option><option>1/8</option><option>1/16</option><option>1/32</option><option>1/64</option></select>
+    <div class="knob" id="echo" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="echoHelp" data-label="echo"><i></i><span data-text="echo"></span></div></div>
     </div>
     <div id="faders">
     <button id="lock" data-title="lockHelp" data-label="lockHelp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="open" d="M8 11V7a4 4 0 0 1 7.5-2"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
     <label data-title="leadHelp"><output id="leadShown"></output><input id="lead" type="range" min="0" max="100" step="5"><span data-text="lead"></span></label>
+    <div id="meter" aria-hidden="true"><em id="clip">CLIP</em><b class="red" data-db="12"></b><small>12</small><b class="red" data-db="12"></b><b class="red" data-db="10.5"></b><b class="red" data-db="10.5"></b><b class="orange" data-db="9"></b><small>9</small><b class="orange" data-db="9"></b><b class="orange" data-db="7.5"></b><b class="orange" data-db="7.5"></b><b class="orange" data-db="6"></b><small>6</small><b class="orange" data-db="6"></b><b class="orange" data-db="4.5"></b><b class="orange" data-db="4.5"></b><b class="orange" data-db="3"></b><small>3</small><b class="orange" data-db="3"></b><b class="orange" data-db="1.5"></b><b class="orange" data-db="1.5"></b><b class="orange" data-db="0"></b><small>0</small><b class="orange" data-db="0"></b><b class="orange" data-db="-1.5"></b><b class="orange" data-db="-1.5"></b><b class="green" data-db="-3"></b><small>−3</small><b class="green" data-db="-3"></b><b class="green" data-db="-4.5"></b><b class="green" data-db="-4.5"></b><b class="green" data-db="-6"></b><small>−6</small><b class="green" data-db="-6"></b><b class="green" data-db="-10.5"></b><b class="green" data-db="-10.5"></b><b class="green" data-db="-15"></b><small>−15</small><b class="green" data-db="-15"></b><b class="green" data-db="-19.5"></b><b class="green" data-db="-19.5"></b><b class="green" data-db="-24"></b><small>−24</small><b class="green" data-db="-24"></b><b class="green" data-db="-28.5"></b><b class="green" data-db="-28.5"></b><i>L</i><i>dB</i><i>R</i></div>
     <label data-title="backingHelp"><output id="backingShown"></output><input id="backing" type="range" min="0" max="100" step="5"><span data-text="backing"></span></label>
     </div>
     <label id="turns" data-title="duetHelp"><span data-text="duet"></span>
@@ -177,8 +204,8 @@ const TEXTS = {
     prepare: 'Voorbereiden', prepareHelp: 'Speel een lijst vooraf stil af, zodat de app alle nummers leert.', language: 'Taal',
     mixer: 'Mengpaneel', show: 'Tonen (M)', hide: 'Verbergen (M)', showMixer: 'Mengpaneel tonen', hideMixer: 'Mengpaneel verbergen',
     lead: 'Zang', leadHelp: 'De hoofdzanger, meestal midden in het geluid', backing: 'Koortjes', backingHelp: 'Stemmen aan de zijkanten van het geluid',
-    filter: 'Filter', filterHelp: 'Sleep omhoog voor alleen hoge tonen, omlaag voor alleen lage. Dubbelklik is uit.',
-    echo: 'Echo', echoHelp: 'Sleep omhoog voor meer echo. Dubbelklik is uit.', off: 'Uit', lockHelp: 'Zang en koortjes samen bewegen', filterKillHelp: 'Direct uit en weer aan (F)', echoKillHelp: 'Direct uit en weer aan (E)', filterKill: 'Filter uitschakelen', echoKill: 'Echo uitschakelen',
+    filter: 'Filter', filterHelp: 'Sleep omhoog voor meer filter. Dubbelklik is nul.', filterModeHelp: 'Welke tonen je overhoudt',
+    echo: 'Echo', echoHelp: 'Sleep omhoog voor meer echo. Dubbelklik is nul.', echoNoteHelp: 'De tijd tussen twee echo\'s, in de maat van het nummer', tempo: 'Tempo', effects: 'Effecten', lockHelp: 'Zang en koortjes samen bewegen', filterOnHelp: 'Filter aan of uit (F)', echoOnHelp: 'Echo aan of uit (E)',
     duet: 'Duet', duetHelp: 'De computer zingt de eerste regel met de originele zang, jij de volgende', duetOff: 'Uit', duetLine: 'Per regel',
     duetTwoLines: 'Per 2 regels', human: 'Jij', computer: 'Computer', countdown: ['Ben je klaar?', 'Keel gesmeerd?', "Let's go!"],
     sources: { loading: 'Songtekst zoeken', found: 'Songtekst gevonden', missing: 'Geen songtekst gevonden', error: 'Songtekst ophalen mislukt' },
@@ -198,8 +225,8 @@ const TEXTS = {
     prepare: 'Prepare', prepareHelp: 'Play a list in silence beforehand, so the app learns every song.', language: 'Language',
     mixer: 'Mixer', show: 'Show (M)', hide: 'Hide (M)', showMixer: 'Show the mixer', hideMixer: 'Hide the mixer',
     lead: 'Vocals', leadHelp: 'The lead singer, usually in the middle of the sound', backing: 'Backing', backingHelp: 'Voices at the sides of the sound',
-    filter: 'Filter', filterHelp: 'Drag up for only high notes, down for only low ones. Double-click is off.',
-    echo: 'Echo', echoHelp: 'Drag up for more echo. Double-click is off.', off: 'Off', lockHelp: 'Move vocals and backing together', filterKillHelp: 'Off at once, and on again (F)', echoKillHelp: 'Off at once, and on again (E)', filterKill: 'Kill the filter', echoKill: 'Kill the echo',
+    filter: 'Filter', filterHelp: 'Drag up for more filter. Double-click is zero.', filterModeHelp: 'Which notes to keep',
+    echo: 'Echo', echoHelp: 'Drag up for more echo. Double-click is zero.', echoNoteHelp: 'The time between two echoes, on the beat of the song', tempo: 'Tempo', effects: 'Effects', lockHelp: 'Move vocals and backing together', filterOnHelp: 'Filter on or off (F)', echoOnHelp: 'Echo on or off (E)',
     duet: 'Duet', duetHelp: 'The computer sings the first line with the original vocals, you sing the next', duetOff: 'Off', duetLine: 'Per line',
     duetTwoLines: 'Per 2 lines', human: 'You', computer: 'Computer', countdown: ['Are you ready?', 'Warmed up?', "Let's go!"],
     sources: { loading: 'Finding lyrics', found: 'Lyrics found', missing: 'No lyrics found', error: 'Getting the lyrics failed' },
@@ -215,6 +242,7 @@ const TEXTS = {
 }
 let text = TEXTS.nl
 const problemText = problem => problem && (text.problems[problem] ?? problem)
+let drawn = null // the state that was drawn last: most work is only needed for a new one
 let lastPosition = -1, state = null, source = [], timing = '', lines = [], shownTrack = null, status = '', current = null
 let offset = Number(localStorage.getItem('offset') ?? 0)
 
@@ -229,24 +257,26 @@ addEventListener('keydown', e => { if (['range', 'select-one'].includes(e.target
 const sliders = { lead: $('lead'), backing: $('backing') }
 let levelsChanged = 0
 
-const knobs = { filter: 0, echo: 0 } // in percent; the filter also goes below zero
+const knobs = { filter: 0, echo: 0 } // in percent
+const choices = { filterMode: $('filterMode'), echoNote: $('echoNote') }
+const switches = { filterOn: true, echoOn: true }
 const KNOB_TRAVEL = 120 // pixels of dragging for 100%
-const killed = { filter: false, echo: false }
 let knobsSent = 0, knobsWaiting = null
 
 function showKnobs() {
   for (const [name, value] of Object.entries(knobs)) {
-    const knob = $(name), shown = value ? `${name === 'filter' && value > 0 ? '+' : ''}${value}%` : text.off
-    knob.style.setProperty('--turn', `${name === 'filter' ? value * 1.35 : value * 2.7 - 135}deg`)
-    knob.classList.toggle('on', value !== 0)
-    knob.firstElementChild.textContent = knob.ariaValueText = shown
-    knob.ariaValueNow = value
+    $(name).style.setProperty('--turn', `${value * 2.7 - 135}deg`)
+    $(name).classList.toggle('on', value > 0)
+    $(name).ariaValueNow = value
+    $(name).ariaValueText = `${value}%`
   }
-  for (const name of Object.keys(killed)) $(`${name}Kill`).ariaPressed = killed[name]
+  for (const [name, on] of Object.entries(switches)) {
+    $(name).ariaPressed = on
+    $(name).textContent = on ? 'On' : 'Off'
+  }
 }
 function turnKnob(name, value) {
-  value = Math.round(Math.min(100, Math.max(name === 'filter' ? -100 : 0, value)))
-  knobs[name] = name === 'filter' && Math.abs(value) < 5 ? 0 : value // easy to find the middle
+  knobs[name] = Math.round(Math.min(100, Math.max(0, value)))
   sendKnobs()
 }
 function sendKnobs() {
@@ -256,10 +286,11 @@ function sendKnobs() {
   knobsWaiting ??= setTimeout(() => {
     knobsWaiting = null
     knobsSent = Date.now()
-    fetch('/effects', { method: 'POST', body: JSON.stringify({ filter: knobs.filter / 100, echo: knobs.echo / 100, filterKilled: killed.filter, echoKilled: killed.echo }) }).catch(() => {})
+    fetch('/effects', { method: 'POST', body: JSON.stringify({ filter: knobs.filter / 100, echo: knobs.echo / 100, filterMode: choices.filterMode.value, echoNote: choices.echoNote.value, ...switches }) }).catch(() => {})
   }, Math.max(0, knobsSent + 30 - Date.now()))
 }
-for (const name of Object.keys(killed)) $(`${name}Kill`).onclick = () => { killed[name] = !killed[name]; sendKnobs() }
+for (const name of Object.keys(switches)) $(name).onclick = () => { switches[name] = !switches[name]; sendKnobs() }
+for (const choice of Object.values(choices)) choice.onchange = () => { sendKnobs(); choice.blur() }
 for (const name of Object.keys(knobs)) {
   let from = null
   $(name).onpointerdown = event => { $(name).setPointerCapture(event.pointerId); from = { y: event.clientY, value: knobs[name] } }
@@ -272,16 +303,43 @@ for (const name of Object.keys(knobs)) {
   }
 }
 
+function showEffects(open) {
+  localStorage.setItem('knobs', open ? 'shown' : 'hidden')
+  $('knobs').hidden = !open
+  $('showEffects').ariaExpanded = open
+}
+$('showEffects').onclick = () => showEffects($('knobs').hidden)
+showEffects(localStorage.getItem('knobs') !== 'hidden')
+
+// The meter gets the loudness of what is heard now over a connection of its own, only while it can be seen.
+const NOMINAL = -16 // dB below the loudest possible sound that counts as 0 on the meter
+const lights = [0, 1].map(side => [...$('meter').querySelectorAll('b')].filter((_, i) => i % 2 === side))
+let meter = null
+
+function light(loudness) {
+  const levels = loudness.map(level => 20 * Math.log10(Math.max(level, 1e-5)) - NOMINAL)
+  levels.forEach((level, side) => { for (const lamp of lights[side]) lamp.classList.toggle('lit', level >= Number(lamp.dataset.db)) })
+  $('clip').classList.toggle('lit', Math.max(...levels) >= 13)
+}
+function followMeter() {
+  meter?.close()
+  meter = null
+  if ($('mixer').hidden || document.hidden) return
+  meter = new EventSource('/meter')
+  meter.onmessage = event => light(event.data.split(' ').map(Number))
+  meter.onerror = () => light([0, 0])
+}
+document.addEventListener('visibilitychange', followMeter)
+
 function toggleMixer(visible) {
   localStorage.setItem('mixer', visible ? 'shown' : 'hidden')
   $('mixer').hidden = !visible
   $('showMixer').hidden = visible
-  document.body.classList.toggle('mixing', visible)
-  dispatchEvent(new Event('resize')) // the lyrics get another width
+  followMeter()
 }
 $('hideMixer').onclick = () => toggleMixer(false)
 $('showMixer').onclick = () => toggleMixer(true)
-const SHORTCUTS = { m: () => toggleMixer($('mixer').hidden), e: () => $('echoKill').click(), f: () => $('filterKill').click() }
+const SHORTCUTS = { m: () => toggleMixer($('mixer').hidden), e: () => $('echoOn').click(), f: () => $('filterOn').click() }
 addEventListener('keydown', e => {
   const shortcut = SHORTCUTS[e.key.toLowerCase()]
   if (!shortcut || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
@@ -309,7 +367,8 @@ function followLevels(levels) {
   for (const [name, slider] of Object.entries(sliders)) slider.value = Math.round(levels[name] * 100)
   $('duet').value = levels.duet
   for (const name of Object.keys(knobs)) knobs[name] = Math.round((levels[name] ?? 0) * 100)
-  for (const name of Object.keys(killed)) killed[name] = levels[`${name}Killed`] ?? false
+  for (const [name, choice] of Object.entries(choices)) if (document.activeElement !== choice) choice.value = levels[name] ?? choice.value
+  for (const name of Object.keys(switches)) switches[name] = levels[name] ?? true
   showKnobs()
   $('mixer').classList.toggle('unused', levels.duet > 0)
   showLevels()
@@ -427,7 +486,8 @@ function timeWords(source, measured = {}, starts = null) {
 function fillWords(line, p, position) {
   line.words.forEach((word, i) => {
     const sung = Math.min(1, Math.max(0, (position - word.start) / (word.end - word.start)))
-    p.children[i].style.setProperty('--sung', `${sung * 100}%`)
+    const shown = `${(sung * 100).toFixed(1)}%`
+    if (p.children[i].shown !== shown) p.children[i].style.setProperty('--sung', p.children[i].shown = shown)
   })
 }
 
@@ -436,19 +496,23 @@ function showSource() {
   const write = (id, shown) => { if ($(id).textContent !== shown) $(id).textContent = shown }
   $('song').className = status
   $('song').disabled = !track
+  $('time').hidden = !track
+  write('bpm', track && state.levels?.tempo ? String(Math.round(state.levels.tempo)) : '---')
   write('problem', track ? problem : '') // without a song the message in the middle says it
   if (!track) { $('details').hidePopover(); return }
   $('song').ariaDescription = text.sources[status] ?? ''
   write('source', text.sources[status] ?? '')
   write('followed', text.wordsOf(Object.values(state.words ?? {}).reduce((sum, line) => sum + Object.keys(line).length, 0), lines.reduce((sum, line) => sum + line.words.length, 0)))
+  write('tempo', state.levels?.tempo ? `${Math.round(state.levels.tempo)} BPM` : '-')
   write('album', track.album ?? '')
-  write('duration', `${Math.floor(track.duration / 60)}:${String(Math.floor(track.duration % 60)).padStart(2, '0')}`)
+  write('duration', minutes(track.duration))
 }
 
 function showLines(result) {
   status = result.status
   source = result.lines
   timing = ''
+  drawn = null
   lastPosition = -1
   lines = timeWords(source)
   current = null
@@ -518,7 +582,11 @@ function showCountdown(index, position) {
   const worthIt = !begun && begins >= LONG_INTRO && wait > 0
   const left = Math.ceil(wait / PEP_TIME) // how many are still to come, this one included
   const shown = worthIt && left <= text.countdown.length ? text.countdown.at(-left) : ''
-  $('countdownBar').firstElementChild.style.transform = `scaleX(${Math.min(1, Math.max(0, wait / (text.countdown.length * PEP_TIME)))})`
+  // The bar shows the whole intro, also while the start of the voice is still a guess from the lyrics.
+  const start = begins ?? expected
+  const waiting = !begun && Number.isFinite(start) && start >= LONG_INTRO && position < start
+  document.body.classList.toggle('intro', waiting)
+  if (waiting) $('countdownBar').firstElementChild.style.transform = `scaleX(${Math.min(1, (start - position) / start)})`
   if ($('countdown').textContent === shown) return
   $('countdown').textContent = shown
   document.body.classList.toggle('counting', shown !== '')
@@ -526,15 +594,41 @@ function showCountdown(index, position) {
   if (shown) { void $('countdown').offsetWidth; $('countdown').classList.add('tick') }
 }
 
+// The place in the song. Every measurement is a little off, so the colour glides towards it instead of jumping.
+const JUMP = 0.25 // seconds: more than this is a real jump
+let clock = null
+function songPosition() {
+  const now = performance.now() / 1000
+  const measured = state.position + (state.playing ? Date.now() / 1000 - state.at : 0)
+  const passed = clock ? now - clock.at : 0
+  const expected = clock ? clock.position + (state.playing ? passed : 0) : measured
+  const jump = !clock || !state.playing || clock.track !== state.track.id || Math.abs(measured - expected) > JUMP
+  clock = { at: now, track: state.track.id, position: jump ? measured : expected + (measured - expected) * Math.min(1, passed * 2) }
+  return clock.position
+}
+
+const minutes = seconds => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
+function showTime(position) {
+  const { duration } = state.track, elapsed = Math.min(duration, Math.max(0, position))
+  if ($('elapsed').textContent !== minutes(elapsed)) {
+    $('elapsed').textContent = minutes(elapsed)
+    $('left').textContent = `-${minutes(Math.ceil(duration) - Math.floor(elapsed))}`
+    $('time').children[1].firstElementChild.style.transform = `scaleX(${elapsed / duration})`
+  }
+}
+
 function draw() {
   requestAnimationFrame(draw)
-  if (!state?.track || !lines.length) { $('countdown').textContent = ''; document.body.classList.remove('counting'); return }
+  if (state?.track) showTime(songPosition())
+  if (!state?.track || !lines.length) { $('countdown').textContent = ''; document.body.classList.remove('counting', 'intro'); return }
   if (state.buffered !== null && state.buffered !== undefined) { // not started, and what is known about it still changes
-    current = null; lastPosition = -1; timing = ''
+    current = null; lastPosition = -1; timing = ''; drawn = null
     return
   }
-  const newTiming = JSON.stringify([state.words, state.starts])
-  const position = state.position + (state.playing ? Date.now() / 1000 - state.at : 0) + offset
+  const fresh = state !== drawn
+  drawn = state
+  const newTiming = fresh ? JSON.stringify([state.words, state.starts]) : timing
+  const position = songPosition() + offset
   if (newTiming !== timing) {
     timing = newTiming
     // Keep the line that is being sung as it is: new measurements only change what comes next.
@@ -544,7 +638,7 @@ function draw() {
     if (singing && current <= first && lines[first]?.time > position + 1.5) current = null // the song had not begun after all
     else if (singing) lines[current] = singing
   }
-  ;[...$('lines').children].forEach((p, i) => {
+  if (fresh) [...$('lines').children].forEach((p, i) => {
     p.classList.toggle('human', state.turns[i] === 'human')
     p.classList.toggle('computer', state.turns[i] === 'computer')
   })

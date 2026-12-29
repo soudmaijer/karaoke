@@ -1,3 +1,4 @@
+import time
 from types import SimpleNamespace
 
 import numpy as np
@@ -112,3 +113,22 @@ def test_playback_tells_a_choice_from_a_normal_ending():
     assert ended.starts == "b" and not ended.chosen
     assert second_part((0, 10, True, SONG), (1.5, 60, True, SONG)).chosen
     assert second_part((0, 10, False, SONG), (1.5, 60, True, SONG)).chosen
+
+
+def test_the_meter_shows_what_is_heard_now_and_falls_afterwards(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    for second in range(BUFFER):
+        player.add(hop(second))
+    before = time.time()
+    play(player, 0.5)
+    assert player.loudness(before - 1) == (0, 0)  # made already, but not heard yet
+    left, right = player.loudness(before + 0.4)
+    assert left > 0 and right > 0
+    assert max(player.loudness(before + 3)) < 0.01 * left
+
+
+def test_sound_that_came_too_late_is_counted(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    out = np.zeros((512, 2), np.float32)
+    player.callback(out, 512, NOW, SimpleNamespace(output_underflow=True))
+    assert player.dropouts == 1

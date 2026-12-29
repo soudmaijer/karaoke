@@ -42,7 +42,7 @@ move along word by word. Three requirements matter most:
 - `refiner/` runs in an environment of its own. Do not import it from the app.
 - `run.sh` builds `native/capture.swift` into `build/capture` and starts `python -m karaoke`.
 - `docs/` holds the images of the README. Real titles are fine in screenshots, but only show lyrics without copyright, such as
-  "Drunken Sailor".
+  the traditional "The House of the Rising Sun".
 
 ## Core concepts
 
@@ -97,6 +97,10 @@ move along word by word. Three requirements matter most:
 
 - macOS attenuates the captured sound depending on the number of outputs (measured: 6 dB with four channels). `capture.swift`
   corrects this. If the sound is thin, measure the level before suspecting the filter.
+- The tempo is only measured for the echo. It is always given between 80 and 160: half or twice as fast fits the same beat.
+- The audio callback is Python, so it waits whenever other Python code runs. Keep long loops in a process of their own (`WordTimer`),
+  hand over 0.1 s of sound at a time (`LATENCY`), and look at the dropouts in the terminal: they include sound that came too late.
+- The screen draws 60 times per second. Do work that depends on the state only once per new state (`fresh` in `draw`).
 - Effects run in the audio callback, so they are heard at once and must stay fast. They are not remembered, so a new evening starts clean.
 - The graphics memory grows with every new length of sound. `Listener` gives back what is not used.
 - `demucs-infer` leaves part of the computation on the CPU; `separator.py` moves it back to the GPU.

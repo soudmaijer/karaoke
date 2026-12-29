@@ -1,9 +1,11 @@
 """Audio in and out: captures the app, plays the result, and recovers when either one is interrupted."""
 
+import math
 import queue
 import subprocess
 import threading
 import time
+from collections import deque
 from pathlib import Path
 from typing import NamedTuple
 
@@ -103,6 +105,9 @@ class Capture:
 
 FADE = 0.05  # seconds, so moving a slider or pausing does not click
 VOICE_IN, VOICE_OUT = 0.6, 0.9  # seconds in a duet: the computer lets its last note fade while the singer starts
+LATENCY = 0.1  # seconds of sound handed over at a time, so other work in the app may take a moment
+METER_STEP = 1024  # frames
+METER_FALL = 0.15  # seconds, so the lights of the meter do not flicker
 HUSH = 5  # seconds the old song stays quiet while the new one is on its way
 
 
@@ -110,6 +115,7 @@ class Hop(NamedTuple):
     second: float  # in the captured audio
     frames: np.ndarray  # music + vocals + gain
     wait_for: int = 0  # hops that must be ready before this one is played: more for a song that is still unknown
+    tempo: float | None = None  # beats per minute
 
 
 class Player:
@@ -123,6 +129,7 @@ class Player:
         self.computer_sings = False  # in a duet: keep all vocals
         self.lead, self.backing = levels.lead, levels.backing
         self.paused = False
+        self._meter = deque(maxlen=64)  # (clock time it is heard, left, right)
         self._volume = 1.0
         self._hushed_until = 0.0
         self.second = 0.0
@@ -169,9 +176,26 @@ class Player:
         second, at, moving = self._audible
         return second + (now - at if moving else 0)
 
-    def callback(self, out, frames, timing, _status):
-        out.fill(0)
+    def callback(self, out, frames, timing, status):
+        if status and status.output_underflow:  # the sound came too late
+            self.dropouts += 1
         speaker_time = time.time() + timing.outputBufferDacTime - timing.currentTime
+        self._fill(out, frames, speaker_time)
+        for first in range(0, frames, METER_STEP):
+            left, right = np.sqrt((out[first : first + METER_STEP] ** 2).mean(axis=0))
+            self._meter.append((speaker_time + first / SAMPLE_RATE, float(left), float(right)))
+
+    def loudness(self, now: float) -> tuple[float, float]:
+        """Left and right of what is heard now, falling gently."""
+        left = right = 0.0
+        for at, *levels in self._meter.copy():
+            if at <= now:
+                fallen = math.exp((at - now) / METER_FALL)
+                left, right = max(left, levels[0] * fallen), max(right, levels[1] * fallen)
+        return left, right
+
+    def _fill(self, out, frames: int, speaker_time: float):
+        out.fill(0)
         if self.second < self._skip_to:
             self.current = self.current[:0]
         silent = self.silent
@@ -217,7 +241,7 @@ class Player:
             self._audible = (waiting[0].second + len(waiting[0].frames) / SAMPLE_RATE - 0.01, speaker_time, False)
             return False
         self._waiting_for = 0
-        self.second, self.current, _wait_for = self.ready.get_nowait()
+        self.second, self.current, _wait_for, self.effects.tempo = self.ready.get_nowait()
         return True
 
     def _mix(self, part: np.ndarray) -> np.ndarray:
@@ -244,7 +268,7 @@ class Player:
             try:
                 sd._terminate()
                 sd._initialize()
-                self._stream = sd.OutputStream(samplerate=SAMPLE_RATE, channels=2, callback=self.callback)
+                self._stream = sd.OutputStream(samplerate=SAMPLE_RATE, channels=2, callback=self.callback, latency=LATENCY)
                 self._stream.start()
                 return
             except sd.PortAudioError as error:

@@ -1,7 +1,9 @@
 """Plays Spotify with the vocals removed and shows the lyrics in sync. No audio is saved."""
 
 import argparse
+import gc
 import signal
+import sys
 import time
 import traceback
 import webbrowser
@@ -19,6 +21,7 @@ from karaoke.modes.prepare import Preparation
 from karaoke.sound.audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
 from karaoke.sound.loudness import Levels, Loudness
 from karaoke.sound.separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
+from karaoke.sound.tempo import Tempo
 from karaoke.spotify.timeline import Follower, Sample, Timeline
 from karaoke.spotify.transitions import Playback, is_chosen
 from karaoke.web import server
@@ -33,6 +36,7 @@ def warm_up(separator: LiveSeparator):
 
 def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, playback: Playback, get_buffer, is_silent, on_sound):
     loudness = Loudness()
+    tempo = Tempo()
     expected = None
     while True:
         captured, hop = capture.hops.get()
@@ -49,10 +53,13 @@ def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, 
             first, last = (round((edge - second) * SAMPLE_RATE) for edge in (part.begin, part.end))
             if part.chosen:
                 player.skip_to(part.begin)
+            if part.starts or part.chosen:
+                tempo.reset()
             if last > first:
+                beats = tempo.follow(music[first:last])
                 on_sound((music + vocals)[first:last], part.end)
                 if not is_silent():
-                    player.add(Hop(part.begin, frames[first:last], get_buffer(part.starts) if part.starts else 0))
+                    player.add(Hop(part.begin, frames[first:last], get_buffer(part.starts) if part.starts else 0, beats))
         else:
             on_sound(None, second)
         try:
@@ -132,7 +139,7 @@ def main():
 
     try:
         url = server.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
-                           set_effects=player.effects.set)
+                           set_effects=player.effects.set, get_loudness=lambda: player.loudness(time.time()))
     except OSError:
         print(f"De karaoke draait al: {server.URL}")
         webbrowser.open(server.URL)
@@ -142,6 +149,10 @@ def main():
     separator = LiveSeparator()
     warm_up(separator)
     timer = WordTimer(listen=Listener(), songs=songs)
+    # The sound shares Python with all other work, and must never wait long for its turn.
+    sys.setswitchinterval(0.001)
+    gc.collect()
+    gc.freeze()  # the models stay anyway: looking through them again and again takes 60 ms
 
     def time_words(vocals: np.ndarray, second: float):
         timer.add(vocals, rate=SAMPLE_RATE, second=second)

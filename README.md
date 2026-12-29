@@ -3,7 +3,7 @@
 Sing along with any song in Spotify. The app removes the vocals live and shows the lyrics in the browser, colouring each word
 as it is sung. No audio is saved.
 
-![A duet: your line of Drunken Sailor is coloured word by word, with the mixer at the bottom right](docs/singing.png)
+![The House of the Rising Sun: the line is coloured word by word, with the mixer at the bottom right](docs/singing.png)
 
 The interface is in Dutch or English. It starts in Dutch; choose English under "Taal" in the menu at the top right.
 
@@ -12,7 +12,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Any song in Spotify.** Also requests the app has never heard before.
 - **No singer.** The vocals are removed live. Faders set how much you still hear of the lead and backing vocals.
 - **Lyrics that follow the voice.** Every word is coloured as it is sung, and corrected while the song plays.
-- **Effects.** Knobs for a filter and an echo, like on the mixer of a DJ.
+- **Effects.** A filter and an echo that follows the beat, like on the mixer of a DJ, with a meter and the tempo of the song.
 - **Duets.** Take turns with the original singer, per line or per two lines.
 - **Countdown.** You know exactly when to start.
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
@@ -28,16 +28,16 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 1. **Getting ready.** A bar runs from 0 to 100%. The app first listens ahead: 7 seconds for a song it knows, 20 for a new one.
    The sound is therefore behind Spotify, and the lyrics follow the sound you hear.
 2. **Countdown.** When the singing starts after 5 seconds or more, the screen shows: "Are you ready? Warmed up? Let's go!"
-   A bar below it runs empty until the moment you start.
+   During the whole intro a bar runs empty until the moment you start.
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
 
 Pausing in Spotify is heard within a second. When you choose another song, the old one stops and the new one is made ready. A
-green dot before the title means lyrics were found; click the title for details. Without lyrics the music simply plays on.
+green dot before the title means lyrics were found; click the title for details. Beside it you see how long the song has played and what is left. Without lyrics the music simply plays on.
 
 If the lyrics are out of step, adjust them with the left and right arrow keys, or with Later and Earlier in the menu at the
 top right.
 
-![The countdown to Bohemian Rhapsody: Let's go!](docs/countdown.png)
+![The countdown: a bar runs empty until you start singing](docs/countdown.png)
 
 ### Mixer
 
@@ -52,11 +52,18 @@ Close the lock between the vocal faders to move them together, so one pull takes
 In a duet all voices are gone on your turn, and the faders do not apply. When the app does not know where the next line starts,
 the computer sings on. The chevron or the M key hides the mixer and brings it back.
 
-Drag the Filter knob down to keep only the low notes, or up for only the high ones. The Echo knob adds an echo. Double-click a knob to
-turn it off. The Kill switch above a knob silences that effect at once, and brings it back with a second click.
-The keys are F for the filter, E for the echo and M to show or hide the mixer. Both effects are off again when the app starts.
+The meter between the faders shows how loud the sound is, left and right. The display at the top shows the tempo in beats per minute
+(BPM). Finding it takes about 5 seconds of music.
 
-![The mixer with the filter and echo knobs](docs/effects.png)
+Above the faders are two effects, which you can fold away. Drag a knob up for more of it, and double-click it for none:
+
+- **Filter** keeps only the low, middle or high notes: choose Low, Mid or Hi.
+- **Echo** repeats the sound on the beat of the song. Choose the time between two echoes, from 2/1 (two whole notes) to 1/64.
+
+On/Off above a knob switches the effect at once and keeps its settings. The keys are F for the filter, E for the echo and M to show or
+hide the mixer. The knobs are back at zero when the app starts.
+
+<img src="docs/effects.png" width="260" alt="The mixer: tempo, filter and echo, faders and the meter">
 
 ### Preparing a playlist
 
@@ -122,6 +129,7 @@ cannot be reached. Starting it a second time only opens the screen.
 | `karaoke/sound/` | `audio.py` | Recording, buffering, playing, and starting again after an interruption |
 | | `separator.py` | Removes the vocals with Demucs (`htdemucs`) |
 | | `effects.py` | The filter and the echo |
+| | `tempo.py` | The tempo of the song, for the echo |
 | | `loudness.py` | Mixes music, vocals and backing vocals at the volume of the original |
 | `karaoke/spotify/` | `timeline.py` | Links track and position to the captured sound |
 | | `transitions.py` | Notices a pause, another song and seeking |

@@ -1,6 +1,7 @@
 """Finds when each word is sung, by matching the known lyrics to the vocals that were filtered out."""
 
 from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from multiprocessing import get_context
 from pathlib import Path
 
@@ -115,9 +116,21 @@ class WordTimer:
         self._heard_to = 0.0  # second of the current song
         self._sung: dict[str, list] = {}  # per song: the stretches with singing
         self._live: dict[str, dict] = {}  # words found while playing, for this song and the one before
-        # In a process of its own, because working out a whole song would make the music stutter.
+        # In processes of their own, because this work would make the music stutter.
+        self._finder = self._new_process()
         self._timing = False  # whether the worker is giving times to lyrics that have none
-        self._worker = ProcessPoolExecutor(max_workers=1, mp_context=get_context("spawn"))
+        self._worker = self._new_process()
+
+    @staticmethod
+    def _new_process() -> ProcessPoolExecutor:
+        return ProcessPoolExecutor(max_workers=1, mp_context=get_context("spawn"))
+
+    def _find_words(self, *args) -> dict:
+        try:
+            return self._finder.submit(find_words, *args).result()
+        except BrokenProcessPool:
+            self._finder = self._new_process()
+            raise
 
     def shift(self, track_id: str) -> float:
         """Seconds the lines are sung later than their own times say."""
@@ -195,7 +208,8 @@ class WordTimer:
     def close(self):
         if self._track:
             self._keep()
-        self._worker.shutdown(wait=False, cancel_futures=True)
+        for process in (self._finder, self._worker):
+            process.shutdown(wait=False, cancel_futures=True)
 
     def _unbroken(self, timeline, track_id: str, position: float) -> int:
         """How many seconds back the song played on without a pause, seek or other track."""
@@ -219,7 +233,7 @@ class WordTimer:
                 self._time_lyrics(lines)
             return
         slack = SLACK if "shift" in self._songs.get(self._track) else UNSURE_SLACK
-        for key, word in find_words(scores, begin, lines, self.shift(self._track), slack, singing).items():
+        for key, word in self._find_words(scores, begin, lines, self.shift(self._track), slack, singing).items():
             known = self._found.get(key)
             if word and word[0] > begin + 0.1 and word[1] < end - MARGIN:
                 self._found[key] = word
