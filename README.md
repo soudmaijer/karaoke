@@ -107,4 +107,5 @@ geslapen of LRCLIB onbereikbaar is. Een tweede keer starten opent alleen het sch
 
 ## Licentie
 
-Het spraakmodel (`MahmoudAshraf/mms-300m-1130-forced-aligner`) mag alleen niet-commercieel worden gebruikt (CC-BY-NC).
+De code valt onder de [MIT-licentie](LICENSE). Het spraakmodel (`MahmoudAshraf/mms-300m-1130-forced-aligner`), dat de app
+zelf ophaalt, mag alleen niet-commercieel worden gebruikt (CC-BY-NC).
