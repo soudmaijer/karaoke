@@ -1,7 +1,10 @@
+import re
+from pathlib import Path
+
 import numpy as np
 import pytest
 
-from karaoke.sound.effects import MEMORY, NOTES, Effects
+from karaoke.sound.effects import EFFECTS, Echo, Effects, Setting
 from karaoke.sound.separator import SAMPLE_RATE
 
 BLOCK = 512
@@ -25,7 +28,7 @@ def loudness(sound):
 
 
 def turn(effects, filter=0.0, echo=0.0, mode="low", note="1/4", filter_on=True, echo_on=True):
-    effects.set(filter=filter, filter_mode=mode, filter_on=filter_on, echo=echo, echo_note=note, echo_on=echo_on)
+    effects.set([Setting("filter", mode, filter, filter_on), Setting("echo", note, echo, echo_on)])
     return effects
 
 
@@ -44,7 +47,7 @@ def test_the_filter_keeps_the_chosen_notes():
     assert kept("hi", 80) < 0.05 and kept("hi", 1000) < 0.15 and kept("hi", 8000) > 0.8
 
 
-@pytest.mark.parametrize("note", NOTES)
+@pytest.mark.parametrize("note", Echo.NOTES)
 def test_the_echo_comes_back_after_the_chosen_note(note):
     effects = turn(Effects(), echo=1, note=note)
     effects.tempo = 90
@@ -53,7 +56,7 @@ def test_the_echo_comes_back_after_the_chosen_note(note):
     sound[:20] = 0.5
     after = np.abs(run(effects, sound)[1000:, 0])
     first = 1000 + int(np.argmax(after > 0.2))
-    assert first / SAMPLE_RATE == pytest.approx(NOTES[note] * 60 / 90, abs=0.002)
+    assert first / SAMPLE_RATE == pytest.approx(Echo.NOTES[note] * 60 / 90, abs=0.002)
 
 
 def test_the_echo_follows_the_tempo_of_the_next_song():
@@ -62,7 +65,7 @@ def test_the_echo_follows_the_tempo_of_the_next_song():
     run(effects, tone(200))
     effects.tempo = 140
     run(effects, tone(200))
-    assert effects._delay / SAMPLE_RATE == pytest.approx(60 / 140, abs=0.001)
+    assert effects._playing[1]._delay / SAMPLE_RATE == pytest.approx(60 / 140, abs=0.001)
 
 
 def test_the_echo_dies_out_after_it_is_turned_off():
@@ -90,7 +93,7 @@ def test_moving_does_not_click_and_never_gets_too_loud():
 def test_blocks_of_any_length_work():
     sound = tone(440, 26)
     turn(Effects(), filter=0.5, echo=1).apply(sound)
-    assert len(sound) > MEMORY and np.isfinite(sound).all()
+    assert len(sound) > Echo.LINGERS and np.isfinite(sound).all()
     turn(Effects(), filter=0.5, echo=1).apply(sound[:1])
 
 
@@ -98,13 +101,17 @@ def test_blocks_of_any_length_work():
 def test_an_impossible_position_is_refused(wrong):
     with pytest.raises(ValueError):
         turn(Effects(), **wrong)
+    with pytest.raises(ValueError):
+        only("echo", "hall")
+    with pytest.raises(ValueError):
+        Effects().set([])
 
 
 def test_a_knob_stays_where_it_is_set():
     effects = turn(Effects(), filter=1)
     for _second in range(5):
         assert loudness(run(effects, tone(4000))) < 0.02
-    assert effects.as_dict()["filter"] == 1
+    assert effects.settings[0].amount == 1
 
 
 def test_switching_the_echo_off_ends_the_last_echoes_at_once_without_a_click():
@@ -145,7 +152,7 @@ def test_another_note_leaves_nothing_of_the_old_rhythm(before, after):
     heard = np.abs(np.concatenate([first, run(effects, sound[changed:])])[:, 0])
     settled = changed + int(0.07 * SAMPLE_RATE)  # after the short crossfade
     echoes = settled + np.flatnonzero(heard[settled:] > 0.01)
-    beat = NOTES[after] * 0.5 * SAMPLE_RATE  # without a tempo it counts at 120
+    beat = Echo.NOTES[after] * 0.5 * SAMPLE_RATE  # without a tempo it counts at 120
     assert len(echoes) or beat * 8 < settled
     assert all((place + 5) % beat < 40 for place in echoes)
 
@@ -156,3 +163,72 @@ def test_effects_do_not_distort_loud_music(ways):
     spectrum = np.abs(np.fft.rfft(sound * np.hanning(len(sound))))
     overtones = [spectrum[440 * number - 6 : 440 * number + 7].max() for number in range(1, 8)]
     assert np.linalg.norm(overtones[1:]) < 0.005 * overtones[0]
+
+
+def only(effect, option, amount=1.0, on=True):
+    effects = Effects()
+    effects.set([Setting(effect, option, amount, on), Setting("echo", "1/4")])
+    return effects
+
+
+@pytest.mark.parametrize(("option", "seconds"), [("room", 0.7), ("hall", 2.0), ("space", 5.0)])
+def test_a_larger_room_sounds_longer(option, seconds):
+    effects = only("reverb", option)
+    noise = np.random.default_rng(0).normal(0, 0.1, (SAMPLE_RATE, 2)).astype(np.float32)
+    run(effects, noise)
+    tail = np.concatenate([run(effects, SILENCE) for _ in range(3)])[:, 0]
+    level = [20 * np.log10(np.sqrt((tail[int(at * SAMPLE_RATE) :][:4410] ** 2).mean())) for at in (0.05, 0.05 + seconds / 4)]
+    assert 9 < level[0] - level[1] < 26  # 15 dB in a quarter of the time, sooner for high notes
+
+
+def test_the_flanger_moves_on_the_beat():
+    effects = only("flanger", "1/1")
+    effects.tempo = 120  # so once up and down takes 2 seconds
+    sound = np.random.default_rng(0).normal(0, 0.001, (5 * SAMPLE_RATE, 2)).astype(np.float32)
+    ticks = [second * SAMPLE_RATE for second in (1, 2, 3, 4)]
+    sound[ticks] = 0.8
+    result = np.abs(run(effects, sound)[:, 0])
+    delays = [5 + int(np.argmax(result[tick + 5 : tick + 1000])) for tick in ticks]
+    assert delays == pytest.approx([309, 18, 309, 18], abs=6)
+
+
+@pytest.mark.parametrize("effect", ["reverb", "flanger", "echo"])
+def test_effects_keep_the_loudness(effect):
+    noise = np.random.default_rng(0).normal(0, 0.1, (6 * SAMPLE_RATE, 2)).astype(np.float32)
+    result = run(only(effect, EFFECTS[effect].OPTIONS[0]), noise)
+    assert 0.8 < loudness(result) / loudness(noise) < 1.25
+
+
+@pytest.mark.parametrize("effect", EFFECTS)
+def test_every_effect_starts_and_stops_without_a_click(effect):
+    option = EFFECTS[effect].OPTIONS[0]
+    effects, parts = Effects(), []
+    for on, amount in ((True, 1), (False, 1), (True, 1), (True, 0), (True, 0.6)):
+        effects.set([Setting(effect, option, amount, on), Setting("echo", "1/4")])
+        parts.append(run(effects, tone(200, 0.5)))
+    assert np.abs(np.diff(np.concatenate(parts), axis=0)).max() < 0.06
+
+
+def test_a_knob_can_change_its_effect_while_playing():
+    effects, parts = Effects(), []
+    for effect in ("reverb", "flanger", "filter", "echo", "reverb"):
+        effects.set([Setting(effect, EFFECTS[effect].OPTIONS[0], 1.0), Setting("echo", "1/4")])
+        parts.append(run(effects, tone(200, 0.5)))
+        assert isinstance(effects._playing[0], EFFECTS[effect])
+    assert np.abs(np.diff(np.concatenate(parts), axis=0)).max() < 0.06
+
+
+@pytest.mark.parametrize("effect", ["reverb", "flanger"])
+def test_an_effect_that_is_off_is_gone(effect):
+    effects = only(effect, EFFECTS[effect].OPTIONS[0])
+    run(effects, tone(440))
+    effects.set([Setting(effect, EFFECTS[effect].OPTIONS[0], 1.0, on=False), Setting("echo", "1/4")])
+    run(effects, tone(440))
+    assert np.array_equal(run(effects, tone(440)), tone(440))
+
+
+def test_the_screen_offers_the_same_choices():
+    page = (Path(__file__).parents[1] / "karaoke" / "web" / "screen.html").read_text()
+    for name, effect in EFFECTS.items():
+        offered = re.search(rf"^  {name}: \[(.*)\],?$", page, re.MULTILINE).group(1)
+        assert set(re.findall(r"'([^']+)'", offered)) == set(effect.OPTIONS)

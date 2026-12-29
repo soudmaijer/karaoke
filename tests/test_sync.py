@@ -1,5 +1,6 @@
 from karaoke.lyrics.lrclib import best_match, parse_lrc
 from karaoke.spotify.timeline import Sample, Timeline, Track
+from karaoke.spotify.transitions import commands_for_next
 
 SONG = Track(id="a", title="A", artist="X", album="", duration=100)
 NEXT = Track(id="b", title="B", artist="X", album="", duration=100)
@@ -53,3 +54,9 @@ def test_words_after_a_label_and_ordinary_words_stay():
     texts = [line["text"] for line in parse_lrc(
         "[00:01.00] Refrein: Op mijn woonboot\n[00:02.00] Solo dans ik door\n[00:03.00] Versier de zaal\n[00:04.00] (Oh oh)")]
     assert texts == ["Op mijn woonboot", "Solo dans ik door", "Versier de zaal", "(Oh oh)"]
+
+
+def test_next_does_not_skip_a_song_that_spotify_already_started():
+    assert commands_for_next(heard=SONG, playing=SONG) == ["next track", "play"]
+    assert commands_for_next(heard=SONG, playing=NEXT) == ["set player position to 0", "play"]
+    assert commands_for_next(heard=None, playing=NEXT) == ["next track", "play"]

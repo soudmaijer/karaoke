@@ -1,26 +1,23 @@
-"""The filter and the echo of the mixer. Both stay as they are set, until the app stops."""
+"""The two effect knobs of the mixer. They stay as they are set, until the app stops."""
 
 import math
+from functools import lru_cache
+from typing import NamedTuple
 
 import numpy as np
-from scipy.signal import sosfilt
+from scipy.linalg import hadamard
+from scipy.signal import lfilter, sosfilt
 
 from karaoke.sound.separator import SAMPLE_RATE
 
-MODES = ("low", "mid", "hi")  # which notes the filter keeps
 LOW_PASS, HIGH_PASS = {"low": (18000, 250), "mid": (18000, 1500)}, {"hi": (25, 3500), "mid": (25, 700)}  # Hz: from closed knob to open
 RESONANCE = 0.707  # no peak at the edge, which would make some notes louder
-NOTES = {"2/1": 8, "1/1": 4, "1/2": 2, "1/4": 1, "1/8": 1 / 2, "1/16": 1 / 4, "1/32": 1 / 8, "1/64": 1 / 16}  # beats between two echoes
 USUAL_TEMPO = 120  # beats per minute, until the music tells
-MEMORY = 25 * SAMPLE_RATE  # frames: four repeats of the longest note in the slowest tempo
-REPEATS = 8  # after which an echo is too soft to hear
-ECHO = 0.6  # how loud the first echo is with the knob fully open
-FEEDBACK = 0.55  # how loud each echo is compared with the one before
 GLIDE = 0.05  # seconds, so turning a knob does not click
 LOUDEST = 0.98
 RECOVERY = 0.4  # seconds in which the volume comes back after a peak
 NOTHING = 1e-4
-BLOCK = 128  # frames: the filter moves in steps this small
+BLOCK = 128  # frames: the effects move in steps this small
 
 
 def filters_for(mode: str, amount: float) -> np.ndarray:
@@ -36,108 +33,56 @@ def filters_for(mode: str, amount: float) -> np.ndarray:
     return np.array(rows)
 
 
-class Effects:
+@lru_cache
+def ramp(frames: int) -> np.ndarray:
+    return np.linspace(0, 1, frames, dtype=np.float32)[:, None]
+
+
+class Effect:
+    OPTIONS: tuple[str, ...]  # the first one is the usual one
+
     def __init__(self):
-        self.filter = self.echo = 0.0  # 0 to 1
-        self.filter_mode, self.echo_note = "low", "1/4"
-        self.filter_on = self.echo_on = True
-        self.tempo = None  # beats per minute of what is playing now
-        self._mode = self.filter_mode
-        self._x = self._y = 0.0  # where the sound is now, on its way to the filter and the echo that are wanted
+        self.option = self.OPTIONS[0]
+        self.level = 0.0  # where the sound is now, on its way to the amount that is wanted
+
+    @property
+    def is_heard(self) -> bool:
+        return self.level > 0
+
+    def _glide(self, wanted: float, frames: int) -> np.ndarray:
+        """The level per frame."""
+        before, step = self.level, 1 - math.exp(-frames / (GLIDE * SAMPLE_RATE))
+        self.level = before + step * (wanted - before) if abs(wanted - before) > 0.002 else wanted
+        return before + (self.level - before) * ramp(frames)
+
+    def apply(self, sound: np.ndarray, amount: float, option: str, on: bool, tempo: float):
+        """Changes a block of sound in place. An effect that is off must be gone at once."""
+        raise NotImplementedError
+
+
+class Filter(Effect):
+    """Keeps only some of the notes."""
+
+    OPTIONS = ("low", "mid", "hi")
+
+    def __init__(self):
+        super().__init__()
         self._heard = np.zeros((2, 2, 2, 2))  # per filter the last two frames, newest first, that went in and came out
-        self._echo = np.zeros((MEMORY, 2), np.float32)
-        self._at = 0
-        self._quiet = MEMORY  # frames since something went into the echo
-        self._delay = self._next_delay = self._wanted_delay()
-        self._moved = 1.0  # from the one delay to the next
-        self._gain = 1.0
-        self._heard_echo = 1.0  # goes to 0 when the echo is switched off, so the last echoes are gone at once
 
-    def set(self, filter: float, filter_mode: str, filter_on: bool, echo: float, echo_note: str, echo_on: bool):
-        """An effect that is off keeps its position but is not heard."""
-        if not (math.isfinite(filter) and math.isfinite(echo) and filter_mode in MODES and echo_note in NOTES):
-            raise ValueError("not a position")
-        self.filter, self.echo = min(1.0, max(0.0, filter)), min(1.0, max(0.0, echo))
-        self.filter_mode, self.echo_note = filter_mode, echo_note
-        self.filter_on, self.echo_on = filter_on, echo_on
-
-    def as_dict(self) -> dict:
-        return {"filter": self.filter, "filterMode": self.filter_mode, "filterOn": self.filter_on,
-                "echo": self.echo, "echoNote": self.echo_note, "echoOn": self.echo_on, "tempo": self.tempo}
-
-    def _wanted_delay(self) -> int:
-        return round(NOTES[self.echo_note] * 60 / (self.tempo or USUAL_TEMPO) * SAMPLE_RATE)
-
-    def apply(self, sound: np.ndarray):
-        """Changes this block of sound in place."""
-        x, y = self.filter if self.filter_on else 0.0, self.echo if self.echo_on else 0.0
-        if self._mode != self.filter_mode:  # goes through the normal sound
-            if self._x:
-                x = 0.0
+    def apply(self, sound, amount, option, on, tempo):
+        wanted = amount if on else 0.0
+        if option != self.option:  # goes through the normal sound
+            if self.level:
+                wanted = 0.0
             else:
-                self._mode = self.filter_mode
-        if not (x or y or self._x or self._y or self._quiet < MEMORY or self._gain < 1):
-            return
-        for first in range(0, len(sound), BLOCK):
-            self._block(sound[first : first + BLOCK], x, y)
-
-    def _block(self, sound: np.ndarray, x: float, y: float):
-        step = 1 - math.exp(-len(sound) / (GLIDE * SAMPLE_RATE))
-        before_x, before_y = self._x, self._y
-        self._x, self._y = (now + step * (to - now) if abs(to - now) > 0.002 else to for now, to in ((before_x, x), (before_y, y)))
-        ramp = np.linspace(0, 1, len(sound), dtype=np.float32)[:, None]
-
-        if self._x or before_x:
-            filtered = self._filter(filters_for(self._mode, self._x or before_x), sound)
-            wet = [min(1.0, value / 0.1) for value in (before_x, self._x)]
-            amount = wet[0] + (wet[1] - wet[0]) * ramp
-            sound[:] = sound * (1 - amount) + filtered * amount
-        else:
+                self.option = option
+        if not (wanted or self.level):
             self._heard[:] = 0
-
-        if self._y or before_y or self._quiet < MEMORY:
-            level = before_y + (self._y - before_y) * ramp
-            self._add_echo(sound, level, ramp)
-            sound /= np.sqrt(1 + 0.5 * level**2)  # as loud as without the echo
-        self._limit(sound, ramp)
-
-    def _limit(self, sound: np.ndarray, ramp: np.ndarray):
-        """Turns the volume down for a moment at a peak. Rounding the peaks off would be heard as distortion."""
-        before, peak = self._gain, float(np.abs(sound).max())
-        back = min(1.0, before + len(sound) / (RECOVERY * SAMPLE_RATE))
-        self._gain = min(back, LOUDEST / peak) if peak > LOUDEST else back
-        sound *= before + (self._gain - before) * ramp
-        np.clip(sound, -1, 1, out=sound)
-
-    def _add_echo(self, sound: np.ndarray, level: np.ndarray, ramp: np.ndarray):
-        fade = len(sound) / (GLIDE * SAMPLE_RATE)
-        echo = self._repeats(self._delay, len(sound))
-        if self._moved >= 1 and abs(self._wanted_delay() - self._delay) > 0.01 * self._delay:
-            self._next_delay, self._moved = self._wanted_delay(), 0.0
-        if self._moved < 1:
-            before, self._moved = self._moved, min(1.0, self._moved + fade)
-            part = before + (self._moved - before) * ramp
-            echo = echo * (1 - part) + self._repeats(self._next_delay, len(sound)) * part
-            if self._moved >= 1:
-                self._delay = self._next_delay
-        new = sound * ECHO * level
-        self._echo[(self._at + np.arange(len(sound))) % MEMORY] = new
-        self._at = (self._at + len(sound)) % MEMORY
-        self._quiet = 0 if np.abs(new).max() > NOTHING else self._quiet + len(sound)
-
-        loud_before = self._heard_echo
-        self._heard_echo = 1.0 if self.echo_on else max(0.0, loud_before - fade)
-        sound += echo * (loud_before + (self._heard_echo - loud_before) * ramp)
-        if not self._heard_echo:
-            self._echo[:] = 0
-            self._quiet = MEMORY
-            self._y = 0.0
-
-    def _repeats(self, delay: int, frames: int) -> np.ndarray:
-        """Taken from the sound itself and not from earlier echoes, so after another choice nothing of the old rhythm is left."""
-        places = self._at + np.arange(frames)
-        count = min(REPEATS, MEMORY // delay)
-        return sum(self._echo[(places - number * delay) % MEMORY] * FEEDBACK ** (number - 1) for number in range(1, count + 1))
+            return
+        level = self._glide(wanted, len(sound))
+        filtered = self._filter(filters_for(self.option, float(level.max())), sound)
+        wet = np.minimum(1, level / 0.1)
+        sound[:] = sound * (1 - wet) + filtered * wet
 
     def _filter(self, rows: np.ndarray, sound: np.ndarray) -> np.ndarray:
         """Starts from the sound itself and not from the state of the previous filter, which would click."""
@@ -150,3 +95,206 @@ class Effects:
                 heard[:] = sound[:-3:-1], filtered[:-3:-1]
             sound = filtered
         return sound
+
+
+class Lingering(Effect):
+    """Adds something to the sound that goes on for a while after the knob is closed."""
+
+    LINGERS: int  # frames
+    ADDED = 0.5  # how much power it adds with the knob fully open: the whole becomes softer to make up for it
+
+    def __init__(self):
+        super().__init__()
+        self._quiet = self.LINGERS  # frames since something went in
+        self._volume = 1.0  # goes to 0 when it is switched off
+        self._forget()
+
+    @property
+    def is_heard(self):
+        return self.level > 0 or self._quiet < self.LINGERS
+
+    def apply(self, sound, amount, option, on, tempo):
+        self.option = option
+        wanted = amount if on else 0.0
+        if not (wanted or self.is_heard):
+            return
+        level = self._glide(wanted, len(sound))
+        sent = sound * level
+        self._quiet = 0 if np.abs(sent).max() > NOTHING else self._quiet + len(sound)
+        added = self._added(sent, tempo)
+        before = self._volume
+        self._volume = 1.0 if on else max(0.0, before - len(sound) / (GLIDE * SAMPLE_RATE))
+        sound += added * (before + (self._volume - before) * ramp(len(sound)))
+        sound /= np.sqrt(1 + self.ADDED * level**2)
+        if not self._volume:
+            self.level, self._quiet = 0.0, self.LINGERS
+        if not self.is_heard:
+            self._forget()
+
+    def _added(self, sent: np.ndarray, tempo: float) -> np.ndarray:
+        raise NotImplementedError
+
+    def _forget(self):
+        raise NotImplementedError
+
+
+class Echo(Lingering):
+    """Repeats the sound on the beat."""
+
+    NOTES = {"1/4": 1, "2/1": 8, "1/1": 4, "1/2": 2, "1/8": 1 / 2, "1/16": 1 / 4, "1/32": 1 / 8, "1/64": 1 / 16}  # beats between two echoes
+    OPTIONS = tuple(NOTES)
+    LINGERS = 25 * SAMPLE_RATE  # four repeats of the longest note in the slowest tempo
+    REPEATS = 8  # after which an echo is too soft to hear
+    FIRST, NEXT = 0.6, 0.55  # how loud the first echo is, and each one compared with the one before
+
+    def __init__(self):
+        super().__init__()
+        self._delay = self._next_delay = None
+        self._moved = 1.0  # from the one delay to the next
+
+    def _forget(self):
+        self._sent = np.zeros((self.LINGERS, 2), np.float32)
+        self._at = 0
+
+    def _added(self, sent, tempo):
+        frames, wanted = len(sent), round(self.NOTES[self.option] * 60 / tempo * SAMPLE_RATE)
+        self._delay = self._delay or wanted
+        echo = self._repeats(self._delay, frames)
+        if self._moved >= 1 and abs(wanted - self._delay) > 0.01 * self._delay:
+            self._next_delay, self._moved = wanted, 0.0
+        if self._moved < 1:
+            before, self._moved = self._moved, min(1.0, self._moved + frames / (GLIDE * SAMPLE_RATE))
+            part = before + (self._moved - before) * ramp(frames)
+            echo = echo * (1 - part) + self._repeats(self._next_delay, frames) * part
+            if self._moved >= 1:
+                self._delay = self._next_delay
+        self._sent[(self._at + np.arange(frames)) % self.LINGERS] = sent * self.FIRST
+        self._at = (self._at + frames) % self.LINGERS
+        return echo
+
+    def _repeats(self, delay: int, frames: int) -> np.ndarray:
+        """Taken from the sound itself and not from earlier echoes, so after another choice nothing of the old rhythm is left."""
+        places = self._at + np.arange(frames)
+        count = min(self.REPEATS, self.LINGERS // delay)
+        return sum(self._sent[(places - number * delay) % self.LINGERS] * self.NEXT ** (number - 1) for number in range(1, count + 1))
+
+
+class Reverb(Lingering):
+    """The sound of a room: sixteen delays that keep feeding each other, softer every time."""
+
+    SECONDS = {"hall": 2.0, "room": 0.7, "space": 5.0}  # until it is a thousand times softer
+    OPTIONS = tuple(SECONDS)
+    LINGERS = 8 * SAMPLE_RATE
+    DELAYS = np.array([743, 829, 953, 1069, 1187, 1301, 1433, 1559, 1693, 1823, 1951, 2089, 2239, 2389, 2543, 2711])  # frames, primes: no ringing
+    MEMORY = 4096  # frames, more than the longest delay and a block
+    MIXING = (hadamard(16) / 4).astype(np.float32)
+    DULL = 0.35  # high notes die out sooner, as in a real room
+    WET = 0.75
+
+    def _forget(self):
+        self._lines = np.zeros((self.MEMORY, 16), np.float32)
+        self._soft = np.zeros((1, 16))
+        self._at = 0
+
+    def _added(self, sent, tempo):
+        places = self._at + np.arange(len(sent))
+        heard = self._lines[(places[:, None] - self.DELAYS) % self.MEMORY, np.arange(16)]
+        heard, self._soft = lfilter([1 - self.DULL], [1, -self.DULL], heard, axis=0, zi=self._soft)
+        remains = 10 ** (-3 * self.DELAYS / (self.SECONDS[self.option] * SAMPLE_RATE))
+        entering = np.tile(sent, 8) * np.sqrt(1 - remains**2)  # as loud in a large room as in a small one
+        self._lines[places % self.MEMORY] = (heard @ self.MIXING) * remains + entering
+        self._at = (self._at + len(sent)) % self.MEMORY
+        return self.WET * np.stack([heard[:, 0::2].sum(axis=1), heard[:, 1::2].sum(axis=1)], axis=1) / math.sqrt(8) * 2
+
+
+class Flanger(Lingering):
+    """Mixes the sound with itself, a few thousandths of a second later, and moves that time up and down on the beat."""
+
+    NOTES = {"2/1": 8, "4/1": 16, "1/1": 4, "1/2": 2, "1/4": 1}  # beats for once up and down
+    OPTIONS = tuple(NOTES)
+    SHORTEST, LONGEST = 0.0004 * SAMPLE_RATE, 0.007 * SAMPLE_RATE  # frames
+    REPEATS, NEXT = 4, 0.55
+    LINGERS = 2048  # frames, more than the longest delay times the repeats, and a block
+    DEPTH = 0.8
+    ADDED = 0.9
+
+    def _forget(self):
+        self._sent = np.zeros((self.LINGERS, 2), np.float32)
+        self._at = 0
+        self._turn = 0.0  # 0 to 1: how far it is on its way up and down
+
+    def _added(self, sent, tempo):
+        places = self._at + np.arange(len(sent))
+        self._sent[places % self.LINGERS] = sent
+        turns = self._turn + np.arange(len(sent)) * tempo / 60 / self.NOTES[self.option] / SAMPLE_RATE
+        self._turn = (self._turn + len(sent) * tempo / 60 / self.NOTES[self.option] / SAMPLE_RATE) % 1
+        added = np.zeros_like(sent)
+        for side, ahead in enumerate((0, 0.15)):  # not the same left and right, which makes it wide
+            height = (1 - np.cos(2 * np.pi * (turns + ahead))) / 2
+            delays = self.SHORTEST * (self.LONGEST / self.SHORTEST) ** height
+            for number in range(1, self.REPEATS + 1):
+                exact = places - number * delays
+                whole = np.floor(exact).astype(int)
+                rest = (exact - whole).astype(np.float32)
+                line = self._sent[:, side]
+                added[:, side] += self.NEXT ** (number - 1) * (line[whole % self.LINGERS] * (1 - rest) + line[(whole + 1) % self.LINGERS] * rest)
+        self._at = (self._at + len(sent)) % self.LINGERS
+        return self.DEPTH * added
+
+
+EFFECTS = {"filter": Filter, "echo": Echo, "reverb": Reverb, "flanger": Flanger}
+
+
+class Setting(NamedTuple):
+    effect: str
+    option: str
+    amount: float = 0.0  # 0 to 1
+    on: bool = True  # a knob that is off keeps its settings but is not heard
+
+
+class Effects:
+    """Two knobs, one after the other. Each has one effect at a time."""
+
+    def __init__(self):
+        self.settings = (Setting("filter", "low"), Setting("echo", "1/4"))
+        self.tempo = None  # beats per minute of what is playing now
+        self._playing = [EFFECTS[setting.effect]() for setting in self.settings]
+        self._gain = 1.0
+
+    def set(self, settings: list[Setting]):
+        if len(settings) != len(self.settings):
+            raise ValueError("one setting per knob")
+        for setting in settings:
+            if setting.effect not in EFFECTS or setting.option not in EFFECTS[setting.effect].OPTIONS or not math.isfinite(setting.amount):
+                raise ValueError(f"not a setting: {setting}")
+        self.settings = tuple(setting._replace(amount=min(1.0, max(0.0, setting.amount))) for setting in settings)
+
+    def as_dict(self) -> dict:
+        return {"effects": [setting._asdict() for setting in self.settings], "tempo": self.tempo}
+
+    def apply(self, sound: np.ndarray):
+        """Changes this sound in place."""
+        settings, tempo = self.settings, self.tempo or USUAL_TEMPO
+        for knob, setting in enumerate(settings):
+            if not isinstance(self._playing[knob], EFFECTS[setting.effect]) and not self._playing[knob].is_heard:
+                self._playing[knob] = EFFECTS[setting.effect]()
+        if self._gain == 1 and not any(
+            effect.is_heard or (setting.on and setting.amount) for effect, setting in zip(self._playing, settings)
+        ):
+            return
+        for first in range(0, len(sound), BLOCK):
+            block = sound[first : first + BLOCK]
+            for effect, setting in zip(self._playing, settings):
+                if isinstance(effect, EFFECTS[setting.effect]):
+                    effect.apply(block, setting.amount, setting.option, setting.on, tempo)
+                else:  # makes room for the effect that was chosen
+                    effect.apply(block, 0.0, effect.option, False, tempo)
+            self._limit(block)
+
+    def _limit(self, sound: np.ndarray):
+        """Turns the volume down for a moment at a peak. Rounding the peaks off would be heard as distortion."""
+        before, peak = self._gain, float(np.abs(sound).max())
+        back = min(1.0, before + len(sound) / (RECOVERY * SAMPLE_RATE))
+        self._gain = min(back, LOUDEST / peak) if peak > LOUDEST else back
+        sound *= before + (self._gain - before) * ramp(len(sound))
+        np.clip(sound, -1, 1, out=sound)

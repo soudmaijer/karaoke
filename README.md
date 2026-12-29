@@ -1,7 +1,7 @@
 # Karaoke
 
-Sing along with any song in Spotify. The app removes the vocals live and shows the lyrics in the browser, colouring each word
-as it is sung. No audio is saved.
+Sing along with any song in Spotify. The app removes the vocals live and shows the lyrics in a window of its own or in the
+browser, colouring each word as it is sung. No audio is saved.
 
 ![The House of the Rising Sun: the line is coloured word by word, with the mixer at the bottom right](docs/singing.png)
 
@@ -12,12 +12,14 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Any song in Spotify.** Also requests the app has never heard before.
 - **No singer.** The vocals are removed live. Faders set how much you still hear of the lead and backing vocals.
 - **Lyrics that follow the voice.** Every word is coloured as it is sung, and corrected while the song plays.
-- **Effects.** A filter and an echo that follows the beat, like on the mixer of a DJ, with a meter and the tempo of the song.
+- **Effects.** Two knobs with a filter, echo, reverb or flanger on the beat, like on the mixer of a DJ, with a meter and the tempo of
+  the song.
 - **Duets.** Take turns with the original singer, per line or per two lines.
 - **Countdown.** You know exactly when to start.
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
 - **Prepare a party.** It learns a whole playlist in silence beforehand.
 - **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
+- **An app of its own.** With its own window, buttons for pause and the next song, and keys you can choose.
 - **Dutch or English.** Choose the language in the menu.
 - **Private.** The sound stays on your Mac and is never saved.
 
@@ -31,7 +33,10 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
    During the whole intro a bar runs empty until the moment you start.
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
 
-Pausing in Spotify is heard within a second. When you choose another song, the old one stops and the new one is made ready. A
+The Spotify button at the top right opens Spotify to choose a song. The buttons beside the title pause the music and
+go to the next song, and so do the space bar and the N key. Pausing in Spotify works too, within a second.
+
+When you choose another song, the old one stops and the new one is made ready. A
 green dot before the title means lyrics were found; click the title for details. Beside it you see how long the song has played and what is left. Without lyrics the music simply plays on.
 
 If the lyrics are out of step, adjust them with the left and right arrow keys, or with Later and Earlier in the menu at the
@@ -55,15 +60,20 @@ the computer sings on. The chevron or the M key hides the mixer and brings it ba
 The meter between the faders shows how loud the sound is, left and right. The display at the top shows the tempo in beats per minute
 (BPM). Finding it takes about 5 seconds of music.
 
-Above the faders are two effects, which you can fold away. Drag a knob up for more of it, and double-click it for none:
+Above the faders are two effect knobs, which you can fold away. Choose the effect below a knob and its variant above it. Drag the knob
+up for more of the effect, and double-click it for none.
 
-- **Filter** keeps only the low, middle or high notes: choose Low, Mid or Hi.
-- **Echo** repeats the sound on the beat of the song. Choose the time between two echoes, from 2/1 (two whole notes) to 1/64.
+| Effect | What it does | Variants |
+|---|---|---|
+| Filter | Keeps only some of the notes | Low, Mid, Hi |
+| Echo | Repeats the sound on the beat | From 2/1 (two whole notes) to 1/64 between two echoes |
+| Reverb | The sound of a room | Room, Hall, Space |
+| Flanger | A sweeping sound, like a jet passing by | From 4/1 to 1/4 for one sweep |
 
-On/Off above a knob switches the effect at once and keeps its settings. The keys are F for the filter, E for the echo and M to show or
-hide the mixer. The knobs are back at zero when the app starts.
+On/Off above a knob switches the effect at once and keeps its settings. The 1 key does this for the left knob, 2 for the right one, and
+M shows or hides the mixer. You can choose other keys in the menu, also for pause and the next song. The knobs are back at zero when the app starts.
 
-<img src="docs/effects.png" width="260" alt="The mixer: tempo, filter and echo, faders and the meter">
+<img src="docs/effects.png" width="260" alt="The mixer: tempo, two effect knobs, faders and the meter">
 
 ### Preparing a playlist
 
@@ -80,15 +90,22 @@ also work without preparation.
 
 ## Getting started
 
+    ./install-app.sh         # makes Karaoke.app in the Applications folder of your home folder
+
+Open Karaoke like any other app. It has a window of its own, full screen with Ctrl+Cmd+F, and everything stops when you close it. The app
+runs the code in this folder, so run the script again after moving the folder.
+
+You can also start it from a terminal, with the screen in the browser:
+
     ./run.sh                 # starts the app and opens http://127.0.0.1:8765
     ./run.sh --no-browser    # does not open the screen
     uv run pytest            # tests
 
 The first time, the app downloads its models (over 2 GB in total; one of them after the first complete song). macOS also asks for permission to record system audio and
-to control Spotify. If the status in the terminal stays on "stil" (silent), give your terminal access in System Settings >
+to control Spotify. If the lyrics do not start, give Karaoke (or your terminal) access in System Settings >
 Privacy & Security > Screen & System Audio Recording.
 
-Then play a song in Spotify. Stop the app with Ctrl-C; Spotify can then be heard as usual again.
+Then play a song in Spotify. Stop the app by closing the window, or with Ctrl-C in the terminal; Spotify can then be heard as usual again.
 
 ## System requirements
 
@@ -109,6 +126,9 @@ Mac works as long as this stays well below one second; the terminal shows it as 
 The app is built to carry on by itself when Spotify restarts, the sound moves to another device, the Mac has slept or LRCLIB
 cannot be reached. Starting it a second time only opens the screen.
 
+When Karaoke.app stops by itself, the window shows the last messages and Cmd+R starts it again. All messages are in
+`~/Library/Logs/Karaoke.log`.
+
 ## How it works
 
 ![Diagram: the sound goes from Spotify through capture, Demucs and the mixer to the speaker. The vocals and the lyrics together give the time of every word, which the screen uses](docs/how-it-works.svg)
@@ -128,8 +148,8 @@ cannot be reached. Starting it a second time only opens the screen.
 | `karaoke/` | `app.py` | Connects everything |
 | `karaoke/sound/` | `audio.py` | Recording, buffering, playing, and starting again after an interruption |
 | | `separator.py` | Removes the vocals with Demucs (`htdemucs`) |
-| | `effects.py` | The filter and the echo |
-| | `tempo.py` | The tempo of the song, for the echo |
+| | `effects.py` | The filter, echo, reverb and flanger |
+| | `tempo.py` | The tempo of the song, for the effects |
 | | `loudness.py` | Mixes music, vocals and backing vocals at the volume of the original |
 | `karaoke/spotify/` | `timeline.py` | Links track and position to the captured sound |
 | | `transitions.py` | Notices a pause, another song and seeking |
@@ -142,6 +162,7 @@ cannot be reached. Starting it a second time only opens the screen.
 | `karaoke/web/` | `server.py`, `screen.html` | The screen, only reachable from this computer |
 | `refiner/` | `align.py` | Runs HyperSync, with packages of its own |
 | `native/` | `capture.swift` | Records the sound of an app and mutes that app |
+| | `window.swift` | Karaoke.app: the window, which starts and stops the karaoke |
 | `tests/` | | Tests, without Spotify, models or internet |
 
 ### What is stored

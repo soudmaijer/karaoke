@@ -7,13 +7,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+from karaoke.sound.effects import Setting
+
 PORT = 8765
 URL = f"http://127.0.0.1:{PORT}"
 METER_PAUSE = 0.05  # seconds
 PAGE = Path(__file__).parent / "screen.html"
 
 
-def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, get_loudness) -> str:
+def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control_spotify, get_loudness) -> str:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             url = urlparse(self.path)
@@ -30,16 +32,18 @@ def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, get_lou
 
         def do_POST(self):
             # Only our own page may change something, not another site that is open in the browser.
-            if self.path not in ("/levels", "/prepare", "/effects") or self.headers.get("Origin") != URL:
+            if self.path not in ("/levels", "/prepare", "/effects", "/spotify") or self.headers.get("Origin") != URL:
                 self.send_error(403)
                 return
             try:
                 wanted = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length", 0)), 1000)))
                 if self.path == "/prepare":
                     set_preparing(wanted["on"] is True)
+                elif self.path == "/spotify":
+                    control_spotify(str(wanted["do"]))
                 elif self.path == "/effects":
-                    set_effects(filter=float(wanted["filter"]), filter_mode=str(wanted["filterMode"]), filter_on=wanted["filterOn"] is True,
-                                echo=float(wanted["echo"]), echo_note=str(wanted["echoNote"]), echo_on=wanted["echoOn"] is True)
+                    set_effects([Setting(effect=str(knob["effect"]), option=str(knob["option"]), amount=float(knob["amount"]),
+                                         on=knob["on"] is True) for knob in wanted["effects"]])
                 else:
                     set_levels(lead=float(wanted["lead"]), backing=float(wanted["backing"]), duet=int(wanted["duet"]))
             except (ValueError, KeyError, TypeError):

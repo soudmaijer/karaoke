@@ -71,14 +71,19 @@
   #mixer { position: absolute; right: 32px; bottom: 20px; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
            background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   #showMixer { position: absolute; right: 32px; display: flex; align-items: center; gap: 8px }
-  #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 -4px auto }
-  #showMixer svg, #hideMixer svg, #showMenu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+  #transport { display: flex; gap: 6px; margin: -4px 0 -4px 12px }
+  #transport[hidden] { display: none }
+  #transport button { display: grid; padding: 8px 10px }
+  #transport svg { fill: currentColor }
+  #pause.paused .playing, #pause:not(.paused) .paused { display: none }
+  #openSpotify { margin: -4px 0 -4px auto }
+  #openSpotify.wanted { color: #10131c; background: #ffd34d }
+  #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
+  #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
   .effect { flex: 1; display: grid; gap: 10px }
   .switch { padding: 4px 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; color: #9aa3b8; background: #0b0d14; box-shadow: inset 0 0 0 1px #333b50 }
   .switch[aria-pressed=true] { color: #10131c; background: #ffd34d; box-shadow: 0 0 12px #ffd34d66 }
   .switch[aria-pressed=false] ~ * { opacity: .4 }
-  .effect select { justify-self: center; appearance: none; width: 60px; padding: 2px 0; border-radius: 4px; font-size: 15px; text-align: center; text-align-last: center; background: #0b0d14; color: #ffd34d }
-  .effect select:hover { background: #262c3d }
   #meter { align-self: end; display: grid; grid-template-columns: 6px 1fr 6px; gap: 2px 3px; width: 50px; text-align: center; color: #9aa3b8 }
   #meter b { height: 6px; border-radius: 1px; opacity: .16; background: var(--light) }
   #meter b.lit { opacity: 1; box-shadow: 0 0 5px var(--light) }
@@ -96,6 +101,8 @@
   #showEffects svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; transition: rotate .2s }
   #showEffects[aria-expanded=false] { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50; border-radius: 0 }
   #showEffects[aria-expanded=false] svg { rotate: -90deg }
+  .effect .option { justify-self: center; width: 76px }
+  .effect .choice { min-width: 0 }
   #knobs { display: flex; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50 }
   .knob { flex: 1; display: grid; justify-items: center; gap: 6px; cursor: ns-resize; touch-action: none; user-select: none; border-radius: 6px }
   .knob:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px }
@@ -112,8 +119,11 @@
   #menu p { margin-top: 10px; font-size: 14px; line-height: 1.4 }
   #menu p + h2 { margin-top: 18px; padding-top: 16px; border-top: 1px solid #333b50 }
   #menu button { background: #333b50 }
+  #keys { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center }
+  #menu #keys button { min-width: 64px; padding: 4px 8px; font-size: 15px; border-radius: 4px; color: #ffd34d; background: #0b0d14 }
+  #menu #keys button.waiting { color: #10131c; background: #ffd34d }
+  #menu { max-height: calc(100vh - 92px); overflow-y: auto }
   #prepare, #language { width: 100% }
-  #language { background: #333b50 }
   #offset { font-variant-numeric: tabular-nums }
   #lock { position: absolute; left: 50%; top: -1px; translate: -50% 0; padding: 4px; background: none; color: #9aa3b8 }
   #lock:hover { background: #262c3d }
@@ -136,7 +146,6 @@
   #mixer input::-moz-range-thumb { width: 44px; height: 26px; border-radius: 4px; border: 1px solid #0b0d14;
     background: linear-gradient(#e8ebf2, #aab2c4 44%, #d99a00 44% 56%, #aab2c4 56%, #7d869b); box-shadow: 0 3px 6px #000a }
   #turns { justify-content: space-between; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid #333b50; font-size: 16px }
-  #turns select { padding: 6px 4px; font-size: 15px }
   #mixer input:active { cursor: grabbing }
   #mixer input:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px; border-radius: 6px }
   select { font: inherit; color: #fff; background: #262c3d; border: 0; border-radius: 8px; padding: 6px 10px }
@@ -146,10 +155,16 @@
                                                 color: var(--sing) }
   #lines p.human:is(.now, .next)::before { content: var(--human) }
   #lines p.computer:is(.now, .next)::before { content: var(--computer) }
+  select { appearance: none; padding: 4px 20px 4px 8px; border: 0; border-radius: 4px; font: inherit; font-size: 15px; text-align: center; text-align-last: center; cursor: pointer;
+           color: #ffd34d; background: #0b0d14 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd34d' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 6px center / 10px }
+  select:hover { background-color: #1b2030 }
+  select:focus-visible { outline: 2px solid #ffd34d; outline-offset: 1px }
   output { width: 3.2em; color: #fff; font-variant-numeric: tabular-nums }
   @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } }
 </style>
-<header><button id="song" popovertarget="details" data-title="details" disabled><strong id="title">Karaoke</strong><span id="artist"></span></button><div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div><span id="problem" role="status"></span>
+<header><button id="song" popovertarget="details" data-title="details" disabled><strong id="title">Karaoke</strong><span id="artist"></span></button>
+  <div id="transport"><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
+  <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div><span id="problem" role="status"></span>
   <div id="details" popover><dl>
     <dt data-text="lyrics"></dt><dd id="source"></dd>
     <dt data-text="followed"></dt><dd id="followed"></dd>
@@ -157,6 +172,7 @@
     <dt data-text="tempo"></dt><dd id="tempo"></dd>
     <dt data-text="duration"></dt><dd id="duration"></dd>
   </dl></div>
+  <button id="openSpotify" data-title="openSpotify" data-label="openSpotify">Spotify</button>
   <button id="showMenu" popovertarget="menu" data-title="menu" data-label="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div id="menu" popover>
     <h2 data-text="lyrics"></h2>
@@ -165,24 +181,29 @@
     <h2 data-text="playlist"></h2>
     <button id="prepare" data-text="prepare"></button>
     <p data-text="prepareHelp"></p>
+    <h2 data-text="keys"></h2>
+    <div id="keys"><span data-text="leftEffect"></span><button data-action="left"></button><span data-text="rightEffect"></span><button data-action="right"></button><span data-text="mixer"></span><button data-action="mixer"></button><span data-text="pause"></span><button data-action="pause"></button><span data-text="next"></span><button data-action="next"></button></div>
+    <p data-text="keysHelp"></p>
     <h2 data-text="language"></h2>
     <select id="language" data-label="language"><option value="nl">Nederlands</option><option value="en">English</option></select>
   </div>
 </header>
 <main><div id="buffer" hidden><p id="bufferTitle"></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="countdownBar" aria-hidden="true"><div></div></div><div id="lines"></div><div id="message" data-text="playSomething"></div></main>
 <footer>
-  <button id="showMixer" data-title="show" data-label="showMixer" hidden><span data-text="mixer"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+  <button id="showMixer" data-title="show" data-key="mixer" data-label="showMixer" hidden><span data-text="mixer"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
   <div id="mixer">
-    <button id="hideMixer" data-title="hide" data-label="hideMixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+    <button id="hideMixer" data-title="hide" data-key="mixer" data-label="hideMixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
     <div id="tempoShown" data-title="tempo"><strong id="bpm">---</strong><span>BPM</span></div>
     <button id="showEffects" aria-controls="knobs"><span data-text="effects"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
     <div id="knobs">
-    <div class="effect"><button class="switch" id="filterOn" data-title="filterOnHelp" data-label="filterOnHelp"></button>
-    <select id="filterMode" data-title="filterModeHelp" data-label="filterModeHelp"><option value="low">Low</option><option value="mid">Mid</option><option value="hi">Hi</option></select>
-    <div class="knob" id="filter" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="filterHelp" data-label="filter"><i></i><span data-text="filter"></span></div></div>
-    <div class="effect"><button class="switch" id="echoOn" data-title="echoOnHelp" data-label="echoOnHelp"></button>
-    <select id="echoNote" data-title="echoNoteHelp" data-label="echoNoteHelp"><option>2/1</option><option>1/1</option><option>1/2</option><option>1/4</option><option>1/8</option><option>1/16</option><option>1/32</option><option>1/64</option></select>
-    <div class="knob" id="echo" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="echoHelp" data-label="echo"><i></i><span data-text="echo"></span></div></div>
+    <div class="effect"><button class="switch" data-title="leftOn" data-key="left" data-label="leftOn"></button>
+    <select class="option" data-title="optionHelp" data-label="optionHelp"></select>
+    <div class="knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="knobHelp" data-label="knobHelp"><i></i></div>
+    <select class="choice" data-title="choiceHelp" data-label="choiceHelp"></select></div>
+    <div class="effect"><button class="switch" data-title="rightOn" data-key="right" data-label="rightOn"></button>
+    <select class="option" data-title="optionHelp" data-label="optionHelp"></select>
+    <div class="knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="knobHelp" data-label="knobHelp"><i></i></div>
+    <select class="choice" data-title="choiceHelp" data-label="choiceHelp"></select></div>
     </div>
     <div id="faders">
     <button id="lock" data-title="lockHelp" data-label="lockHelp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="open" d="M8 11V7a4 4 0 0 1 7.5-2"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
@@ -202,10 +223,13 @@ const TEXTS = {
     details: 'Details van het nummer', followed: 'Woorden gevolgd', wordsOf: (heard, all) => `${heard} van ${all}`, album: 'Album', duration: 'Duur',
     menu: 'Menu', lyrics: 'Tekst', later: 'Later', earlier: 'Eerder', arrows: 'Of met de pijltjes links en rechts.', playlist: 'Afspeellijst',
     prepare: 'Voorbereiden', prepareHelp: 'Speel een lijst vooraf stil af, zodat de app alle nummers leert.', language: 'Taal',
-    mixer: 'Mengpaneel', show: 'Tonen (M)', hide: 'Verbergen (M)', showMixer: 'Mengpaneel tonen', hideMixer: 'Mengpaneel verbergen',
+    mixer: 'Mengpaneel', show: 'Tonen', hide: 'Verbergen', showMixer: 'Mengpaneel tonen', hideMixer: 'Mengpaneel verbergen',
     lead: 'Zang', leadHelp: 'De hoofdzanger, meestal midden in het geluid', backing: 'Koortjes', backingHelp: 'Stemmen aan de zijkanten van het geluid',
-    filter: 'Filter', filterHelp: 'Sleep omhoog voor meer filter. Dubbelklik is nul.', filterModeHelp: 'Welke tonen je overhoudt',
-    echo: 'Echo', echoHelp: 'Sleep omhoog voor meer echo. Dubbelklik is nul.', echoNoteHelp: 'De tijd tussen twee echo\'s, in de maat van het nummer', tempo: 'Tempo', effects: 'Effecten', lockHelp: 'Zang en koortjes samen bewegen', filterOnHelp: 'Filter aan of uit (F)', echoOnHelp: 'Echo aan of uit (E)',
+    knobHelp: 'Sleep omhoog voor meer effect. Dubbelklik is nul.', choiceHelp: 'Kies een effect voor deze knop', optionHelp: 'Soort of maat van het effect',
+    leftOn: 'Linkereffect aan of uit', rightOn: 'Rechtereffect aan of uit', openSpotify: 'Open Spotify om een nummer te kiezen', keys: 'Toetsen', leftEffect: 'Linkereffect', rightEffect: 'Rechtereffect', pressKey: 'Druk...',
+    pause: 'Pauze of verder', next: 'Volgend nummer', space: 'Spatie',
+    keysHelp: 'Klik op een toets en druk op de nieuwe.',
+    tempo: 'Tempo', effects: 'Effecten', lockHelp: 'Zang en koortjes samen bewegen', 
     duet: 'Duet', duetHelp: 'De computer zingt de eerste regel met de originele zang, jij de volgende', duetOff: 'Uit', duetLine: 'Per regel',
     duetTwoLines: 'Per 2 regels', human: 'Jij', computer: 'Computer', countdown: ['Ben je klaar?', 'Keel gesmeerd?', "Let's go!"],
     sources: { loading: 'Songtekst zoeken', found: 'Songtekst gevonden', missing: 'Geen songtekst gevonden', error: 'Songtekst ophalen mislukt' },
@@ -223,10 +247,13 @@ const TEXTS = {
     details: 'Details of the song', followed: 'Words followed', wordsOf: (heard, all) => `${heard} of ${all}`, album: 'Album', duration: 'Length',
     menu: 'Menu', lyrics: 'Lyrics', later: 'Later', earlier: 'Earlier', arrows: 'Or use the left and right arrow keys.', playlist: 'Playlist',
     prepare: 'Prepare', prepareHelp: 'Play a list in silence beforehand, so the app learns every song.', language: 'Language',
-    mixer: 'Mixer', show: 'Show (M)', hide: 'Hide (M)', showMixer: 'Show the mixer', hideMixer: 'Hide the mixer',
+    mixer: 'Mixer', show: 'Show', hide: 'Hide', showMixer: 'Show the mixer', hideMixer: 'Hide the mixer',
     lead: 'Vocals', leadHelp: 'The lead singer, usually in the middle of the sound', backing: 'Backing', backingHelp: 'Voices at the sides of the sound',
-    filter: 'Filter', filterHelp: 'Drag up for more filter. Double-click is zero.', filterModeHelp: 'Which notes to keep',
-    echo: 'Echo', echoHelp: 'Drag up for more echo. Double-click is zero.', echoNoteHelp: 'The time between two echoes, on the beat of the song', tempo: 'Tempo', effects: 'Effects', lockHelp: 'Move vocals and backing together', filterOnHelp: 'Filter on or off (F)', echoOnHelp: 'Echo on or off (E)',
+    knobHelp: 'Drag up for more of the effect. Double-click is zero.', choiceHelp: 'Choose an effect for this knob', optionHelp: 'Kind or timing of the effect',
+    leftOn: 'Left effect on or off', rightOn: 'Right effect on or off', openSpotify: 'Open Spotify to choose a song', keys: 'Keys', leftEffect: 'Left effect', rightEffect: 'Right effect', pressKey: 'Press...',
+    pause: 'Pause or play', next: 'Next song', space: 'Space',
+    keysHelp: 'Click a key and press the new one.',
+    tempo: 'Tempo', effects: 'Effects', lockHelp: 'Move vocals and backing together', 
     duet: 'Duet', duetHelp: 'The computer sings the first line with the original vocals, you sing the next', duetOff: 'Off', duetLine: 'Per line',
     duetTwoLines: 'Per 2 lines', human: 'You', computer: 'Computer', countdown: ['Are you ready?', 'Warmed up?', "Let's go!"],
     sources: { loading: 'Finding lyrics', found: 'Lyrics found', missing: 'No lyrics found', error: 'Getting the lyrics failed' },
@@ -257,51 +284,65 @@ addEventListener('keydown', e => { if (['range', 'select-one'].includes(e.target
 const sliders = { lead: $('lead'), backing: $('backing') }
 let levelsChanged = 0
 
-const knobs = { filter: 0, echo: 0 } // in percent
-const choices = { filterMode: $('filterMode'), echoNote: $('echoNote') }
-const switches = { filterOn: true, echoOn: true }
+const EFFECTS = { // the same choices as in effects.py
+  filter: ['low', 'mid', 'hi'],
+  echo: ['2/1', '1/1', '1/2', '1/4', '1/8', '1/16', '1/32', '1/64'],
+  reverb: ['room', 'hall', 'space'],
+  flanger: ['4/1', '2/1', '1/1', '1/2', '1/4'],
+}
+const capital = name => name[0].toUpperCase() + name.slice(1)
+const chosen = { filter: 'low', echo: '1/4', reverb: 'hall', flanger: '2/1' } // the last option of each effect
+let effects = [{ effect: 'filter', option: 'low', amount: 0, on: true }, { effect: 'echo', option: '1/4', amount: 0, on: true }]
+const knobs = [...document.querySelectorAll('.effect')].map(box =>
+  ({ power: box.querySelector('.switch'), option: box.querySelector('.option'), knob: box.querySelector('.knob'), choice: box.querySelector('.choice') }))
 const KNOB_TRAVEL = 120 // pixels of dragging for 100%
 let knobsSent = 0, knobsWaiting = null
 
 function showKnobs() {
-  for (const [name, value] of Object.entries(knobs)) {
-    $(name).style.setProperty('--turn', `${value * 2.7 - 135}deg`)
-    $(name).classList.toggle('on', value > 0)
-    $(name).ariaValueNow = value
-    $(name).ariaValueText = `${value}%`
-  }
-  for (const [name, on] of Object.entries(switches)) {
-    $(name).ariaPressed = on
-    $(name).textContent = on ? 'On' : 'Off'
-  }
+  effects.forEach(({ effect, option, amount, on }, i) => {
+    const { power, option: options, knob, choice } = knobs[i], percent = Math.round(amount * 100)
+    knob.style.setProperty('--turn', `${percent * 2.7 - 135}deg`)
+    knob.classList.toggle('on', percent > 0)
+    knob.ariaValueNow = percent
+    knob.ariaValueText = `${percent}%`
+    power.ariaPressed = on
+    power.textContent = on ? 'On' : 'Off'
+    if (options.dataset.effect !== effect) {
+      options.dataset.effect = effect
+      options.replaceChildren(...EFFECTS[effect].map(name => new Option(capital(name), name)))
+    }
+    if (document.activeElement !== options) options.value = option
+    if (document.activeElement !== choice) choice.value = effect
+  })
 }
-function turnKnob(name, value) {
-  knobs[name] = Math.round(Math.min(100, Math.max(0, value)))
-  sendKnobs()
-}
-function sendKnobs() {
+function setEffect(i, change) {
+  effects = effects.map((setting, n) => n === i ? { ...setting, ...change } : setting)
+  chosen[effects[i].effect] = effects[i].option
   levelsChanged = Date.now()
   showKnobs()
   // While dragging a few times per second is enough, but the last position always arrives.
   knobsWaiting ??= setTimeout(() => {
     knobsWaiting = null
     knobsSent = Date.now()
-    fetch('/effects', { method: 'POST', body: JSON.stringify({ filter: knobs.filter / 100, echo: knobs.echo / 100, filterMode: choices.filterMode.value, echoNote: choices.echoNote.value, ...switches }) }).catch(() => {})
+    fetch('/effects', { method: 'POST', body: JSON.stringify({ effects }) }).catch(() => {})
   }, Math.max(0, knobsSent + 30 - Date.now()))
 }
-for (const name of Object.keys(switches)) $(name).onclick = () => { switches[name] = !switches[name]; sendKnobs() }
-for (const choice of Object.values(choices)) choice.onchange = () => { sendKnobs(); choice.blur() }
-for (const name of Object.keys(knobs)) {
+knobs.forEach(({ power, option, knob, choice }, i) => {
+  const turn = percent => setEffect(i, { amount: Math.round(Math.min(100, Math.max(0, percent))) / 100 })
   let from = null
-  $(name).onpointerdown = event => { $(name).setPointerCapture(event.pointerId); from = { y: event.clientY, value: knobs[name] } }
-  $(name).onpointermove = event => { if (from) turnKnob(name, from.value + (from.y - event.clientY) / KNOB_TRAVEL * 100) }
-  $(name).onpointerup = $(name).onpointercancel = () => { from = null }
-  $(name).ondblclick = () => turnKnob(name, 0)
-  $(name).onkeydown = event => {
+  knob.onpointerdown = event => { knob.setPointerCapture(event.pointerId); from = { y: event.clientY, percent: effects[i].amount * 100 } }
+  knob.onpointermove = event => { if (from) turn(from.percent + (from.y - event.clientY) / KNOB_TRAVEL * 100) }
+  knob.onpointerup = knob.onpointercancel = () => { from = null }
+  knob.ondblclick = () => turn(0)
+  knob.onkeydown = event => {
     const step = { ArrowUp: 10, ArrowDown: -10 }[event.key]
-    if (step) { event.preventDefault(); turnKnob(name, knobs[name] + step) }
+    if (step) { event.preventDefault(); turn(effects[i].amount * 100 + step) }
   }
-}
+  power.onclick = () => setEffect(i, { on: !effects[i].on })
+  option.onchange = () => { option.blur(); setEffect(i, { option: option.value }) }
+  choice.append(...Object.keys(EFFECTS).map(name => new Option(capital(name), name)))
+  choice.onchange = () => { choice.blur(); setEffect(i, { effect: choice.value, option: chosen[choice.value] }) }
+})
 
 function showEffects(open) {
   localStorage.setItem('knobs', open ? 'shown' : 'hidden')
@@ -339,12 +380,43 @@ function toggleMixer(visible) {
 }
 $('hideMixer').onclick = () => toggleMixer(false)
 $('showMixer').onclick = () => toggleMixer(true)
-const SHORTCUTS = { m: () => toggleMixer($('mixer').hidden), e: () => $('echoOn').click(), f: () => $('filterOn').click() }
+const ACTIONS = { left: () => knobs[0].power.click(), right: () => knobs[1].power.click(), mixer: () => toggleMixer($('mixer').hidden),
+  pause: () => $('pause').click(), next: () => $('next').click() }
+const keys = { left: '1', right: '2', mixer: 'm', pause: ' ', next: 'n', ...JSON.parse(localStorage.getItem('keys') ?? '{}') }
+const keyName = action => keys[action] === ' ' ? text.space : keys[action].toUpperCase()
+let assigning = null // the action that waits for its new key
+
+function showKeys() {
+  for (const button of document.querySelectorAll('[data-action]')) {
+    const { action } = button.dataset
+    button.textContent = action === assigning ? text.pressKey : keyName(action)
+    button.classList.toggle('waiting', action === assigning)
+  }
+  for (const element of document.querySelectorAll('[data-key]')) {
+    element.title = `${text[element.dataset.title]} (${keyName(element.dataset.key)})`
+  }
+}
+function assign(action) { assigning = action; showKeys() }
+for (const button of document.querySelectorAll('[data-action]')) button.onclick = () => assign(button.dataset.action)
+$('menu').addEventListener('toggle', () => assign(null))
 addEventListener('keydown', e => {
-  const shortcut = SHORTCUTS[e.key.toLowerCase()]
-  if (!shortcut || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return
+  const key = e.key.toLowerCase(), usable = key.length === 1
+  if (assigning) {
+    if (key === 'escape') assign(null)
+    if (!usable) return
+    e.preventDefault()
+    const other = Object.keys(keys).find(action => keys[action] === key)
+    if (other) keys[other] = keys[assigning] // two actions on one key would be a mess: they swap
+    keys[assigning] = key
+    localStorage.setItem('keys', JSON.stringify(keys))
+    assign(null)
+    return
+  }
+  const action = Object.keys(keys).find(name => keys[name] === key)
+  if (!action) return
   e.preventDefault() // a list that still has the focus would look for a choice with this letter
-  shortcut()
+  ACTIONS[action]()
 })
 toggleMixer(localStorage.getItem('mixer') !== 'hidden')
 
@@ -366,14 +438,23 @@ function followLevels(levels) {
   if (Date.now() - levelsChanged < 1000) return // do not pull the slider out of someone's hand
   for (const [name, slider] of Object.entries(sliders)) slider.value = Math.round(levels[name] * 100)
   $('duet').value = levels.duet
-  for (const name of Object.keys(knobs)) knobs[name] = Math.round((levels[name] ?? 0) * 100)
-  for (const [name, choice] of Object.entries(choices)) if (document.activeElement !== choice) choice.value = levels[name] ?? choice.value
-  for (const name of Object.keys(switches)) switches[name] = levels[name] ?? true
+  if (levels.effects) effects = levels.effects
   showKnobs()
   $('mixer').classList.toggle('unused', levels.duet > 0)
   showLevels()
 }
 const prepare = on => fetch('/prepare', { method: 'POST', body: JSON.stringify({ on }) })
+const spotify = wish => fetch('/spotify', { method: 'POST', body: JSON.stringify({ do: wish }) }).catch(() => {})
+let asked = { paused: true, until: 0 } // Spotify needs a moment to do it
+const isPaused = () => Date.now() < asked.until ? asked.paused : state?.paused ?? true
+function showPaused() { $('pause').classList.toggle('paused', isPaused()) }
+$('openSpotify').onclick = () => spotify('open')
+$('pause').onclick = () => {
+  asked = { paused: !isPaused(), until: Date.now() + 2500 }
+  spotify(asked.paused ? 'pause' : 'play')
+  showPaused()
+}
+$('next').onclick = () => spotify('next')
 $('prepare').onclick = () => { $('menu').hidePopover(); prepare(true) }
 $('preparationStop').onclick = () => prepare(false)
 let shownSongs = ''
@@ -385,6 +466,7 @@ function setLanguage(language) {
   document.documentElement.lang = $('language').value = language
   for (const element of document.querySelectorAll('[data-text]')) element.textContent = text[element.dataset.text]
   for (const element of document.querySelectorAll('[data-title]')) element.title = text[element.dataset.title]
+  showKeys()
   for (const element of document.querySelectorAll('[data-label]')) element.ariaLabel = text[element.dataset.label]
   document.body.style.setProperty('--human', JSON.stringify(text.human))
   document.body.style.setProperty('--computer', JSON.stringify(text.computer))
@@ -498,6 +580,10 @@ function showSource() {
   $('song').disabled = !track
   $('time').hidden = !track
   write('bpm', track && state.levels?.tempo ? String(Math.round(state.levels.tempo)) : '---')
+  $('transport').hidden = !state || Boolean(state.preparation)
+  $('next').hidden = !track
+  showPaused()
+  $('openSpotify').classList.toggle('wanted', !track)
   write('problem', track ? problem : '') // without a song the message in the middle says it
   if (!track) { $('details').hidePopover(); return }
   $('song').ariaDescription = text.sources[status] ?? ''

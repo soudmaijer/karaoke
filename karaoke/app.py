@@ -2,8 +2,11 @@
 
 import argparse
 import gc
+import os
 import signal
+import subprocess
 import sys
+import threading
 import time
 import traceback
 import webbrowser
@@ -17,13 +20,13 @@ from karaoke.lyrics.refine import Refiner, SongRecorder
 from karaoke.lyrics.songbook import SongBook
 from karaoke.lyrics.words import Listener, WordTimer
 from karaoke.modes.duet import Duet, line_ends, line_starts, turns
-from karaoke.modes.prepare import Preparation
+from karaoke.modes.prepare import Preparation, tell_spotify
 from karaoke.sound.audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
 from karaoke.sound.loudness import Levels, Loudness
 from karaoke.sound.separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
 from karaoke.sound.tempo import Tempo
 from karaoke.spotify.timeline import Follower, Sample, Timeline
-from karaoke.spotify.transitions import Playback, is_chosen
+from karaoke.spotify.transitions import Playback, commands_for_next, is_chosen
 from karaoke.web import server
 
 FOLDER = Path(__file__).parent.parent  # songs and levels are kept next to the code
@@ -76,18 +79,33 @@ def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, 
               f"haperingen {player.dropouts} ", end="", flush=True)
 
 
+def open_spotify():
+    """Starts it, or brings its window to the front."""
+    subprocess.run(["open", "-b", "com.spotify.client"], timeout=10)
+
+
+def stop_with_window():
+    """Karaoke.app keeps our input open for as long as it runs. This way we also stop when it crashes."""
+    while os.read(0, 1024):
+        pass
+    os.kill(os.getpid(), signal.SIGTERM)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app", default="com.spotify.client", help="bundle id prefix or pid")
     parser.add_argument("--no-browser", action="store_true", help="do not open the lyrics screen")
+    parser.add_argument("--window", action="store_true", help="for Karaoke.app: no browser, and stop when the input closes")
     args = parser.parse_args()
+    if args.window:
+        threading.Thread(target=stop_with_window, daemon=True).start()
 
     songs, levels = SongBook(FOLDER / "songs"), Levels(memory=FOLDER / "levels.json")
     timeline, store, player = Timeline(), LyricsStore(songs), Player(levels)
     refiner = Refiner(songs)
     recorder = SongRecorder(SAMPLE_RATE, is_wanted=refiner.is_wanted, on_complete=refiner.add)
     preparation = Preparation(songs, store, is_refining=refiner.is_busy)
-    capture = timer = None
+    capture = timer = last_sample = None
 
     def starts_of(track_id: str) -> list | None:
         """Only for lyrics without times of their own: the line starts that were heard so far."""
@@ -121,12 +139,28 @@ def main():
         second = player.audible_second(now)
         heard = timeline.at(second) if second is not None else None
         if heard is None or timer is None:
-            return {"track": None, "problem": problem, "buffered": player.buffered() if timer else None, "levels": mixer()}
+            return {"track": None, "problem": problem, "buffered": player.buffered() if timer else None, "paused": True, "levels": mixer()}
         track, position, playing = heard
         return {"track": asdict(track), "position": position, "shift": timer.shift(track.id), "problem": problem,
                 "words": timer.words(track.id), "starts": best_starts(track.id), "timed": starts_of(track.id) is None,
                 "turns": turns(store.get(track.id)["lines"], levels.duet),
-                "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "at": now, "buffered": player.buffered(), "levels": mixer()}
+                "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "paused": player.paused, "at": now, "buffered": player.buffered(), "levels": mixer()}
+
+    def control_spotify(wish: str):
+        if wish not in ("open", "play", "pause", "next"):
+            raise ValueError(f"not a wish: {wish}")
+        if wish == "open":
+            open_spotify()
+        elif preparation.running:
+            pass  # it chooses the songs itself
+        elif wish == "next":
+            second = player.audible_second(time.time())
+            on_its_way = player.silent and not player.paused  # to another song, so this asks for the one after that
+            heard = timeline.at(second) if second is not None and not on_its_way else None
+            tell_spotify(*commands_for_next(heard and heard[0], last_sample and last_sample.track))
+            player.hush()
+        else:
+            tell_spotify(wish)
 
     def prepare(on: bool):
         if on and capture and not preparation.running:
@@ -139,7 +173,7 @@ def main():
 
     try:
         url = server.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
-                           set_effects=player.effects.set, get_loudness=lambda: player.loudness(time.time()))
+                           set_effects=player.effects.set, control_spotify=control_spotify, get_loudness=lambda: player.loudness(time.time()))
     except OSError:
         print(f"De karaoke draait al: {server.URL}")
         webbrowser.open(server.URL)
@@ -172,8 +206,6 @@ def main():
         needs_time = store.get(track_id)["status"] != "missing" and not songs.is_known(track_id)
         return BUFFER_UNKNOWN if needs_time else BUFFER
 
-    last_sample = None
-
     def follow_spotify(sample: Sample):
         """Pause and choosing another song must be heard at once, not after everything that is still in the buffer."""
         nonlocal last_sample
@@ -193,7 +225,7 @@ def main():
                                     on_sample=follow_spotify)
         duet = Duet(player, heard_song)
         print(f"Songtekst: {url}. Stoppen met Ctrl-C.")
-        if not args.no_browser:
+        if not (args.no_browser or args.window):
             webbrowser.open(url)
         play(capture, separator, player, on_vocals=time_words, get_buffer=buffer_for,
              playback=Playback(timeline), is_silent=lambda: preparation.running, on_sound=record)

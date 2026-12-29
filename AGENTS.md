@@ -41,6 +41,10 @@ move along word by word. Three requirements matter most:
   says what each file does. Import with the full path (`from karaoke.lyrics.matching import ...`).
 - `refiner/` runs in an environment of its own. Do not import it from the app.
 - `run.sh` builds `native/capture.swift` into `build/capture` and starts `python -m karaoke`.
+- `install-app.sh` builds `native/window.swift` into Karaoke.app, a window around the same screen that starts `run.sh --window`. It
+  keeps the input of the karaoke open; when that closes, the karaoke stops. When the karaoke already runs, the window only shows it.
+  macOS asks for permission again after each build, so only run it when `native/window.swift` or `App.plist` changed.
+- The window uses the engine of Safari, the browser often that of Chrome. Look at changes to `screen.html` in both.
 - `docs/` holds the images of the README. Real titles are fine in screenshots, but only show lyrics without copyright, such as
   the traditional "The House of the Rising Sun".
 
@@ -97,7 +101,7 @@ move along word by word. Three requirements matter most:
 
 - macOS attenuates the captured sound depending on the number of outputs (measured: 6 dB with four channels). `capture.swift`
   corrects this. If the sound is thin, measure the level before suspecting the filter.
-- The tempo is only measured for the echo. It is always given between 80 and 160: half or twice as fast fits the same beat.
+- The tempo is only measured for the effects and the display. It is always given between 80 and 160: half or twice as fast fits the same beat.
 - The audio callback is Python, so it waits whenever other Python code runs. Keep long loops in a process of their own (`WordTimer`),
   hand over 0.1 s of sound at a time (`LATENCY`), and look at the dropouts in the terminal: they include sound that came too late.
 - The screen draws 60 times per second. Do work that depends on the state only once per new state (`fresh` in `draw`).

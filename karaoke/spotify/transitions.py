@@ -22,6 +22,12 @@ def is_chosen(old, old_position: float, new, new_position: float) -> bool | None
     return True if abs(new_position - old_position) > JUMP else None
 
 
+def commands_for_next(heard, playing) -> list[str]:
+    """What to tell Spotify. It runs ahead of what is heard, so near the end of a song it already plays the next one."""
+    already_there = heard is not None and playing is not None and heard.id != playing.id
+    return ["set player position to 0" if already_there else "next track", "play"]
+
+
 class Playback:
     """Remembers where the last played audio ended, to notice when the next does not connect to it."""
 

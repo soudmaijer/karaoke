@@ -1,0 +1,23 @@
+import urllib.error
+import urllib.request
+
+import pytest
+
+from karaoke.web import server
+
+
+def test_only_our_own_page_opens_spotify(monkeypatch):
+    opened, port = [], 8797
+    monkeypatch.setattr(server, "PORT", port)
+    server.serve(get_state=dict, get_lyrics=dict, set_levels=None, set_preparing=None, set_effects=None,
+                 control_spotify=opened.append, get_loudness=None)
+
+    def press(origin: str) -> int:
+        request = urllib.request.Request(f"http://127.0.0.1:{port}/spotify", data=b'{"do": "open"}', headers={"Origin": origin})
+        return urllib.request.urlopen(request, timeout=5).status
+
+    with pytest.raises(urllib.error.HTTPError):
+        press("https://example.com")
+    assert not opened
+    assert press(server.URL) == 200
+    assert opened == ["open"]
