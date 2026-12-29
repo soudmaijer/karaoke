@@ -138,6 +138,7 @@ class Player:
         self._skip_to = 0.0
         self._stream = None
         self._audible = None  # (second, clock time it reaches the speaker, moving)
+        self.device_latency = 0.0  # seconds, what macOS says about the speaker
 
     def add(self, hop: Hop):
         self.ready.put(hop)
@@ -178,7 +179,8 @@ class Player:
     def callback(self, out, frames, timing, status):
         if status and status.output_underflow:  # the sound came too late
             self.dropouts += 1
-        speaker_time = time.time() + timing.outputBufferDacTime - timing.currentTime
+        # AirPlay is 2 seconds behind, but says 0 here.
+        speaker_time = time.time() + max(timing.outputBufferDacTime - timing.currentTime, self.device_latency)
         self._fill(out, frames, speaker_time)
         for first in range(0, frames, METER_STEP):
             left, right = np.sqrt((out[first : first + METER_STEP] ** 2).mean(axis=0))
@@ -268,6 +270,7 @@ class Player:
                 sd._terminate()
                 sd._initialize()
                 self._stream = sd.OutputStream(samplerate=SAMPLE_RATE, channels=2, callback=self.callback, latency=LATENCY)
+                self.device_latency = sd.query_devices(self._stream.device, "output")["default_low_output_latency"]
                 self._stream.start()
                 return
             except sd.PortAudioError as error:

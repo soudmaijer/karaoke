@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 (2026-12-29)
+
+- The lyrics follow the sound on AirPlay speakers, such as Sonos. They were 2 seconds ahead.
+
 ## 0.1.6 (2026-12-29)
 
 - Far more words are on time the first time you play a song. A new model, FuseAlign, places the words while the app listens ahead.

@@ -145,6 +145,7 @@ move along word by word. Three requirements matter most:
 - The graphics memory grows with every new length of sound. `Listener` gives back what is not used.
 - `demucs-infer` leaves part of the computation on the CPU; `separator.py` moves it back to the GPU.
 - A pause or another song must be heard at once, not when the buffer has run out.
+- AirPlay is 2 seconds behind, but the audio callback gets a delay of 0. `device_latency` has what macOS says about the speaker.
 
 ### Choices made by the user
 

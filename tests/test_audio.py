@@ -132,3 +132,12 @@ def test_sound_that_came_too_late_is_counted(tmp_path):
     out = np.zeros((512, 2), np.float32)
     player.callback(out, 512, NOW, SimpleNamespace(output_underflow=True))
     assert player.dropouts == 1
+
+
+def test_a_speaker_that_is_behind_without_saying_so_per_block(tmp_path):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    for second in range(BUFFER):
+        player.add(hop(second))
+    player.device_latency = 2.0  # AirPlay: macOS knows this, but gives 0 with every block of sound
+    play(player, seconds=0.5)
+    assert -2.1 < player.audible_second(time.time()) < -1.9
