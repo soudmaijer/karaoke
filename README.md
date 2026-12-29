@@ -13,8 +13,8 @@ The interface is in Dutch. This README gives the Dutch labels where you need the
 |---|---|
 | Mac | Apple chip (M1 or later) |
 | macOS | 14.2 or later, for recording the sound of one app |
-| Memory | 16 GB recommended: the app itself uses about 2.6 GB |
-| Disk | About 3 GB for the models and Python packages |
+| Memory | 16 GB recommended: the app uses about 2.6 GB, and more for a few seconds after a new song |
+| Disk | About 6 GB for the models and Python packages |
 | Software | The Spotify desktop app, [uv](https://docs.astral.sh/uv/) and the Xcode Command Line Tools (`xcode-select --install`) |
 | Internet | For Spotify, for the first start and for the lyrics of songs the app does not know yet |
 
@@ -27,7 +27,7 @@ Mac works as long as this stays well below one second; the terminal shows it as 
     ./run.sh --no-browser    # does not open the screen
     uv run pytest            # tests
 
-The first time, the app downloads its models (the largest is 1.2 GB). macOS also asks for permission to record system audio and
+The first time, the app downloads its models (over 2 GB in total; one of them after the first complete song). macOS also asks for permission to record system audio and
 to control Spotify. If the status in the terminal stays on "stil" (silent), give your terminal access in System Settings >
 Privacy & Security > Screen & System Audio Recording.
 
@@ -67,7 +67,7 @@ The app learns a song while it plays. You can do that before a party:
 2. Click "Voorbereiden" (Prepare). The app plays the list in silence and shows the result per song.
 3. It stops at the end of the list. Choose a song to sing.
 
-This takes as long as the list itself. Songs that were already heard completely, or that have no lyrics, are skipped. Requests
+This takes as long as the list itself. Songs that were already worked out completely, or that have no lyrics, are skipped. Requests
 also work without preparation.
 
 ## How it works
@@ -78,7 +78,9 @@ also work without preparation.
 2. Demucs splits every second into music and vocals.
 3. LRCLIB provides the lyrics, usually with a time per line. Those times can be seconds off, and are sometimes missing.
 4. A speech model listens to the vocals and finds when each word is sung. That keeps correcting the lyrics.
-5. The player and the screen use the same clock, so lyrics and sound stay together.
+5. When a song was heard completely, a second model (HyperSync) works it out once more and places every word. It needs the
+   whole song, so it cannot do this live. The result is only used when it agrees with what was heard live.
+6. The player and the screen use the same clock, so lyrics and sound stay together.
 
 ### Code
 
@@ -92,10 +94,12 @@ also work without preparation.
 | | `transitions.py` | Notices a pause, another song and seeking |
 | `karaoke/lyrics/` | `lrclib.py` | Finds lyrics at LRCLIB |
 | | `words.py`, `matching.py` | Work out when each word is sung |
+| | `refine.py` | Works out a complete song once more in the background |
 | | `songbook.py` | Stores what was learned about each song |
 | `karaoke/modes/` | `duet.py` | Decides whose turn it is |
 | | `prepare.py` | Plays a playlist in silence beforehand |
 | `karaoke/web/` | `server.py`, `screen.html` | The screen, only reachable from this computer |
+| `refiner/` | `align.py` | Runs HyperSync, with packages of its own |
 | `native/` | `capture.swift` | Records the sound of an app and mutes that app |
 | `tests/` | | Tests, without Spotify, models or internet |
 
@@ -104,6 +108,8 @@ also work without preparation.
 - `songs/*.json`: lyrics, offset and the time of every recognised word. A known song therefore also works offline.
 - `songs/*.npz`: what the speech model understood and how loud the vocals were. No audio.
 - `levels.json`: the position of the mixer controls.
+
+The sound of the current song is kept in memory until it was worked out, and never written to disk.
 
 If a song is wrong, delete its files in `songs/` and play it again.
 
@@ -116,5 +122,5 @@ cannot be reached. Starting it a second time only opens the screen.
 
 ## License
 
-The code is available under the [MIT license](LICENSE). The speech model (`MahmoudAshraf/mms-300m-1130-forced-aligner`), which
-the app downloads itself, may only be used non-commercially (CC-BY-NC).
+The code is available under the [MIT license](LICENSE). The app downloads two models that may only be used non-commercially:
+`MahmoudAshraf/mms-300m-1130-forced-aligner` (CC-BY-NC) and `HyperAGI/HyperSync-420M` (CC-BY-NC-SA).

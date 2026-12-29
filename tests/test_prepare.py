@@ -31,7 +31,7 @@ class Party:
         self.preparation.follow(Sample(second=0, position=position, playing=playing, track=track(name)))
 
     def learns(self, name):
-        self.songs.update(name, heard=int(95 / FRAME), lines=[{"time": 1, "text": "la"}], words={0: {0: [1, 2]}})
+        self.songs.update(name, heard=int(95 / FRAME), lines=[{"time": 1, "text": "la"}], words={0: {0: [1, 2]}}, refined=True)
 
     def statuses(self):
         return [song["status"] for song in self.preparation.as_dict()["songs"]]

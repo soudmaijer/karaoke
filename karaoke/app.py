@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from karaoke.lyrics.lrclib import LyricsStore
+from karaoke.lyrics.refine import Refiner, SongRecorder
 from karaoke.lyrics.songbook import SongBook
 from karaoke.lyrics.words import Listener, WordTimer
 from karaoke.modes.duet import Duet, line_ends, line_starts, turns
@@ -30,7 +31,7 @@ def warm_up(separator: LiveSeparator):
     separator.reset()
 
 
-def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, playback: Playback, get_buffer, is_silent):
+def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, playback: Playback, get_buffer, is_silent, on_sound):
     loudness = Loudness()
     expected = None
     while True:
@@ -48,8 +49,12 @@ def play(capture: Capture, separator: LiveSeparator, player: Player, on_vocals, 
             first, last = (round((edge - second) * SAMPLE_RATE) for edge in (part.begin, part.end))
             if part.chosen:
                 player.skip_to(part.begin)
-            if last > first and not is_silent():
-                player.add(Hop(part.begin, frames[first:last], get_buffer(part.starts) if part.starts else 0))
+            if last > first:
+                on_sound((music + vocals)[first:last], part.end)
+                if not is_silent():
+                    player.add(Hop(part.begin, frames[first:last], get_buffer(part.starts) if part.starts else 0))
+        else:
+            on_sound(None, second)
         try:
             on_vocals(vocals, second)
         except Exception:  # without word times the song is still worth singing
@@ -72,7 +77,9 @@ def main():
 
     songs, levels = SongBook(FOLDER / "songs"), Levels(memory=FOLDER / "levels.json")
     timeline, store, player = Timeline(), LyricsStore(songs), Player(levels)
-    preparation = Preparation(songs, store)
+    refiner = Refiner(songs)
+    recorder = SongRecorder(SAMPLE_RATE, is_wanted=refiner.is_wanted, on_complete=refiner.add)
+    preparation = Preparation(songs, store, is_refining=refiner.is_busy)
     capture = timer = None
 
     def starts_of(track_id: str) -> list | None:
@@ -136,6 +143,14 @@ def main():
         timer.add(vocals, rate=SAMPLE_RATE, second=second)
         timer.update(timeline, get_lines=lambda track_id: store.get(track_id)["lines"])
 
+    def record(sound: np.ndarray | None, end: float):
+        """In memory only, to work out the song once it is over."""
+        if sound is None:
+            recorder.finish()
+            return
+        track, position, _playing = timeline.at(end)
+        recorder.add(track, position, sound[-max(1, int(position * SAMPLE_RATE)):])
+
     # Stop as neatly for "pkill" as for Ctrl-C: keep what was learned and leave no processes behind.
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     def buffer_for(track_id: str) -> int:
@@ -166,11 +181,11 @@ def main():
         if not args.no_browser:
             webbrowser.open(url)
         play(capture, separator, player, on_vocals=time_words, get_buffer=buffer_for,
-             playback=Playback(timeline), is_silent=lambda: preparation.running)
+             playback=Playback(timeline), is_silent=lambda: preparation.running, on_sound=record)
     except KeyboardInterrupt:
         print("\nGestopt.")
     finally:
-        for part in (capture, follower, duet, player, timer):
+        for part in (capture, follower, duet, player, timer, refiner):
             if part:
                 part.close()
 

@@ -1,0 +1,11 @@
+[project]
+name = "karaoke-refiner"
+version = "0.1.0"
+description = "Works out word times with HyperSync, in an environment of its own because it needs older packages than the app"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "hypersync @ git+https://github.com/HyperAGILab/HyperSync.git@36edbe210f4b23fec8df24fa8dab26264db87fa6",
+]
+
+[tool.uv]
+package = false

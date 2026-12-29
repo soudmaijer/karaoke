@@ -125,6 +125,8 @@ class WordTimer:
         for (line, word), (start, end, _score) in sorted(self._live.get(track_id, {}).copy().items()):
             result.setdefault(line, {})[word] = [round(start, 2), round(end, 2)]
         song = self._songs.get(track_id)
+        if song.get("refined"):
+            return song["words"]
         result |= song.get("words", {})
         lines, timed = song.get("lines", []), song.get("timed", True)
 
@@ -162,6 +164,9 @@ class WordTimer:
             self._finish(get_lines)
             self._track, self._found, self._recording = track.id, {}, Recording()
             self._live = dict(list(self._live.items())[-1:]) | {track.id: self._found}
+            self._heard_to = 0.0
+        if self._songs.is_refined(track.id):
+            return  # everything is known already
         lines = get_lines(track.id)
         seconds = self._unbroken(timeline, track.id, position)
         vocals = self._vocals[-int(seconds * RATE) :] if seconds else self._vocals[:0]
@@ -219,7 +224,7 @@ class WordTimer:
                 del self._found[key]
         shift = median_shift(self._found, lines, recent=SHIFT_LINES)
         if shift is not None and abs(shift - self.shift(self._track)) >= 0.1:
-            self._songs.update(self._track, shift=shift)
+            self._songs.update_live(self._track, shift=shift)
 
     def _time_lyrics(self, lines: list[dict], finished: bool = False):
         track_id, recording = self._track, self._recording
@@ -247,7 +252,7 @@ class WordTimer:
                 last = known[-1]
                 timed = [{**line, "time": last + n * 0.01 if t is None else t} for n, (line, t) in enumerate(zip(lines, starts))]
                 changes = {"words": words, "lines": timed, "timed": True, "shift": 0.0}
-            self._songs.update(track_id, **changes)
+            self._songs.update_live(track_id, **changes)
 
         work.add_done_callback(remember)
 

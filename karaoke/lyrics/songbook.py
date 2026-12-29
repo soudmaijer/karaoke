@@ -2,6 +2,7 @@
 
 import json
 import os
+import threading
 from pathlib import Path
 from urllib.parse import quote
 
@@ -15,6 +16,7 @@ class SongBook:
         self._folder = folder
         self._folder.mkdir(exist_ok=True)
         self._songs: dict[str, dict] = {}
+        self._lock = threading.RLock()
 
     def get(self, track_id: str) -> dict:
         """The song's lines, shift and words, as far as known. words: {line: {word: [start, end]}}"""
@@ -23,11 +25,35 @@ class SongBook:
         return self._songs[track_id]
 
     def update(self, track_id: str, **changes):
-        self._songs[track_id] = {**self.get(track_id), **changes}
-        path = self._path(track_id)
-        temporary = path.with_suffix(".tmp")
-        temporary.write_text(json.dumps(self._songs[track_id], ensure_ascii=False))
-        os.replace(temporary, path)  # all or nothing, so a crash cannot leave half a file
+        with self._lock:
+            self._songs[track_id] = {**self.get(track_id), **changes}
+            path = self._path(track_id)
+            temporary = path.with_suffix(".tmp")
+            temporary.write_text(json.dumps(self._songs[track_id], ensure_ascii=False))
+            os.replace(temporary, path)  # all or nothing, so a crash cannot leave half a file
+
+    def is_refined(self, track_id: str) -> bool:
+        """Whether every word got its time from the whole song, which is better than what is heard live."""
+        return self.get(track_id).get("refined", False)
+
+    def refine(self, track_id: str, words: dict[int, dict[int, list[float]]]):
+        """The final times. Lyrics without times of their own get them from the words."""
+        with self._lock:
+            song = self.get(track_id)
+            changes = {"words": words, "refined": True}
+            if not song.get("timed", True):
+                lines, time = [], 0.0
+                for number, line in enumerate(song["lines"]):
+                    time = max(time, min(t[0] for t in words[number].values()) if words.get(number) else time)
+                    lines.append({**line, "time": time})
+                changes |= {"lines": lines, "timed": True, "shift": 0.0}
+            self.update(track_id, **changes)
+
+    def update_live(self, track_id: str, **changes):
+        """What was worked out from the live model, unless there is something better by now."""
+        with self._lock:
+            if not self.is_refined(track_id):
+                self.update(track_id, **changes)
 
     def learn(self, track_id: str, found: dict[tuple, tuple], heard_lines: set[int], shift: float):
         """Adds the words of the lines that were heard, unless an earlier time gave more words for that line."""
@@ -36,7 +62,7 @@ class SongBook:
             fresh = {word: [round(t[0], 2), round(t[1], 2)] for (number, word), t in sorted(found.items()) if number == line}
             if fresh and len(fresh) >= len(words.get(line, {})):
                 words[line] = fresh
-        self.update(track_id, words=words, shift=shift)
+        self.update_live(track_id, words=words, shift=shift)
 
     def is_known(self, track_id: str) -> bool:
         """Whether most of the song was worked out before, so it can start without listening far ahead."""

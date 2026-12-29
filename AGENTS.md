@@ -36,6 +36,7 @@ move along word by word. Three requirements matter most:
 
 - `karaoke/sound`, `spotify`, `lyrics`, `modes` and `web` each cover one subject; `app.py` connects them. The table in the README
   says what each file does. Import with the full path (`from karaoke.lyrics.matching import ...`).
+- `refiner/` runs in an environment of its own. Do not import it from the app.
 - `run.sh` builds `native/capture.swift` into `build/capture` and starts `python -m karaoke`.
 - `docs/` holds the images of the README. Only use made-up songs in screenshots: real lyrics are protected by copyright.
 
@@ -53,6 +54,9 @@ move along word by word. Three requirements matter most:
 - **Mumbled line**: there is singing, but the model does not understand it. The line gets a whole stretch of singing and its
   words are spread over that.
 - **Phrases / silences**: stretches with and without singing, derived from the loudness of the vocals.
+- **Refined**: a complete song was worked out once more by HyperSync (`refine.py`). `refined: true` means its word times are final
+  and the live model is no longer used for it. `false` means the result did not agree with what was heard live, so the live
+  times stay. Missing means it was not tried yet. Delete the song's files to try again.
 - **starts**: the best start time per line, computed in Python (`duet.line_starts`). The screen and the duet both use these.
 
 ## What we learned
@@ -73,6 +77,16 @@ move along word by word. Three requirements matter most:
 - A line that was not heard never starts in a silence.
 - The first seconds of a song are a guess. The screen therefore does not follow along while the buffer fills.
 - Working out a whole song happens in a separate process. In the main process it makes the sound stutter.
+
+### Two models
+
+- MMS works live: it gives letter probabilities for any stretch of sound, so the app can skip words and lines itself.
+- HyperSync places all words, also those MMS does not understand, but only when it gets the whole song. With part of a song it
+  squeezes all lyrics into that part. On "High Hopes" it placed all 255 words, MMS about 71%.
+- HyperSync does not list Dutch. Spoken Dutch went well, sung Dutch was not measured. `agrees` guards against bad results.
+- It needs an older `transformers` than the app, so `refiner/` is a uv project of its own. The app sends the sound through a
+  pipe. Code and model are pinned to a commit.
+- Qwen3-ForcedAligner has a free license and Mac versions, but no Dutch.
 
 ### Sound
 
@@ -115,5 +129,5 @@ move along word by word. Three requirements matter most:
 
 ## Known limitations
 
-- macOS only, Spotify only, and non-commercial use only because of the license of the speech model.
+- macOS only, Spotify only, and non-commercial use only because of the licenses of the speech models.
 - Playing a song without line times again, but only partly, replaces the word times that were learned earlier.

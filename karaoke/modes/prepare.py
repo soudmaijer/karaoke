@@ -28,8 +28,10 @@ def tell_spotify(*commands: str):
 class Preparation:
     """mode: "off", "running", or "done" while the result is on the screen."""
 
-    def __init__(self, songs: SongBook, store: LyricsStore, tell=tell_spotify, clock=time.time):
+    def __init__(self, songs: SongBook, store: LyricsStore, tell=tell_spotify, clock=time.time,
+                 is_refining=lambda track_id: False):
         self._songs, self._store, self._tell, self._clock = songs, store, tell, clock
+        self._is_refining = is_refining
         self.mode = "off"
         self._tracks: dict[str, Track] = {}
         self._skipped: set[str] = set()  # there was nothing to learn
@@ -109,7 +111,7 @@ class Preparation:
 
     def _nothing_to_learn(self, track: Track) -> bool:
         return self._store.get(track.id)["status"] == "missing" or (
-            track.id not in self._left_at and self._songs.is_heard(track.id, track.duration)
+            track.id not in self._left_at and "refined" in self._songs.get(track.id)
         )
 
     def _status(self, track: Track, current: bool) -> str:
@@ -119,8 +121,10 @@ class Preparation:
             return "known"
         if current:
             return "learning"
-        if self._clock() - self._left_at.get(track.id, 0) < WORKING_OUT:
+        if self._is_refining(track.id) or self._clock() - self._left_at.get(track.id, 0) < WORKING_OUT:
             return "working"
+        if self._songs.is_refined(track.id):
+            return "learned"
         if not self._songs.is_heard(track.id, track.duration):
             return "partial"
         return "learned" if self._songs.is_known(track.id) else "unclear"
