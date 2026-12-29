@@ -76,8 +76,9 @@ move along word by word. Three requirements matter most:
   words are spread over that.
 - **Phrases / silences**: stretches with and without singing, derived from the loudness of the vocals.
 - **Refined**: a complete song was worked out once more by HyperSync (`refine.py`). `refined: true` means its word times are final
-  and the live model is no longer used for it. `false` means the result did not agree with what was heard live, so the live
-  times stay. Missing means it was not tried yet. Delete the song's files to try again.
+  and the live model is no longer used for it. `rejected` means the result did not agree with the words that were understood live,
+  so the live times stay; its value is the `CHECK` it did not pass, and `proposed` has the times, to find out why. Raise `CHECK`
+  when `agrees` changes, and those songs are tried again. Guessed words of mumbled lines do not count in that comparison.
 - **starts**: the best start time per line, computed in Python (`duet.line_starts`). The screen and the duet both use these.
 
 ## What we learned

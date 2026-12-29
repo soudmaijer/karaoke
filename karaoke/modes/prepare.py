@@ -111,7 +111,7 @@ class Preparation:
 
     def _nothing_to_learn(self, track: Track) -> bool:
         return self._store.get(track.id)["status"] == "missing" or (
-            track.id not in self._left_at and "refined" in self._songs.get(track.id)
+            track.id not in self._left_at and self._songs.is_finished(track.id)
         )
 
     def _status(self, track: Track, current: bool) -> str:

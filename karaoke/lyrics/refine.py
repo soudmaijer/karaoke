@@ -12,7 +12,7 @@ from typing import NamedTuple
 
 import numpy as np
 
-from karaoke.lyrics.matching import letters
+from karaoke.lyrics.matching import is_guess, letters
 from karaoke.lyrics.songbook import HEARD, SongBook
 from karaoke.places import REFINER, refiner_environment
 from karaoke.spotify.timeline import Track
@@ -90,7 +90,7 @@ class Refiner:
         self._thread.start()
 
     def is_wanted(self, track_id: str) -> bool:
-        return "refined" not in self._songs.get(track_id) and track_id not in self._busy
+        return not self._songs.is_finished(track_id) and track_id not in self._busy
 
     def is_busy(self, track_id: str) -> bool:
         return track_id in self._busy
@@ -132,7 +132,8 @@ class Refiner:
         if agrees(words, known.get("words", {}), known.get("sung", [])):
             self._songs.refine(song.track_id, words)
         else:
-            self._songs.update(song.track_id, refined=False)
+            print("\nNummer verfijnen: het resultaat past niet bij wat er gehoord is")
+            self._songs.reject(song.track_id, words)
 
     def _run(self, song: Song, lines: list[str]) -> list:
         self._process = subprocess.Popen(COMMAND, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -167,9 +168,9 @@ def size_of(word: str) -> int:
 
 
 def agrees(words: Words, known: Words, sung: list[list[float]]) -> bool:
-    """Whether the result fits what was heard live. When that was too little: whether it is sung where it says."""
-    both = [abs(words[line][word][0] - times[0]) for line, heard in known.items() for word, times in heard.items()
-            if word in words.get(line, {})]
+    """Whether the result fits the words that were understood live. When those are too few: whether it is sung where it says."""
+    both = [abs(words[line][word][0] - times[0]) for line, heard in known.items() if not is_guess(heard)
+            for word, times in heard.items() if word in words.get(line, {})]
     if len(both) >= ENOUGH:
         return sum(difference <= CLOSE for difference in both) >= AGREEMENT * len(both)
     starts = [times[0] for line in words.values() for times in line.values()]

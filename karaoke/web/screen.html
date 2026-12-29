@@ -92,9 +92,11 @@
   #transport #pause:hover { background: #ffd34d }
   #transport svg { fill: currentColor }
   #pause.paused .playing, #pause:not(.paused) .paused { display: none }
-  #openSpotify { display: flex; align-items: center; gap: 8px; margin: -4px 0 }
-  #openSpotify svg { width: 21px; height: 21px; fill: currentColor }
-  #openSpotify.wanted { color: #10131c; background: #ffd34d }
+  .spotify { display: inline-flex; align-items: center; gap: .4em }
+  .spotify svg { width: 1.15em; height: 1.15em; fill: currentColor }
+  #openSpotify { margin: -4px 0 }
+  #message .spotify { margin: -.2em 0 0 .15em; padding: 4px 12px; font-size: 20px; vertical-align: middle }
+  .spotify.wanted { color: #10131c; background: #ffd34d }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
   #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
   .effect { display: grid; grid-template-columns: 44px 1fr 48px; gap: 5px 10px; align-items: center }
@@ -191,7 +193,7 @@
   </dl></div>
   <div id="menuSide"><span id="problem" role="status"></span>
   <button id="updateReady" data-title="updateReady" hidden></button>
-  <button id="openSpotify" data-title="openSpotify" data-label="openSpotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>Spotify</button>
+  <button id="openSpotify" class="spotify" data-title="openSpotify" data-label="openSpotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>Spotify</button>
   <button id="showMenu" popovertarget="menu" data-title="menu" data-label="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   <div id="menu" popover>
     <h2 data-text="lyrics"></h2>
@@ -208,7 +210,7 @@
     <div id="version" hidden><h2><span data-text="version"></span> <span id="versionNumber"></span></h2><button id="update" data-text="update"></button></div>
   </div>
 </header>
-<main><div id="buffer" hidden><p id="bufferTitle"><span></span><strong></strong><span></span></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="countdownBar" aria-hidden="true"><div></div></div><div id="lines"></div><div id="message" data-text="playSomething"></div></main>
+<main><div id="buffer" hidden><p id="bufferTitle"><span></span><strong></strong><span></span></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="countdownBar" aria-hidden="true"><div></div></div><div id="lines"></div><div id="message"></div></main>
 <div id="player"><div id="transport"><button id="restart" data-key="restart" data-title="restart" data-label="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L9 12l10 7zM5 5v14"/></svg></button><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
   <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div></div>
 <footer>
@@ -538,6 +540,21 @@ let asked = { paused: true, until: 0 } // Spotify needs a moment to do it
 const isPaused = () => Date.now() < asked.until ? asked.paused : state?.paused ?? true
 function showPaused() { $('pause').classList.toggle('paused', isPaused()) }
 $('openSpotify').onclick = () => spotify('open')
+
+/** The message in the middle, with a button in the place of the word Spotify. */
+function showMessage(message) {
+  if ($('message').dataset.shown === message) return // so a button is not replaced while someone clicks it
+  $('message').dataset.shown = message
+  const [before, after] = message.split('Spotify')
+  if (after === undefined) { $('message').textContent = message; return }
+  const button = $('openSpotify').cloneNode(true)
+  button.removeAttribute('id')
+  button.className = 'spotify wanted'
+  button.onclick = $('openSpotify').onclick
+  const line = document.createElement('p')
+  line.append(before, button, after)
+  $('message').replaceChildren(line)
+}
 $('pause').onclick = () => {
   asked = { paused: !isPaused(), until: Date.now() + 2500 }
   spotify(asked.paused ? 'pause' : 'play')
@@ -560,7 +577,7 @@ function setLanguage(language) {
   for (const element of document.querySelectorAll('[data-label]')) element.ariaLabel = text[element.dataset.label]
   document.body.style.setProperty('--human', JSON.stringify(text.human))
   document.body.style.setProperty('--computer', JSON.stringify(text.computer))
-  if (shownTrack) $('message').textContent = text.messages[status] ?? ''
+  if (shownTrack) showMessage(text.messages[status] ?? '')
   showKnobs()
   shownSongs = '' // so the list of songs is written again
 }
@@ -703,7 +720,7 @@ function showLines(result) {
     return p
   }))
   fitLines()
-  $('message').textContent = text.messages[status] ?? ''
+  showMessage(text.messages[status] ?? '')
 }
 
 function showBuffer({ buffered, track, problem }) {
@@ -736,10 +753,10 @@ async function poll() {
       }
     } else {
       $('lines').replaceChildren(); lines = []; shownTrack = null
-      $('message').textContent = problemText(next.problem) ?? text.playSomething
+      showMessage(problemText(next.problem) ?? text.playSomething)
     }
     showSource()
-  } catch { state = null; $('preparation').hidden = true; $('buffer').hidden = true; showSource(); $('message').textContent = text.stopped; $('lines').replaceChildren(); shownTrack = null }
+  } catch { state = null; $('preparation').hidden = true; $('buffer').hidden = true; showSource(); showMessage(text.stopped); $('lines').replaceChildren(); shownTrack = null }
   setTimeout(poll, 200)
 }
 

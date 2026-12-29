@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.5 (2026-12-29)
+
+- The lyrics follow a song better the first time: every word is placed again with the last 45 seconds in mind, instead of 16.
+- More songs get their final word times after they were heard completely. Songs that were turned down before get another chance.
+- "Press play in Spotify" has a button that opens Spotify.
+
 ## 0.1.4 (2026-12-29)
 
 - A smaller mixer: the tempo is in its top edge and each effect takes one row. The FX button folds the effects away.

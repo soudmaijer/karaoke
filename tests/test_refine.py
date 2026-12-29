@@ -76,6 +76,14 @@ def test_agreement_with_what_was_heard_live():
     assert not agrees({}, {}, sung=[[40, 50]])
 
 
+def test_words_that_were_only_guessed_live_do_not_count():
+    """Zombie: half of its words were spread over the singing, so they say nothing about where they are really sung."""
+    heard = {0: {n: [10.0 + n, 10.5 + n] for n in range(12)}}
+    guessed = {1: {n: [30.0 + n, 31.0 + n] for n in range(12)}}
+    better = heard | {1: {n: [33.0 + n / 2, 33.4 + n / 2] for n in range(12)}}
+    assert agrees(better, heard | guessed, sung=[])
+
+
 def refined(songs, answer):
     refiner = Refiner(songs, align=answer)
     recording = SongRecorder(RATE, is_wanted=refiner.is_wanted, on_complete=refiner.add)
@@ -103,8 +111,15 @@ def test_lyrics_without_times_become_final(tmp_path):
 def test_a_result_that_does_not_fit_is_not_used_and_not_tried_again(tmp_path):
     songs = SongBook(tmp_path)
     songs.update("a", lines=[{"time": 5.0, "text": "again"}], timed=True, words={}, sung=[[4, 8]])
-    song = refined(songs, lambda _song, _texts: [[["again", 15, 16]]])
-    assert song["refined"] is False and song["words"] == {}
+    refined(songs, lambda _song, _texts: [[["again", 15, 16]]])
+    assert songs.is_finished("a") and not songs.is_refined("a") and songs.get("a")["words"] == {}
+
+
+def test_a_song_that_did_not_pass_an_earlier_check_gets_another_chance(tmp_path):
+    songs = SongBook(tmp_path)
+    songs.update("a", lines=[{"time": 5.0, "text": "again"}], timed=True, words={}, sung=[[4, 8]], refined=False)
+    refined(songs, lambda _song, _texts: [[["again", 5, 6]]])
+    assert songs.is_refined("a")
 
 
 def test_a_crash_is_tried_again_next_time(tmp_path):
@@ -114,4 +129,5 @@ def test_a_crash_is_tried_again_next_time(tmp_path):
     def crash(_song, _texts):
         raise OSError("no internet")
 
-    assert "refined" not in refined(songs, crash)
+    refined(songs, crash)
+    assert not songs.is_finished("a")

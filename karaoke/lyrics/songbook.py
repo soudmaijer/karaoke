@@ -9,6 +9,7 @@ from urllib.parse import quote
 from karaoke.lyrics.matching import FRAME
 
 HEARD = 0.9  # part of a song
+CHECK = 2  # raise this when `agrees` changes: songs that did not pass an earlier check then get another chance
 
 
 class SongBook:
@@ -35,6 +36,14 @@ class SongBook:
     def is_refined(self, track_id: str) -> bool:
         """Whether every word got its time from the whole song, which is better than what is heard live."""
         return self.get(track_id).get("refined", False)
+
+    def is_finished(self, track_id: str) -> bool:
+        """Whether the complete song was worked out, also when the result did not pass the check."""
+        return self.is_refined(track_id) or self.get(track_id).get("rejected") == CHECK
+
+    def reject(self, track_id: str, words: dict[int, dict[int, list[float]]]):
+        """These times do not fit what was heard live. They are only kept to find out why."""
+        self.update(track_id, rejected=CHECK, proposed=words)
 
     def refine(self, track_id: str, words: dict[int, dict[int, list[float]]]):
         """The final times. Lyrics without times of their own get them from the words."""

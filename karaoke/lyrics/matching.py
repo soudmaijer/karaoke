@@ -231,6 +231,12 @@ def match_song(scores: np.ndarray, lines: list[dict], shift: float, singing: np.
     return found, shift if better is None else better
 
 
+def is_guess(words: dict[int, list[float]]) -> bool:
+    """Whether the words of this line were not understood, but spread over the singing: then they connect without any gap."""
+    order = sorted(words)
+    return all(abs(words[a][1] - words[b][0]) < 0.03 for a, b in zip(order, order[1:]))
+
+
 def tidy(words: dict[int, list[float]], text: str, next_line: float | None = None) -> dict[int, list[float]]:
     """The words of one line within what can really be sung, so the text never waits for a line that is long over.
 
@@ -242,8 +248,7 @@ def tidy(words: dict[int, list[float]], text: str, next_line: float | None = Non
         return {}
 
     begin, end = words[order[0]][0], words[order[-1]][1]
-    not_understood = all(abs(words[a][1] - words[b][0]) < 0.03 for a, b in zip(order, order[1:]))
-    if not_understood:  # its words were spread evenly, so they can also be spread over less
+    if is_guess(words):  # its words were spread evenly, so they can also be spread over less
         longest = LONGEST_LINE[0] + LONGEST_LINE[1] * sum(sizes)
         if next_line is not None and next_line - begin > 1:
             longest = min(longest, next_line - begin)

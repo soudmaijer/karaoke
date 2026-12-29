@@ -29,7 +29,8 @@ from karaoke.lyrics.songbook import SongBook
 
 MODEL = "MahmoudAshraf/mms-300m-1130-forced-aligner"
 RATE = 16000  # what the model expects
-WINDOW = 16  # seconds of vocals to look at
+WINDOW = 16  # seconds of vocals the model listens to at once
+LOOK_BACK = 45  # seconds in which the words are placed again: more context places them better, and even longer adds nothing
 UNUSED = 1e9  # bytes the graphics card may keep aside before it has to give them back
 MARGIN = 0.4  # words this close to the end of the vocals may still change
 SHIFT_LINES = 5  # recent lines that decide how far the lyrics as a whole are off
@@ -232,12 +233,15 @@ class WordTimer:
         self._recording.add(scores, begin, vocals)
         self._heard_to = end
         self._sung[self._track] = phrases(self._recording.loudness)
-        singing = sung_frames(self._recording.loudness)[max(0, round(begin / FRAME)) :][: len(scores)]
-        singing = np.pad(singing, (len(scores) - len(singing), 0))
         if not self._songs.get(self._track).get("timed", True):
             if self._recording.fresh * FRAME >= TIME_EVERY and not self._timing:
                 self._time_lyrics(lines)
             return
+        last = round(begin / FRAME) + len(scores)
+        first = max(0, last - round(LOOK_BACK / FRAME))
+        begin = first * FRAME
+        scores = self._recording.scores[first:last].astype(float)
+        singing = sung_frames(self._recording.loudness)[first:last]
         slack = SLACK if "shift" in self._songs.get(self._track) else UNSURE_SLACK
         for key, word in self._find_words(scores, begin, lines, self.shift(self._track), slack, singing).items():
             known = self._found.get(key)
