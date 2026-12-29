@@ -146,6 +146,8 @@ move along word by word. Three requirements matter most:
 - `demucs-infer` leaves part of the computation on the CPU; `separator.py` moves it back to the GPU.
 - A pause or another song must be heard at once, not when the buffer has run out.
 - AirPlay is 2 seconds behind, but the audio callback gets a delay of 0. `device_latency` has what macOS says about the speaker.
+  It also asks for only 14 samples at a time, so `open` sets the size of a block. Dropouts are not reported there: a delay in the
+  log that keeps growing means that the player does not keep up.
 
 ### Choices made by the user
 

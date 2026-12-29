@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8 (2026-12-29)
+
+- The sound no longer stutters on AirPlay speakers, such as Sonos.
+
 ## 0.1.7 (2026-12-29)
 
 - The lyrics follow the sound on AirPlay speakers, such as Sonos. They were 2 seconds ahead.

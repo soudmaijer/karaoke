@@ -269,7 +269,10 @@ class Player:
             try:
                 sd._terminate()
                 sd._initialize()
-                self._stream = sd.OutputStream(samplerate=SAMPLE_RATE, channels=2, callback=self.callback, latency=LATENCY)
+                self._stream = sd.OutputStream(
+                    samplerate=SAMPLE_RATE, channels=2, callback=self.callback, latency=LATENCY,
+                    blocksize=round(LATENCY * SAMPLE_RATE),  # AirPlay asks for 14 samples at a time by itself: too often to keep up
+                )
                 self.device_latency = sd.query_devices(self._stream.device, "output")["default_low_output_latency"]
                 self._stream.start()
                 return
