@@ -20,7 +20,8 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
   flanger follow the beat.
 - **Mixer.** With a level meter and the tempo of the song. Drag it to where you want it.
 - **Duets.** Take turns with the original singer, per line or per two lines.
-- **Countdown.** You know exactly when to start.
+- **Countdown.** You know exactly when to start. During a break a note ♪ shows that there is nothing to sing.
+- **Your own speakers.** Also AirPlay speakers such as Sonos. The lyrics wait for the sound.
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
 - **Prepare a party.** It learns a whole playlist in silence beforehand.
 - **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
@@ -37,6 +38,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 2. **Countdown.** When the singing starts after 5 seconds or more, the screen shows: "Are you ready? Warmed up? Let's go!"
    During the whole intro a bar runs empty until the moment you start.
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
+4. **Break.** When nobody sings for 6 seconds or more, the screen shows ♪ until the next line.
 
 The Spotify button at the top right opens Spotify to choose a song. The buttons at the bottom go back to the
 start of the song, pause the music and go to the next song. So do the B key, the space bar and the N key. Pausing in Spotify works too, within a second.
@@ -48,6 +50,15 @@ If the lyrics are out of step, adjust them with the left and right arrow keys, o
 top right.
 
 ![The countdown: a bar runs empty until you start singing](docs/countdown.png)
+
+### Speakers and microphones
+
+Choose the speaker in macOS, under Sound in Control Center, and not in Spotify: when Spotify plays on a Sonos by itself, the sound
+does not pass your Mac and the app cannot remove the vocals.
+
+AirPlay is about 2 seconds behind. The lyrics take that into account, but faders, effects and pause are heard 2 seconds later too.
+For playing with the effects, use the speakers of the Mac, a cable or Bluetooth. Connect microphones to the speaker or a mixing desk, not
+to the Mac: the app does not use them.
 
 ### Mixer
 

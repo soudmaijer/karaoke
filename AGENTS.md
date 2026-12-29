@@ -141,7 +141,7 @@ move along word by word. Three requirements matter most:
 - The audio callback is Python, so it waits whenever other Python code runs. Keep long loops in a process of their own (`WordTimer`),
   hand over 0.1 s of sound at a time (`LATENCY`), and look at the dropouts in the terminal: they include sound that came too late.
 - The screen draws 60 times per second. Do work that depends on the state only once per new state (`fresh` in `draw`).
-- Effects run in the audio callback, so they are heard at once and must stay fast. They are not remembered, so a new evening starts clean.
+- Effects run in the audio callback, so they are heard at once and must stay fast. Their settings are remembered in `effects.json`.
 - The graphics memory grows with every new length of sound. `Listener` gives back what is not used.
 - `demucs-infer` leaves part of the computation on the CPU; `separator.py` moves it back to the GPU.
 - A pause or another song must be heard at once, not when the buffer has run out.
@@ -151,6 +151,7 @@ move along word by word. Three requirements matter most:
 
 ### Choices made by the user
 
+- A break of 6 seconds or more shows ♪ in the middle, also when the lyrics have no empty line there (`markBreaks` in `screen.html`).
 - The countdown only appears at the start of a song, never halfway, with three phrases instead of numbers.
 - The next line turns white before it turns yellow.
 - All lines of a song have the same text size and fit on one row. Only an extremely long line is broken.
@@ -182,8 +183,11 @@ move along word by word. Three requirements matter most:
 - Preparing a whole playlist: skipping, moving on and stopping at the end.
 - Switching between speaker and headphones, and sleep.
 - The latest start and end times (quiet intro, music without singing) by ear.
+- A Bluetooth speaker. AirPlay to a Sonos works.
 
 ## Known limitations
 
 - macOS only, Spotify only, and non-commercial use only because of the licenses of the speech models.
+- The position Spotify gives differs up to 0.3 s between two plays of the same song (measured on "High Hopes"). A new song is
+  measured live, but a known one uses stored times, so its lyrics can be that much early or late.
 - Playing a song without line times again, but only partly, replaces the word times that were learned earlier.
