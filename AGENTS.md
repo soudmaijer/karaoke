@@ -39,8 +39,8 @@ move along word by word. Three requirements matter most:
   says what each file does. Import with the full path (`from karaoke.lyrics.matching import ...`).
 - `refiner/` runs in an environment of its own. Do not import it from the app.
 - `run.sh` builds `native/capture.swift` into `build/capture` and starts `python -m karaoke`.
-- `docs/` holds the images of the README. Real titles are fine in screenshots, but only show lyrics that are in the public domain, such
-  as "Amazing Grace": other lyrics are protected by copyright.
+- `docs/` holds the images of the README. Real titles are fine in screenshots, but show at most one short line of lyrics, with title
+  and artist: lyrics are protected by copyright.
 
 ## Core concepts
 
