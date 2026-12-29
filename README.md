@@ -66,7 +66,7 @@ Drag the mixer by any empty spot to put it somewhere else, and double-click ther
 The meter between the faders shows how loud the sound is, left and right. The display at the top shows the tempo in beats per minute
 (BPM). Finding it takes about 5 seconds of music.
 
-Above the faders are two effect knobs, which you can fold away. Choose the effect below a knob and its variant above it. Drag the knob
+Above the faders are two effects, which you can fold away with FX. Choose the effect and its variant beside its knob. Drag the knob
 up for more of the effect, and double-click it for none.
 
 | Effect | What it does | Variants |
@@ -78,7 +78,7 @@ up for more of the effect, and double-click it for none.
 | Compressor | Makes loud parts softer and soft parts louder | Soft, Medium, Hard |
 | De-esser | Softens sharp s sounds, for when you keep some of the vocals | The high notes from 5, 6 or 8 kHz |
 
-On/Off above a knob switches the effect at once and keeps its settings. The 1 key does this for the left knob, 2 for the right one, and
+On/Off beside an effect switches the effect at once and keeps its settings. The 1 key does this for the upper effect, 2 for the lower one, and
 M shows or hides the mixer. You can choose other keys in the menu, also for the buttons at the bottom.
 The app remembers all positions.
 

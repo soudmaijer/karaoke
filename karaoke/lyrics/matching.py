@@ -21,7 +21,10 @@ BREATH = 0.35  # seconds of silence that separate two phrases
 MUMBLE_COST = 8.0  # so understanding the words is always better...
 MUMBLE_GAIN = 0.04  # ...per frame of singing it explains
 MUMBLE_SILENCE = 0.2  # cost per frame of silence, so one line does not take two phrases
-MUMBLE_HALFWAY = 10.0  # extra cost of starting in the middle of a phrase: that is usually just a long last note
+MUMBLE_LATE = 0.2  # cost per frame once the next line is due, so one line does not take a whole chorus without a breath
+MUMBLE_AWAY = 8.0  # per second that it starts away from its expected time: without words that is the best clue
+MUMBLE_HALFWAY = 4.0  # extra cost of starting in the middle of a phrase: that is usually just a long last note...
+MUMBLE_HALFWAY_UNTIMED = 10.0  # ...and more so when the lyrics have no times to go by
 SILENT_LETTER = 1.0  # cost per letter that would be sung in silence
 SILENT_PAUSE = 2.0  # extra cost per second of silence inside a line
 UNEXPLAINED = 0.05  # cost per frame of singing that belongs to no line
@@ -40,7 +43,7 @@ def letters(word: str) -> list[int]:
 
 def match(
     scores: np.ndarray, words: list[list[int]], expected: list[float] | None, slack: float = np.inf, from_start: bool = False,
-    lines: list[int] | None = None, singing: np.ndarray | None = None,
+    lines: list[int] | None = None, singing: np.ndarray | None = None, next_due: dict[int, float] | None = None,
 ) -> tuple[list[tuple | None], dict[int, tuple[int, int]]]:
     """Best path through the words, in order.
 
@@ -53,6 +56,7 @@ def match(
     Without expected frames only the order of the words counts. from_start: the vocals begin where the words begin.
     lines: the line number of each word, to keep the words of a line together.
     singing: per frame whether there is singing, to give a line that is not understood its own stretch of singing.
+    next_due: per line number the expected frame of the line after it.
     """
     tokens, owner = [BLANK], [-1]
     skip_cost = [0.0]  # what it costs to get here from the start by skipping every word
@@ -91,6 +95,8 @@ def match(
     can_mumble = singing is not None and lines is not None
     line_centre = np.array([centre[state + 1] for state in before]) if centre is not None else None
     mumbled = np.full(len(before), -np.inf)
+    halfway_cost = MUMBLE_HALFWAY if centre is not None else MUMBLE_HALFWAY_UNTIMED
+    late = np.array([(next_due or {}).get(lines[owner[state + 1]], np.inf) for state in before]) if can_mumble else None
     if can_mumble:
         # The edges of a phrase are soft, so only what lies well outside of it counts as silence.
         quiet = np.convolve(singing, np.ones(21), mode="same") == 0
@@ -114,14 +120,14 @@ def match(
             ends = mumbled > best[after]
             best[after] = np.where(ends, mumbled, best[after])
             origin[after] = np.where(ends, size + np.arange(len(after)), origin[after])
-            begin = previous[before] - MUMBLE_COST - (MUMBLE_HALFWAY if halfway[frame - 1] else 0)
+            begin = previous[before] - MUMBLE_COST - (halfway_cost if halfway[frame - 1] else 0)
             if line_centre is not None:
                 away = np.abs(frame - line_centre)
-                begin = np.where(away > slack, -np.inf, begin - AWAY_COST * FRAME * away)
+                begin = np.where(away > slack, -np.inf, begin - MUMBLE_AWAY * FRAME * away)
             begins = begin > mumbled
             came_from[frame, size:] = np.where(begins, before, size + np.arange(len(before)))
             mumbled = np.maximum(begin, mumbled) + letter_scores[frame, BLANK]
-            mumbled += MUMBLE_GAIN if singing[frame] else -MUMBLE_SILENCE
+            mumbled += np.where(frame > late, -MUMBLE_LATE, MUMBLE_GAIN) if singing[frame] else -MUMBLE_SILENCE
 
         at_pause = best[pauses] + pause_cost
         furthest = np.maximum.accumulate(at_pause)
@@ -189,8 +195,9 @@ def find_words(scores: np.ndarray, begin: float, lines: list[dict], shift: float
             begins += len(word) * per_letter
     if not words:
         return {}
+    next_due = {number: (after["time"] + shift - begin) / FRAME for number, after in enumerate(lines[1:])}
     heard, mumbled = match(
-        scores, words, expected, slack=slack / FRAME, lines=[number for number, _index in keys], singing=singing
+        scores, words, expected, slack=slack / FRAME, lines=[number for number, _index in keys], singing=singing, next_due=next_due
     )
     result = {
         key: found and (begin + found[0] * FRAME, begin + (found[1] + 1) * FRAME, found[2]) for key, found in zip(keys, heard)

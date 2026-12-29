@@ -147,6 +147,17 @@ def test_lines_that_are_not_understood_each_get_their_own_phrase():
     assert round(found[1, 2][1]) == 11  # its words fill the whole phrase
 
 
+def test_one_line_does_not_take_a_chorus_without_a_breath():
+    """Zombie: nothing is understood and there is no silence between the lines, so only their own times tell them apart."""
+    singing = np.zeros(int(40 / FRAME), bool)
+    singing[int(4 / FRAME) : int(34 / FRAME)] = True
+    lines = [{"time": 4 + 6 * n, "text": "zombie zombie"} for n in range(5)]
+    found, _shift = match_song(spoken(len(singing), []), lines, shift=0.0, singing=singing)
+    for number, line in enumerate(lines):
+        assert abs(found[number, 0][0] - line["time"]) < 0.5
+        assert abs(found[number, 1][1] - line["time"] - 6) < 0.7
+
+
 def test_a_line_is_not_split_by_a_long_silence():
     singing = np.zeros(int(20 / FRAME), bool)
     singing[100:200] = singing[600:750] = True

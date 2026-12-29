@@ -97,10 +97,12 @@
   #openSpotify.wanted { color: #10131c; background: #ffd34d }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
   #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
-  .effect { flex: 1; display: grid; gap: 10px }
-  .switch { padding: 4px 0; font-size: 13px; font-weight: 800; letter-spacing: .06em; color: #9aa3b8; background: #0b0d14; box-shadow: inset 0 0 0 1px #333b50 }
+  .effect { display: grid; grid-template-columns: 44px 1fr 48px; gap: 5px 10px; align-items: center }
+  .effect .switch, .effect .knob { grid-row: 1 / 3 }
+  .effect .knob { grid-column: 3 }
+  .switch { align-self: stretch; padding: 0; font-size: 13px; font-weight: 800; letter-spacing: .04em; color: #9aa3b8; background: #0b0d14; box-shadow: inset 0 0 0 1px #333b50 }
   .switch[aria-pressed=true] { color: #10131c; background: #ffd34d; box-shadow: 0 0 12px #ffd34d66 }
-  .switch[aria-pressed=false] ~ * { opacity: .4 }
+  .effect:has(.switch[aria-pressed=false]) > :not(.switch) { opacity: .4 }
   #meter { align-self: end; display: grid; grid-template-columns: 6px 1fr 6px; gap: 2px 3px; width: 50px; text-align: center; color: #9aa3b8 }
   #meter b { height: 6px; border-radius: 1px; opacity: .16; background: var(--light) }
   #meter b.lit { opacity: 1; box-shadow: 0 0 5px var(--light) }
@@ -111,24 +113,22 @@
   #meter i { font-size: 9px; font-style: normal; line-height: 1.2 }
   #clip { grid-column: 1 / -1; font-size: 10px; font-weight: 700; line-height: 1.2; color: #ef4444; opacity: .3 }
   #clip.lit { opacity: 1; text-shadow: 0 0 6px #ef4444 }
-  #tempoShown { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin-bottom: 12px; padding: 8px 0; border-radius: 8px; background: #0b0d14; box-shadow: inset 0 0 0 1px #333b50; font-size: 14px }
-  #bpm { font-size: 40px; line-height: 1; font-weight: 400; color: #ffd34d; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px #ffd34d66 }
-  #showEffects { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 10px; padding: 4px 6px; font-size: 14px; font-weight: 600; background: none; color: #9aa3b8 }
-  #showEffects:hover { background: #262c3d; color: #fff }
-  #showEffects svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; transition: rotate .2s }
-  #showEffects[aria-expanded=false] { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50; border-radius: 0 }
-  #showEffects[aria-expanded=false] svg { rotate: -90deg }
-  .effect .option { justify-self: center; width: 92px }
-  .effect .choice { min-width: 0 }
-  #knobs { display: flex; gap: 8px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50 }
-  .knob { flex: 1; display: grid; justify-items: center; gap: 6px; cursor: ns-resize; touch-action: none; user-select: none; border-radius: 6px }
+  #mixerTop { display: flex; align-items: center; gap: 6px; height: 24px; margin: -4px 0 12px }
+  #tempoShown { display: flex; align-items: baseline; gap: 5px; margin-right: auto; padding-left: 2px; font-size: 12px }
+  #bpm { font-size: 21px; line-height: 1; font-weight: 400; color: #ffd34d; font-variant-numeric: tabular-nums; text-shadow: 0 0 14px #ffd34d66 }
+  #showEffects { height: 22px; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 700; background: none; color: #9aa3b8 }
+  #showEffects:hover { background: #333b50; color: #fff }
+  #showEffects[aria-expanded=true] { color: #ffd34d }
+  .effect select { min-width: 0 }
+  #knobs { display: grid; gap: 12px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #333b50 }
+  .knob { cursor: ns-resize; touch-action: none; user-select: none; border-radius: 50% }
   .knob:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px }
-  .knob i { position: relative; width: 48px; height: 48px; border-radius: 50%; border: 1px solid #0b0d14; rotate: var(--turn, 0deg);
+  .knob i { display: block; position: relative; width: 48px; height: 48px; border-radius: 50%; border: 1px solid #0b0d14; rotate: var(--turn, 0deg);
             background: radial-gradient(circle at 50% 30%, #6b7490, #2b3144); box-shadow: 0 2px 6px #000a }
   .knob i::after { content: ""; position: absolute; left: 50%; top: 4px; width: 4px; height: 16px; border-radius: 2px; translate: -50% 0; background: #9aa3b8 }
   .knob.on i::after { background: #ffd34d; box-shadow: 0 0 8px #ffd34d }
   #mixer::before { content: ''; position: absolute; top: 15px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: #3d4660 } /* the grip */
-  #hideMixer { display: grid; place-items: center; width: 26px; height: 22px; margin: -8px -4px 8px auto; padding: 0; border-radius: 6px; color: #9aa3b8 }
+  #hideMixer { display: grid; place-items: center; width: 26px; height: 22px; margin-right: -4px; padding: 0; border-radius: 6px; color: #9aa3b8 }
   #hideMixer:hover { background: #333b50; color: #fff }
   #mixer #hideMixer svg { width: 14px; height: 14px }
   #menu { position: fixed; inset: 72px 32px auto auto; width: 280px; padding: 18px; border-radius: 12px; border: 1px solid #333b50;
@@ -149,7 +149,7 @@
   #lock svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round }
   #lock[aria-pressed=true] { color: #ffd34d }
   #lock[aria-pressed=true] .open, #lock[aria-pressed=false] .shut { display: none }
-  #faders { position: relative; display: flex; gap: 8px; transition: opacity .2s }
+  #faders { position: relative; display: flex; justify-content: center; gap: 8px; transition: opacity .2s }
   .unused #faders > :not(#meter) { opacity: .4 } /* in a duet the turns decide who is heard */
   #faders label { flex-direction: column; gap: 8px; width: 84px; margin: 0; font-size: 16px }
   #mixer output { width: auto; font-size: 15px; padding: 2px 8px; border-radius: 4px; background: #0b0d14; color: #ffd34d }
@@ -214,18 +214,20 @@
 <footer>
   <button id="showMixer" data-title="show" data-key="mixer" data-label="showMixer" hidden><span data-text="mixer"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
   <div id="mixer">
-    <button id="hideMixer" data-title="hide" data-key="mixer" data-label="hideMixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+    <div id="mixerTop">
     <div id="tempoShown" data-title="tempo"><strong id="bpm">---</strong><span>BPM</span></div>
-    <button id="showEffects" aria-controls="knobs"><span data-text="effects"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+    <button id="showEffects" data-title="effects" data-label="effects" aria-controls="knobs">FX</button>
+    <button id="hideMixer" data-title="hide" data-key="mixer" data-label="hideMixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+    </div>
     <div id="knobs">
     <div class="effect"><button class="switch" data-title="leftOn" data-key="left" data-label="leftOn"></button>
+    <select class="choice" data-title="choiceHelp" data-label="choiceHelp"></select>
     <select class="option" data-title="optionHelp" data-label="optionHelp"></select>
-    <div class="knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="knobHelp" data-label="knobHelp"><i></i></div>
-    <select class="choice" data-title="choiceHelp" data-label="choiceHelp"></select></div>
+    <div class="knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="knobHelp" data-label="knobHelp"><i></i></div></div>
     <div class="effect"><button class="switch" data-title="rightOn" data-key="right" data-label="rightOn"></button>
+    <select class="choice" data-title="choiceHelp" data-label="choiceHelp"></select>
     <select class="option" data-title="optionHelp" data-label="optionHelp"></select>
-    <div class="knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="knobHelp" data-label="knobHelp"><i></i></div>
-    <select class="choice" data-title="choiceHelp" data-label="choiceHelp"></select></div>
+    <div class="knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="knobHelp" data-label="knobHelp"><i></i></div></div>
     </div>
     <div id="faders">
     <button id="lock" data-title="lockHelp" data-label="lockHelp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="open" d="M8 11V7a4 4 0 0 1 7.5-2"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
@@ -248,7 +250,7 @@ const TEXTS = {
     mixer: 'Mengpaneel', show: 'Tonen', hide: 'Verbergen', showMixer: 'Mengpaneel tonen', hideMixer: 'Mengpaneel verbergen',
     lead: 'Zang', leadHelp: 'De hoofdzanger, meestal midden in het geluid', backing: 'Koortjes', backingHelp: 'Stemmen aan de zijkanten van het geluid',
     knobHelp: 'Sleep omhoog voor meer effect. Dubbelklik is nul.', choiceHelp: 'Kies een effect voor deze knop', optionHelp: 'Soort of maat van het effect',
-    leftOn: 'Linkereffect aan of uit', rightOn: 'Rechtereffect aan of uit', openSpotify: 'Open Spotify om een nummer te kiezen', keys: 'Toetsen', leftEffect: 'Linkereffect', rightEffect: 'Rechtereffect', pressKey: 'Druk...',
+    leftOn: 'Bovenste effect aan of uit', rightOn: 'Onderste effect aan of uit', openSpotify: 'Open Spotify om een nummer te kiezen', keys: 'Toetsen', leftEffect: 'Bovenste effect', rightEffect: 'Onderste effect', pressKey: 'Druk...',
     pause: 'Pauze of verder', next: 'Volgend nummer', restart: 'Terug naar begin', space: 'Spatie',
     version: 'Versie', update: 'Zoek naar updates', updateReady: 'Herstart Karaoke om bij te werken',
     keysHelp: 'Klik op een toets en druk op de nieuwe.',
@@ -273,7 +275,7 @@ const TEXTS = {
     mixer: 'Mixer', show: 'Show', hide: 'Hide', showMixer: 'Show the mixer', hideMixer: 'Hide the mixer',
     lead: 'Vocals', leadHelp: 'The lead singer, usually in the middle of the sound', backing: 'Backing', backingHelp: 'Voices at the sides of the sound',
     knobHelp: 'Drag up for more of the effect. Double-click is zero.', choiceHelp: 'Choose an effect for this knob', optionHelp: 'Kind or timing of the effect',
-    leftOn: 'Left effect on or off', rightOn: 'Right effect on or off', openSpotify: 'Open Spotify to choose a song', keys: 'Keys', leftEffect: 'Left effect', rightEffect: 'Right effect', pressKey: 'Press...',
+    leftOn: 'Upper effect on or off', rightOn: 'Lower effect on or off', openSpotify: 'Open Spotify to choose a song', keys: 'Keys', leftEffect: 'Upper effect', rightEffect: 'Lower effect', pressKey: 'Press...',
     pause: 'Pause or play', next: 'Next song', restart: 'Back to start', space: 'Space',
     version: 'Version', update: 'Look for updates', updateReady: 'Restart Karaoke to update',
     keysHelp: 'Click a key and press the new one.',

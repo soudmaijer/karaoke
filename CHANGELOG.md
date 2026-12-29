@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4 (2026-12-29)
+
+- A smaller mixer: the tempo is in its top edge and each effect takes one row. The FX button folds the effects away.
+- The lyrics follow a chorus of long notes better: one line no longer holds up the lines after it.
+
 ## 0.1.3 (2026-12-29)
 
 - A button and the B key go back to the start of the song.
