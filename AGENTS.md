@@ -85,7 +85,8 @@ move along word by word. Three requirements matter most:
 - MMS works live: it gives letter probabilities for any stretch of sound, so the app can skip words and lines itself.
 - HyperSync places all words, also those MMS does not understand, but only when it gets the whole song. With part of a song it
   squeezes all lyrics into that part. On "High Hopes" it placed all 255 words, MMS about 71%.
-- HyperSync does not list Dutch. Spoken Dutch went well, sung Dutch was not measured. `agrees` guards against bad results.
+- HyperSync does not list Dutch, but handles it: on "Bloed, zweet en tranen" it placed all 211 words (MMS 159), 99% of them while
+  there was singing, with a median difference of 0.06 s to MMS. `agrees` guards against bad results.
 - It needs an older `transformers` than the app, so `refiner/` is a uv project of its own. The app sends the sound through a
   pipe. Code and model are pinned to a commit.
 - Qwen3-ForcedAligner has a free license and Mac versions, but no Dutch.
@@ -106,6 +107,7 @@ move along word by word. Three requirements matter most:
 - In a duet the computer starts. On the singer's turn the backing vocals are gone too. The computer fades out briefly around its
   last word: 2.2 seconds was too long, stopping abruptly too harsh.
 - When it is unclear where the next line starts, the computer sings on. Silence is worse than one turn too many.
+- The screen stays empty apart from the lyrics: timing and Prepare are in a menu at the bottom left.
 - The mixer is at the bottom right, with vertical faders and the duet choice below them, and can be hidden.
 
 ## Testing

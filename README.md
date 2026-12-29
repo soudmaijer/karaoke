@@ -34,7 +34,8 @@ The interface is in Dutch. This README gives the Dutch labels where you need the
 Pausing in Spotify is heard within a second. When you choose another song, the old one stops and the new one is made ready. The
 top right corner shows whether lyrics were found. Without lyrics the music simply plays on.
 
-If the lyrics are out of step, adjust them with the left and right arrow keys.
+If the lyrics are out of step, adjust them with the left and right arrow keys, or with "Later" and "Eerder" (earlier) in the menu at
+the bottom left.
 
 ### Mixer
 
@@ -54,7 +55,7 @@ The app learns a song while it plays. You can do that before a party:
 ![Preparing a playlist: the result per song](docs/preparing.png)
 
 1. Start a playlist in Spotify and turn off Autoplay. Otherwise Spotify continues with songs of its own choice.
-2. Click "Voorbereiden" (Prepare). The app plays the list in silence and shows the result per song.
+2. Open the menu at the bottom left and click "Voorbereiden" (Prepare). The app plays the list in silence and shows the result per song.
 3. It stops at the end of the list. Choose a song to sing.
 
 This takes as long as the list itself. Songs that were already worked out completely, or that have no lyrics, are skipped. Requests

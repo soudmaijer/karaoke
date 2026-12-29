@@ -55,9 +55,19 @@
   #mixer { position: absolute; right: 32px; bottom: 20px; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
            background: linear-gradient(#232939, #171b28); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   #showMixer { position: absolute; right: 32px; display: flex; align-items: center; gap: 8px }
-  #showMixer svg, #hideMixer svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+  #showMenu { display: grid; padding: 8px 10px }
+  #showMixer svg, #hideMixer svg, #showMenu svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
   #hideMixer { display: grid; place-items: center; width: 100%; margin: -6px 0 6px; padding: 4px; background: none; color: #9aa3b8 }
   #hideMixer:hover { background: #262c3d; color: #fff }
+  #menu { position: fixed; inset: auto auto 76px 32px; width: 280px; padding: 18px; border-radius: 12px; border: 1px solid #333b50;
+          background: linear-gradient(#232939, #171b28); box-shadow: 0 8px 24px #0008; color: #9aa3b8; font-size: 16px }
+  #menu h2 { font-size: 16px; color: #fff; margin-bottom: 10px }
+  #menu .row { display: flex; align-items: center; justify-content: space-between }
+  #menu p { margin-top: 10px; font-size: 14px; line-height: 1.4 }
+  #menu p + h2 { margin-top: 18px; padding-top: 16px; border-top: 1px solid #333b50 }
+  #menu button { background: #333b50 }
+  #prepare { width: 100% }
+  #offset { font-variant-numeric: tabular-nums }
   #faders { display: flex; gap: 8px; transition: opacity .2s }
   .unused #faders { opacity: .4 } /* in a duet the turns decide who is heard */
   #faders label { flex-direction: column; gap: 8px; width: 84px; margin: 0; font-size: 16px }
@@ -90,9 +100,15 @@
 <header><strong id="title">Karaoke</strong><span id="artist"></span><span id="source" role="status" hidden></span></header>
 <main><div id="buffer" hidden><p id="bufferTitle"></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="lines"></div><div id="message">Speel iets af in Spotify</div></main>
 <footer>
-  Tekst <button id="later">Later</button><span id="offset"></span><button id="earlier">Eerder</button>
-  <span>of de pijltjes</span>
-  <button id="prepare" title="Speel een afspeellijst vooraf stil af, zodat de app alle nummers leert">Voorbereiden</button>
+  <button id="showMenu" popovertarget="menu" title="Menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div id="menu" popover>
+    <h2>Tekst</h2>
+    <div class="row"><button id="later">Later</button><span id="offset"></span><button id="earlier">Eerder</button></div>
+    <p>Of met de pijltjes links en rechts.</p>
+    <h2>Afspeellijst</h2>
+    <button id="prepare">Voorbereiden</button>
+    <p>Speel een lijst vooraf stil af, zodat de app alle nummers leert.</p>
+  </div>
   <button id="showMixer" title="Tonen (M)" aria-label="Mengpaneel tonen" hidden>Mengpaneel <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
   <div id="mixer">
     <button id="hideMixer" title="Verbergen (M)" aria-label="Mengpaneel verbergen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
@@ -147,7 +163,7 @@ function followLevels(levels) {
   showLevels()
 }
 const prepare = on => fetch('/prepare', { method: 'POST', body: JSON.stringify({ on }) })
-$('prepare').onclick = () => prepare(true)
+$('prepare').onclick = () => { $('menu').hidePopover(); prepare(true) }
 $('preparationStop').onclick = () => prepare(false)
 const songStatus = { learning: 'Luistert', working: 'Wordt uitgewerkt', learned: 'Geleerd', known: 'Al bekend', unclear: 'Zang slecht verstaan',
                      partial: 'Niet helemaal gehoord', missing: 'Geen songtekst' }
