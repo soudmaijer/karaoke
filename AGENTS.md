@@ -1,113 +1,111 @@
 # AGENTS.md
 
-Context voor wie (mens of agent) aan deze app werkt. Hoe je de app gebruikt en welk bestand wat doet, staat in
+Context for anyone, human or agent, who works on this app. How to use the app and what each file does is in
 [README.md](README.md).
 
-## Doel
+## Goal
 
-Karaoke met elk nummer uit Spotify, ook verzoeknummers die de app nooit eerder hoorde. De zang gaat er live uit en de tekst
-loopt per woord mee. Drie eisen wegen het zwaarst:
+Karaoke with any song in Spotify, including requests the app has never heard before. The vocals are removed live and the lyrics
+move along word by word. Three requirements matter most:
 
-1. **Tekst en geluid lopen gelijk.** Vertraging is geen probleem, zolang de tekst bij het hoorbare geluid past.
-2. **De tekst blijft rustig.** Niet heen en weer springen, niet te vroeg beginnen, niet doorlopen in een stilte en niet blijven
-   hangen op muziek zonder zang.
-3. **De app herstelt zelf.** Tijdens een feestje kijkt niemand naar een terminal.
+1. **Lyrics and sound stay together.** Delay is fine, as long as the lyrics match the sound that is heard.
+2. **The lyrics stay calm.** They do not jump back and forth, start too early, run on during a silence or hang during music
+   without singing.
+3. **The app recovers by itself.** Nobody watches a terminal during a party.
 
-## Werkafspraken
+## Working agreements
 
-- Antwoord in het Nederlands, kort en in gewone taal. Code, commentaar, tests en commits zijn in het Engels. Schermteksten zijn
-  Nederlands. Gebruik geen gedachtestreepjes (em-dashes).
-- Houd code eenvoudig en leesbaar. Voeg geen webframework of bouwstap toe: het scherm is een los `screen.html`.
-- Commit en push alleen als de gebruiker erom vraagt, met Conventional Commits. De repository op GitHub is openbaar.
-- Reproduceer een fout voordat je hem oplost, en leg hem vast in een test. Draai `uv run pytest -q` voor elke commit.
-- Sla nooit audio op. Stuur alleen artiest, titel, album en duur naar buiten, met een algemene User-Agent.
-- Commit `songs/`, `levels.json` en de binary `capture` niet; ze staan in `.gitignore`.
+- Reply to the user in Dutch, briefly and in plain language. Code, comments, tests, commits and documentation are in English.
+  Texts on the screen are in Dutch. Do not use em-dashes.
+- Keep the code simple and readable. Do not add a web framework or a build step: the screen is a single `screen.html`.
+- Commit and push only when the user asks, with Conventional Commits. The repository on GitHub is public.
+- Reproduce a bug before fixing it, and capture it in a test. Run `uv run pytest -q` before every commit.
+- Never save audio. Send out only artist, title, album and duration, with a generic User-Agent.
+- Do not commit `songs/`, `levels.json` or the `capture` binary; they are in `.gitignore`.
 
-### De app draait vaak terwijl je werkt
+### The app is often running while you work
 
-- `screen.html` wordt per verzoek van schijf gelezen: verversen met Cmd+R is genoeg. Wijzig je de vorm van `/state`, dan past een
-  ververste pagina pas weer na een herstart van de server.
-- Python-wijzigingen vragen een herstart. Dat stopt de muziek en vult de buffer opnieuw, dus wacht op een pauze of het einde van
-  het nummer.
-- Stop met SIGTERM of Ctrl-C, niet met SIGKILL. Dan blijft het geleerde bewaard en blijft Spotify niet gedempt.
-- Bedien je Spotify voor een test, zeg dat dan vooraf en zet nummer, positie en pauze terug.
+- `screen.html` is read from disk on every request: refreshing with Cmd+R is enough. If you change the shape of `/state`, a
+  refreshed page only matches again after the server restarts.
+- Python changes need a restart. That stops the music and fills the buffer again, so wait for a pause or the end of the song.
+- Stop with SIGTERM or Ctrl-C, not SIGKILL. That keeps what was learned and does not leave Spotify muted.
+- If a test needs to control Spotify, say so first and restore the song, position and pause afterwards.
 
-## Kernbegrippen
+## Core concepts
 
-- **Seconde van het opgevangen geluid** is de gemeenschappelijke tijdlijn. `Timeline` koppelt die aan nummer en positie in
-  Spotify, `Player.audible_second` zegt welke seconde nu uit de speaker komt. Reken altijd hierlangs, nooit met de huidige
-  positie van Spotify.
-- **Hop**: een seconde geluid. Demucs krijgt daarna nog een seconde vooruitblik.
-- **Buffer**: `BUFFER` (7) voor bekende nummers, `BUFFER_UNKNOWN` (20) voor onbekende. Het spraakmodel verstaat woorden pas goed
-  als het ook hoort wat erna komt. Een nummer is bekend als van minstens 60% van de regels woordtijden bewaard zijn.
-- **Timed / niet timed**: LRCLIB geeft songteksten met of zonder regeltijden. Zonder tijden leidt `time_lyrics` ze af uit de zang.
-  Is het nummer vanaf het begin (bijna) helemaal gehoord, dan wordt het daarna een gewone tekst met tijden.
-- **Shift**: hoeveel later een nummer gezongen wordt dan LRCLIB zegt.
-- **Gemompelde regel** (`mumbled`): er wordt gezongen, maar het model verstaat het niet. De regel krijgt een heel stuk zang
-  toegewezen en de woorden worden daarover verdeeld.
-- **Phrases / silences**: stukken met en zonder zang, afgeleid uit het volume van de zangtrack.
-- **starts**: de beste begintijd per regel, berekend in Python (`duet.line_starts`). Scherm en duet gebruiken allebei deze waarden.
+- **Second of captured audio** is the shared timeline. `Timeline` links it to track and position in Spotify, and
+  `Player.audible_second` says which second is coming out of the speaker now. Always go through these, never through the current
+  position of Spotify.
+- **Hop**: one second of sound. Demucs then gets one more second of lookahead.
+- **Buffer**: `BUFFER` (7) for known songs, `BUFFER_UNKNOWN` (20) for unknown ones. The speech model only understands words well
+  when it also hears what follows. A song is known when word times are stored for at least 60% of its lines.
+- **Timed / not timed**: LRCLIB gives lyrics with or without line times. Without times, `time_lyrics` derives them from the
+  singing. Once such a song was heard from the start and (almost) completely, it becomes an ordinary song with times.
+- **Shift**: how much later a song is sung than LRCLIB says.
+- **Mumbled line**: there is singing, but the model does not understand it. The line gets a whole stretch of singing and its
+  words are spread over that.
+- **Phrases / silences**: stretches with and without singing, derived from the loudness of the vocals.
+- **starts**: the best start time per line, computed in Python (`duet.line_starts`). The screen and the duet both use these.
 
-## Wat we geleerd hebben
+## What we learned
 
-### Songteksten
+### Lyrics
 
-- LRCLIB is de enige bron. De tijden kunnen per regel tot 2 à 4 seconden afwijken, dus één verschuiving voor het hele nummer is
-  niet genoeg.
-- Het einde van een zin staat er bijna nooit in. Dat komt uit het geluid, met een maximum per woord en regel (`tidy`).
-- Labels als "Refrein:" horen niet op het scherm en worden overgeslagen.
-- Vooraf een nummer analyseren kan niet: Spotify geeft het geluid pas tijdens het afspelen. Daarom bestaat Voorbereiden.
+- LRCLIB is the only source. Its times can be 2 to 4 seconds off per line, so one shift for the whole song is not enough.
+- It almost never says where a line ends. That comes from the sound, with a maximum per word and line (`tidy`).
+- Labels such as "Refrein:" (chorus) do not belong on the screen and are skipped.
+- Analysing a song beforehand is not possible: Spotify only provides the sound while playing. That is why Prepare exists.
 
-### Woorden plaatsen
+### Placing words
 
-- Uitlijnen op alleen volume werkte niet: regels sprongen dan een hele zin verder. Het spraakmodel is nodig.
-- Laat woorden overslaan toe. Een verplicht woord dat niet klinkt, trekt anders de rest van het refrein scheef.
-- Zang en instrument zijn niet perfect gescheiden. Een trompet of een stil intro kan op zang lijken. `LOUD_AT_LEAST` vangt stille
-  intro's, `tidy` begrenst uitgerekte regels, en los gevonden woorden ver van hun zin vervallen.
-- Een regel die niet gehoord is, begint nooit in een stilte.
-- De eerste seconden van een nummer zijn een gok. Het scherm loopt daarom niet mee zolang de buffer vult.
-- Een heel nummer narekenen gebeurt in een apart proces. In het hoofdproces hapert het geluid.
+- Aligning on loudness alone did not work: lines jumped a whole line ahead. The speech model is needed.
+- Allow words to be skipped. Otherwise a required word that is not heard pulls the rest of the chorus out of place.
+- Vocals and instruments are not separated perfectly. A trumpet or a quiet intro can look like singing. `LOUD_AT_LEAST` catches
+  quiet intros, `tidy` limits stretched lines, and single words found far away from their line are dropped.
+- A line that was not heard never starts in a silence.
+- The first seconds of a song are a guess. The screen therefore does not follow along while the buffer fills.
+- Working out a whole song happens in a separate process. In the main process it makes the sound stutter.
 
-### Geluid
+### Sound
 
-- macOS verzwakt het opgevangen geluid naar gelang het aantal uitgangen (gemeten: 6 dB bij vier kanalen). `capture.swift`
-  corrigeert dat. Klinkt het dun, meet dan eerst het niveau voordat je het filter verdenkt.
-- `demucs-infer` laat een deel van de berekening op de CPU; `separator.py` zet het terug op de GPU.
-- Pauze en een ander nummer moeten direct hoorbaar zijn, niet pas als de buffer leeg is.
+- macOS attenuates the captured sound depending on the number of outputs (measured: 6 dB with four channels). `capture.swift`
+  corrects this. If the sound is thin, measure the level before suspecting the filter.
+- `demucs-infer` leaves part of the computation on the CPU; `separator.py` moves it back to the GPU.
+- A pause or another song must be heard at once, not when the buffer has run out.
 
-### Keuzes van de gebruiker
+### Choices made by the user
 
-- Aftellen gebeurt alleen aan het begin van een nummer, nooit halverwege, met drie zinnen in plaats van cijfers.
-- De volgende zin wordt eerder wit dan geel.
-- Alle zinnen van een nummer hebben dezelfde lettergrootte en passen op één regel. Alleen een extreem lange zin breekt af.
-- De status toont alleen of er een songtekst is, zonder percentages of verschuiving.
-- In een duet begint de computer. Op de beurt van de zanger zijn ook de koortjes weg. De computer klinkt kort uit rond zijn
-  laatste woord: 2,2 seconden was te lang, abrupt stoppen te hard.
-- Is onduidelijk waar de volgende zin begint, dan zingt de computer door. Stilte is erger dan een beurt te veel.
-- Het mengpaneel staat rechtsonder, met verticale schuiven en de duetkeuze eronder, en is te verbergen.
+- The countdown only appears at the start of a song, never halfway, with three phrases instead of numbers.
+- The next line turns white before it turns yellow.
+- All lines of a song have the same text size and fit on one row. Only an extremely long line is broken.
+- The status only says whether there are lyrics, without percentages or shifts.
+- In a duet the computer starts. On the singer's turn the backing vocals are gone too. The computer fades out briefly around its
+  last word: 2.2 seconds was too long, stopping abruptly too harsh.
+- When it is unclear where the next line starts, the computer sings on. Silence is worse than one turn too many.
+- The mixer is at the bottom right, with vertical faders and the duet choice below them, and can be hidden.
 
-## Testen
+## Testing
 
-- De tests gebruiken nagemaakte letterkansen, tijdlijnen en geluidsblokken. Ze hebben geen Spotify, model of internet nodig.
-- `songs/*.npz` bevat `scores`, `context` en `loudness` van echte nummers. Speel daarmee een probleem na door `time_lyrics` of
-  `find_words` te voeren met alleen de eerste N seconden: zo zie je wat de app op dat moment wist.
-- Het scherm test je in een browser door `fetch` te vervangen en `state` zelf te zetten.
-- Lastige nummers om mee te controleren:
+- The tests use made-up letter probabilities, timelines and blocks of sound. They need no Spotify, model or internet.
+- `songs/*.npz` holds `scores`, `context` and `loudness` of real songs. Replay a problem by giving `time_lyrics` or `find_words`
+  only the first N seconds: that shows what the app knew at that moment.
+- Test the screen in a browser by replacing `fetch` and setting `state` yourself.
+- Difficult songs to check with:
 
-| Nummer | Waarom |
+| Song | Why |
 |---|---|
-| Kip Moore, "High Hopes" | Geen regeltijden, slecht verstaanbaar refrein, stil intro van 11,5 s |
-| Capital Cities, "Safe and Sound" | Instrumentale stukken, veel herhaling |
-| Stef Ekkel, "De Woonboot" | Instrument lijkt op zang in het intro, lange stukken zonder zang |
-| "Only Me" | Geen regeltijden, lange stiltes |
+| Kip Moore, "High Hopes" | No line times, a chorus that is hard to understand, a quiet intro of 11.5 s |
+| Capital Cities, "Safe and Sound" | Instrumental parts, a lot of repetition |
+| Stef Ekkel, "De Woonboot" | An instrument that sounds like a voice in the intro, long parts without singing |
+| "Only Me" | No line times, long silences |
 
-## Nog niet in het echt gecontroleerd
+## Not yet checked in real use
 
-- Voorbereiden met een hele afspeellijst: overslaan, doorgaan en stoppen aan het einde.
-- Wisselen van speaker of koptelefoon, en de slaapstand.
-- De nieuwste begin- en eindtijden (stil intro, muziek zonder zang) op gehoor.
+- Preparing a whole playlist: skipping, moving on and stopping at the end.
+- Switching between speaker and headphones, and sleep.
+- The latest start and end times (quiet intro, music without singing) by ear.
 
-## Bekende beperkingen
+## Known limitations
 
-- Alleen macOS, alleen Spotify, en alleen voor niet-commercieel gebruik door de licentie van het spraakmodel.
-- Speel je een nummer zonder regeltijden opnieuw en maar gedeeltelijk, dan vervangt dat de eerder geleerde woordtijden.
+- macOS only, Spotify only, and non-commercial use only because of the license of the speech model.
+- Playing a song without line times again, but only partly, replaces the word times that were learned earlier.

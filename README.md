@@ -1,111 +1,114 @@
 # Karaoke
 
-Zing mee met elk nummer in Spotify. De app haalt de zang er live uit en toont de songtekst in de browser, waarbij de
-woorden meekleuren met de zang. Er wordt geen audio opgeslagen.
+Sing along with any song in Spotify. The app removes the vocals live and shows the lyrics in the browser, colouring each word
+as it is sung. No audio is saved.
 
-## Starten
+The interface is in Dutch. This README gives the Dutch labels where you need them.
 
-Nodig: een Mac met Apple-chip, de Spotify-app, [uv](https://docs.astral.sh/uv/) en de Xcode Command Line Tools (`swiftc`).
+## Getting started
 
-    ./run.sh                 # start de app en opent http://127.0.0.1:8765
-    ./run.sh --no-browser    # opent het scherm niet
+You need a Mac with an Apple chip, the Spotify app, [uv](https://docs.astral.sh/uv/) and the Xcode Command Line Tools
+(`swiftc`).
+
+    ./run.sh                 # starts the app and opens http://127.0.0.1:8765
+    ./run.sh --no-browser    # does not open the screen
     uv run pytest            # tests
 
-De eerste keer haalt de app zijn modellen op (het grootste is 1,2 GB). macOS vraagt dan ook toestemming om systeemaudio
-op te nemen en om Spotify te bedienen. Blijft de status op "stil" staan, geef je terminal dan toegang via
-Systeeminstellingen > Privacy en beveiliging > Schermopname en systeemaudio.
+The first time, the app downloads its models (the largest is 1.2 GB). macOS also asks for permission to record system audio and
+to control Spotify. If the status in the terminal stays on "stil" (silent), give your terminal access in System Settings >
+Privacy & Security > Screen & System Audio Recording.
 
-Speel daarna een nummer in Spotify. Stop de app met Ctrl-C; Spotify is dan weer gewoon te horen.
+Then play a song in Spotify. Stop the app with Ctrl-C; Spotify can then be heard as usual again.
 
-## Zingen
+## Singing
 
-1. **Klaarzetten.** Een balk loopt van 0 tot 100%. De app luistert eerst vooruit: 7 seconden bij een bekend nummer, 20 bij
-   een nieuw nummer. Het geluid loopt dus achter op Spotify, en de tekst volgt het geluid dat je hoort.
-2. **Aftellen.** Begint de zang na 5 seconden of later, dan verschijnt: Ben je klaar? Keel gesmeerd? Let's go!
-3. **Zingen.** De volgende zin wordt een seconde van tevoren wit. De kleur loopt per woord mee met de zang.
+1. **Getting ready.** A bar runs from 0 to 100%. The app first listens ahead: 7 seconds for a song it knows, 20 for a new one.
+   The sound is therefore behind Spotify, and the lyrics follow the sound you hear.
+2. **Countdown.** When the singing starts after 5 seconds or more, the screen shows: "Ben je klaar? Keel gesmeerd? Let's go!"
+   (Are you ready? Throat warmed up? Let's go!)
+3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
 
-Pauzeren in Spotify hoor je binnen een seconde. Kies je een ander nummer, dan stopt het oude en wordt het nieuwe
-klaargezet. Rechtsboven staat of er een songtekst is gevonden. Zonder songtekst speelt de muziek gewoon door.
+Pausing in Spotify is heard within a second. When you choose another song, the old one stops and the new one is made ready. The
+top right corner shows whether lyrics were found. Without lyrics the music simply plays on.
 
-Loopt de tekst niet gelijk, stel hem dan bij met de pijltjes links en rechts.
+If the lyrics are out of step, adjust them with the left and right arrow keys.
 
-### Mengpaneel
+### Mixer
 
-| Knop | Werking |
+| Control | What it does |
 |---|---|
-| Zang | Hoeveel je van de hoofdzanger hoort: 0% is weg, 100% is het origineel |
-| Koortjes | Hetzelfde voor de stemmen aan de zijkanten van het geluid |
-| Duet | De computer zingt de eerste regel (of twee regels) met de originele zang, jij de volgende |
+| Zang (vocals) | How much of the lead singer you hear: 0% is gone, 100% is the original |
+| Koortjes (backing vocals) | The same for the voices at the sides of the sound |
+| Duet | The computer sings the first line (or two lines) with the original vocals, you sing the next |
 
-In een duet zijn op jouw beurt alle stemmen weg en tellen de schuiven niet mee. Weet de app niet waar de volgende zin begint,
-dan zingt de computer door. Met de chevron of de toets M verberg je het paneel, en haal je het weer terug.
+In a duet all voices are gone on your turn, and the faders do not apply. When the app does not know where the next line starts,
+the computer sings on. The chevron or the M key hides the mixer and brings it back.
 
-### Voorbereiden
+### Preparing a playlist
 
-De app leert een nummer terwijl het speelt. Voor een feestje kan dat vooraf:
+The app learns a song while it plays. You can do that before a party:
 
-1. Zet een afspeellijst aan in Spotify en zet "Autoplay" uit. Anders speelt Spotify na de lijst zelf gekozen nummers.
-2. Klik op Voorbereiden. De app luistert de lijst stil door en toont per nummer het resultaat.
-3. Aan het einde van de lijst stopt hij. Kies een nummer om te zingen.
+1. Start a playlist in Spotify and turn off Autoplay. Otherwise Spotify continues with songs of its own choice.
+2. Click "Voorbereiden" (Prepare). The app plays the list in silence and shows the result per song.
+3. It stops at the end of the list. Choose a song to sing.
 
-Dat duurt even lang als de lijst zelf. Nummers die al helemaal gehoord zijn of geen songtekst hebben, slaat hij over.
-Verzoeknummers werken ook zonder voorbereiding.
+This takes as long as the list itself. Songs that were already heard completely, or that have no lyrics, are skipped. Requests
+also work without preparation.
 
-## Hoe het werkt
+## How it works
 
 ```
-Spotify --> capture --> separator --> loudness/mix --> speaker
-   |        (dempt       (Demucs:         ^
-   |        Spotify)     muziek + zang)   | schuiven, duet
+Spotify --> capture --> separator ----> loudness/mix --> speaker
+   |        (mutes      (Demucs:             ^
+   |        Spotify)    music + vocals)      | faders, duet
    |                        |
-   |                        v zang
-   |                     words + matching --> songs/ (geleerde tijden)
+   |                        v vocals
+   |                     words + matching --> songs/ (learned times)
    v                        ^      |
  spotify --> lyrics --------+      v
- (positie)   (LRCLIB)            screen (browser)
+ (position)  (LRCLIB)            screen (browser)
 ```
 
-1. `capture` vangt het geluid van Spotify op en dempt de app zelf.
-2. Demucs splitst elke seconde in muziek en zang.
-3. LRCLIB levert de songtekst, meestal met een tijd per regel. Die tijden zitten er soms seconden naast, en ontbreken soms.
-4. Een spraakmodel luistert naar de zang en zoekt wanneer elk woord klinkt. Dat stuurt de tekst voortdurend bij.
-5. Speler en scherm gebruiken dezelfde klok, zodat tekst en geluid gelijk lopen.
+1. `capture` records the sound of Spotify and mutes the app itself.
+2. Demucs splits every second into music and vocals.
+3. LRCLIB provides the lyrics, usually with a time per line. Those times can be seconds off, and are sometimes missing.
+4. A speech model listens to the vocals and finds when each word is sung. That keeps correcting the lyrics.
+5. The player and the screen use the same clock, so lyrics and sound stay together.
 
-### Bestanden
+### Files
 
-| Bestand | Taak |
+| File | Task |
 |---|---|
-| `karaoke.py` | Verbindt alles |
-| `capture.swift` | Vangt het geluid van een app op en dempt die app |
-| `audio.py` | Opvangen, buffer, afspelen en opnieuw beginnen na een onderbreking |
-| `separator.py` | Haalt de zang eruit met Demucs (`htdemucs`) |
-| `loudness.py` | Mengt muziek, zang en koortjes, op het volume van het origineel |
-| `spotify.py` | Koppelt nummer en positie aan het opgevangen geluid |
-| `transitions.py` | Merkt pauze, een ander nummer en doorspoelen |
-| `lyrics.py` | Zoekt songteksten bij LRCLIB |
-| `words.py`, `matching.py` | Bepalen wanneer elk woord gezongen wordt |
-| `duet.py` | Bepaalt wie er aan de beurt is |
-| `prepare.py` | Luistert een afspeellijst vooraf stil door |
-| `songbook.py` | Bewaart wat per nummer geleerd is |
-| `screen.py`, `screen.html` | Het scherm, alleen bereikbaar op deze computer |
+| `karaoke.py` | Connects everything |
+| `capture.swift` | Records the sound of an app and mutes that app |
+| `audio.py` | Recording, buffering, playing, and starting again after an interruption |
+| `separator.py` | Removes the vocals with Demucs (`htdemucs`) |
+| `loudness.py` | Mixes music, vocals and backing vocals at the volume of the original |
+| `spotify.py` | Links track and position to the captured sound |
+| `transitions.py` | Notices a pause, another song and seeking |
+| `lyrics.py` | Finds lyrics at LRCLIB |
+| `words.py`, `matching.py` | Work out when each word is sung |
+| `duet.py` | Decides whose turn it is |
+| `prepare.py` | Plays a playlist in silence beforehand |
+| `songbook.py` | Stores what was learned about each song |
+| `screen.py`, `screen.html` | The screen, only reachable from this computer |
 
-### Wat wordt bewaard
+### What is stored
 
-- `songs/*.json`: songtekst, verschuiving en de tijd van elk herkend woord. Daardoor werkt een bekend nummer ook zonder
-  internet.
-- `songs/*.npz`: wat het spraakmodel verstond en hoe hard de zang was. Geen audio.
-- `levels.json`: de stand van het mengpaneel.
+- `songs/*.json`: lyrics, offset and the time of every recognised word. A known song therefore also works offline.
+- `songs/*.npz`: what the speech model understood and how loud the vocals were. No audio.
+- `levels.json`: the position of the mixer controls.
 
-Klopt een nummer niet, verwijder dan zijn bestanden in `songs/` en speel het opnieuw.
+If a song is wrong, delete its files in `songs/` and play it again.
 
-Naar buiten gaan alleen artiest, titel, album en duur, naar LRCLIB. Het geluid wordt op de Mac zelf verwerkt.
+Only the artist, title, album and duration are sent out, to LRCLIB. The sound is processed on the Mac itself.
 
-## Als er iets misgaat
+## When something goes wrong
 
-De app is gemaakt om vanzelf verder te gaan als Spotify opnieuw start, het geluid naar een ander apparaat gaat, de Mac heeft
-geslapen of LRCLIB onbereikbaar is. Een tweede keer starten opent alleen het scherm.
+The app is built to carry on by itself when Spotify restarts, the sound moves to another device, the Mac has slept or LRCLIB
+cannot be reached. Starting it a second time only opens the screen.
 
-## Licentie
+## License
 
-De code valt onder de [MIT-licentie](LICENSE). Het spraakmodel (`MahmoudAshraf/mms-300m-1130-forced-aligner`), dat de app
-zelf ophaalt, mag alleen niet-commercieel worden gebruikt (CC-BY-NC).
+The code is available under the [MIT license](LICENSE). The speech model (`MahmoudAshraf/mms-300m-1130-forced-aligner`), which
+the app downloads itself, may only be used non-commercially (CC-BY-NC).
