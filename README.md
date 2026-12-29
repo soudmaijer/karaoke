@@ -3,7 +3,7 @@
 Sing along with any song in Spotify. The app removes the vocals live and shows the lyrics in the browser, colouring each word
 as it is sung. No audio is saved.
 
-![A duet: the line of the singer is coloured word by word, with the mixer at the bottom right](docs/singing.png)
+![The countdown to Bohemian Rhapsody: Let's go! The mixer is at the bottom right](docs/countdown.png)
 
 The interface is in Dutch. This README gives the Dutch labels where you need them.
 
@@ -40,6 +40,8 @@ Then play a song in Spotify. Stop the app with Ctrl-C; Spotify can then be heard
 2. **Countdown.** When the singing starts after 5 seconds or more, the screen shows: "Ben je klaar? Keel gesmeerd? Let's go!"
    (Are you ready? Throat warmed up? Let's go!)
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
+
+![A duet: the line of the singer is coloured word by word, with the mixer at the bottom right](docs/singing.png)
 
 Pausing in Spotify is heard within a second. When you choose another song, the old one stops and the new one is made ready. The
 top right corner shows whether lyrics were found. Without lyrics the music simply plays on.
