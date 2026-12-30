@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.18 (2026-12-30)
+
+- A soft pink glow behind the texts of the countdown.
+
 ## 0.1.17 (2026-12-30)
 
 - When Spotify already plays music at the start, Karaoke first asks whether to take it over.
