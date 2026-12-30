@@ -12,7 +12,7 @@
   header strong { color: #fff }
   #songSide, #menuSide { display: flex; align-items: center; gap: 12px }
   #songSide { flex: 1 1 0; min-width: 0 }
-  #player { flex: none; align-self: center; width: min(100% - 176px, 700px); height: 92px; padding-bottom: 18px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; color: #9aa3b8 }
+  #player { flex: none; align-self: center; width: min(100% - 368px, 700px); height: 92px; padding-bottom: 18px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; color: #9aa3b8 }
   #menuSide { flex: 1 1 0; min-width: max-content; justify-content: flex-end }
   #logo { flex: none; width: 40px; height: 40px; margin: -5px 9px -5px 0; border-radius: 9px; box-shadow: 0 0 0 1.5px #262c3d }
   #song { flex: 0 1 auto; display: flex; align-items: center; gap: 12px; min-width: 0; margin: -8px -12px; padding: 4px 12px; background: none; color: inherit; font-size: inherit; text-align: left }
@@ -118,22 +118,23 @@
   @keyframes tick { from { scale: 1.35; opacity: .3 } }
   button { font: inherit; color: #fff; background: #262c3d; border: 0; border-radius: 8px; padding: 6px 16px; cursor: pointer }
   label { display: flex; align-items: center; gap: 10px }
-  label:first-of-type { margin-left: auto }
   footer { color: #9aa3b8; font-size: 18px }
   #mixer.dragging, #mixer.dragging * { cursor: grabbing !important }
-  #mixer { position: fixed; right: 32px; bottom: 104px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
-           background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
+  #mixer { position: fixed; right: 32px; bottom: 104px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4 }
+  .panel { padding: 14px 12px 12px; border-radius: 12px; background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   /* On both sides of the player, level with the bottom of the time bar. */
-  #openSpotify, #turns, #showMixer { position: absolute; bottom: 22px; display: grid; padding: 10px }
+  #openSpotify, #showSpeakers, #turns, #showMixer { position: absolute; bottom: 22px; display: grid; padding: 10px }
   #openSpotify { left: 32px }
   #showMixer { right: 32px }
+  #showSpeakers { right: 128px }
+  #showSpeakers[hidden], #showSpeakers:not(.loud) .far, #showSpeakers.silent .near, #showSpeakers:not(.silent) .cross { display: none }
   #turns { right: 80px; margin: 0; color: #fff; background: #262c3d; border-radius: 8px }
   #duet { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer } /* the list opens above the icon */
   #turns:has(:focus-visible) { outline: 2px solid #ffd34d; outline-offset: 2px }
-  #showMixer[aria-expanded=true], #turns.on { color: #ffd34d }
+  #showMixer[aria-expanded=true], #turns.on, #showSpeakers:has(~ #speakers:popover-open) { color: #ffd34d }
   /* The player is dim while you sing, until the mouse or the keyboard gets there. */
   #player, footer > :not(#mixer) { transition: opacity .3s }
-  body:not(:has(:is(#player, footer > :not(#mixer)):hover, #player :focus-visible, footer > button:focus-visible, #duet:focus-visible, #duet.open, #pause.paused)) :is(#player, footer > :not(#mixer, .wanted, .on)) { opacity: .4 }
+  body:not(:has(:is(#player, footer > :not(#mixer)):hover, #player :focus-visible, footer > button:focus-visible, #duet:focus-visible, #duet.open, #speakers:popover-open, #pause.paused)) :is(#player, footer > :not(#mixer, #speakers, .wanted, .on)) { opacity: .4 }
   #transport { display: flex; justify-content: center; align-items: center; gap: 14px }
   #transport[hidden] { display: none }
   #transport button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: none }
@@ -153,13 +154,18 @@
   #message .spotify { margin: -.2em 0 0 .15em; padding: 4px 12px; font-size: 20px; vertical-align: middle }
   .spotify.wanted { color: #10131c; background: #ffd34d }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
-  #turns svg, #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+  #showSpeakers svg, #turns svg, #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
   .effect { display: grid; grid-template-columns: 44px 1fr 48px; gap: 5px 10px; align-items: center }
   .effect .switch, .effect .knob { grid-row: 1 / 3 }
   .effect .knob { grid-column: 3 }
   .switch { align-self: stretch; padding: 0; font-size: 13px; font-weight: 800; letter-spacing: .04em; color: #9aa3b8; background: #0b0d14; box-shadow: inset 0 0 0 1px #333b50 }
   .switch[aria-pressed=true] { color: #10131c; background: #ffd34d; box-shadow: 0 0 12px #ffd34d66 }
   .effect:has(.switch[aria-pressed=false]) > :not(.switch) { opacity: .4 }
+  #speakers { position: fixed; inset: auto; bottom: 104px; width: 240px; color: #9aa3b8; font-size: 16px; background: linear-gradient(#232939, #171b28) }
+  #speakers:popover-open { display: grid; justify-items: center; gap: 14px }
+  #output { width: 100%; overflow: hidden; text-overflow: ellipsis }
+  #volumeFader { width: 100%; padding-top: 14px; border-top: 1px solid #333b50 }
+  #volumeFader[hidden] { display: none }
   #meter { align-self: end; display: grid; grid-template-columns: 6px 1fr 6px; gap: 2px 3px; width: 50px; text-align: center; color: #9aa3b8 }
   #meter b { height: 6px; border-radius: 1px; opacity: .16; background: var(--light) }
   #meter b.lit { opacity: 1; box-shadow: 0 0 5px var(--light) }
@@ -211,25 +217,21 @@
   #lock[aria-pressed=true] .open, #lock[aria-pressed=false] .shut { display: none }
   #faders { position: relative; display: flex; justify-content: center; gap: 8px; transition: opacity .2s }
   .unused #faders > :not(#meter) { opacity: .4 } /* in a duet the turns decide who is heard */
-  #faders label { flex-direction: column; gap: 8px; width: 84px; margin: 0; font-size: 16px }
-  #mixer output { width: auto; font-size: 15px; padding: 2px 8px; border-radius: 4px; background: #0b0d14; color: #ffd34d }
-  #mixer input { appearance: none; writing-mode: vertical-lr; direction: rtl; width: 64px; height: 170px; margin: 0; cursor: grab;
+  .fader { flex-direction: column; gap: 8px; width: 84px; margin: 0; font-size: 16px }
+  .fader output { width: auto; font-size: 15px; padding: 2px 8px; border-radius: 4px; background: #0b0d14; color: #ffd34d }
+  .fader input { appearance: none; writing-mode: vertical-lr; direction: rtl; width: 64px; height: 170px; margin: 0; cursor: grab;
                  /* the slot the fader slides in, between the marks of the scale */
                  --marks: repeating-linear-gradient(#566079 0 2px, transparent 2px 14.4px);
                  background: linear-gradient(#05060a, #05060a) center / 6px 100%, var(--marks) 4px 12px / 12px 146px,
                              var(--marks) 48px 12px / 12px 146px; background-repeat: no-repeat }
-  #mixer input::-webkit-slider-runnable-track { background: none }
-  #mixer input::-webkit-slider-thumb { appearance: none; width: 44px; height: 26px; border-radius: 4px; border: 1px solid #0b0d14;
+  .fader input::-webkit-slider-runnable-track { background: none }
+  .fader input::-webkit-slider-thumb { appearance: none; width: 44px; height: 26px; border-radius: 4px; border: 1px solid #0b0d14;
     background: linear-gradient(#e8ebf2, #aab2c4 44%, #d99a00 44% 56%, #aab2c4 56%, #7d869b); box-shadow: 0 3px 6px #000a }
-  #mixer input::-moz-range-track { background: none }
-  #mixer input::-moz-range-thumb { width: 44px; height: 26px; border-radius: 4px; border: 1px solid #0b0d14;
+  .fader input::-moz-range-track { background: none }
+  .fader input::-moz-range-thumb { width: 44px; height: 26px; border-radius: 4px; border: 1px solid #0b0d14;
     background: linear-gradient(#e8ebf2, #aab2c4 44%, #d99a00 44% 56%, #aab2c4 56%, #7d869b); box-shadow: 0 3px 6px #000a }
-  #outputRow { width: 0; min-width: 100%; gap: 10px; margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50; font-size: 16px }
-  #outputRow[hidden] { display: none }
-  #outputRow svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
-  #output { flex: 1; width: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis }
-  #mixer input:active { cursor: grabbing }
-  #mixer input:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px; border-radius: 6px }
+  .fader input:active { cursor: grabbing }
+  .fader input:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px; border-radius: 6px }
   select { font: inherit; color: #fff; background: #262c3d; border: 0; border-radius: 8px; padding: 6px 10px }
   #lines p { --sing: #ffd34d; position: relative }
   #lines p.computer { --sing: #6cb8ff }
@@ -290,16 +292,20 @@
   <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div></div>
 <footer>
   <button id="openSpotify" class="spotify" data-title="openSpotify" data-label="openSpotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></button>
+  <button id="showSpeakers" popovertarget="speakers" data-label="output" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="near" d="M15.5 9a4 4 0 0 1 0 6"/><path class="far" d="M18.5 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <label id="turns" data-title="duetHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15.5 4.7a3.6 3.6 0 0 1 0 6.6M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
   <select id="duet" data-label="duet"><option value="0" data-text="duetOff"></option><option value="1" data-text="duetLine"></option><option value="2" data-text="duetTwoLines"></option></select></label>
   <button id="showMixer" data-title="mixer" data-key="mixer" data-label="mixer" aria-controls="mixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v9M5 18v2M12 4v2M12 11v9M19 4v8M19 17v3M2.5 15.5h5M9.5 8.5h5M16.5 14.5h5"/></svg></button>
-  <div id="mixer">
+  <div id="speakers" class="panel" popover>
+    <select id="output" data-label="output"></select>
+    <label id="volumeFader" class="fader" data-title="volumeHelp"><output id="volumeShown"></output><input id="volume" type="range" min="0" max="100"><span data-text="volume"></span></label>
+  </div>
+  <div id="mixer" class="panel">
     <div id="mixerTop">
     <div id="tempoShown" data-title="tempo"><strong id="bpm">---</strong><span>BPM</span></div>
     <button id="showEffects" data-title="effects" data-label="effects" aria-controls="knobs">FX</button>
     <button id="hideMixer" data-title="hide" data-key="mixer" data-label="hideMixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
     </div>
-    <label id="outputRow" data-title="outputHelp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg><select id="output" data-label="output"></select></label>
     <div id="knobs">
     <div class="effect"><button class="switch" data-title="leftOn" data-key="left" data-label="leftOn"></button>
     <select class="choice" data-title="choiceHelp" data-label="choiceHelp"></select>
@@ -312,9 +318,9 @@
     </div>
     <div id="faders">
     <button id="lock" data-title="lockHelp" data-label="lockHelp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="open" d="M8 11V7a4 4 0 0 1 7.5-2"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
-    <label data-title="leadHelp"><output id="leadShown"></output><input id="lead" type="range" min="0" max="100" step="5"><span data-text="lead"></span></label>
+    <label class="fader" data-title="leadHelp"><output id="leadShown"></output><input id="lead" type="range" min="0" max="100" step="5"><span data-text="lead"></span></label>
     <div id="meter" aria-hidden="true"><em id="clip">CLIP</em><b class="red" data-db="12"></b><small>12</small><b class="red" data-db="12"></b><b class="red" data-db="10.5"></b><b class="red" data-db="10.5"></b><b class="orange" data-db="9"></b><small>9</small><b class="orange" data-db="9"></b><b class="orange" data-db="7.5"></b><b class="orange" data-db="7.5"></b><b class="orange" data-db="6"></b><small>6</small><b class="orange" data-db="6"></b><b class="orange" data-db="4.5"></b><b class="orange" data-db="4.5"></b><b class="orange" data-db="3"></b><small>3</small><b class="orange" data-db="3"></b><b class="orange" data-db="1.5"></b><b class="orange" data-db="1.5"></b><b class="orange" data-db="0"></b><small>0</small><b class="orange" data-db="0"></b><b class="orange" data-db="-1.5"></b><b class="orange" data-db="-1.5"></b><b class="green" data-db="-3"></b><small>−3</small><b class="green" data-db="-3"></b><b class="green" data-db="-4.5"></b><b class="green" data-db="-4.5"></b><b class="green" data-db="-6"></b><small>−6</small><b class="green" data-db="-6"></b><b class="green" data-db="-10.5"></b><b class="green" data-db="-10.5"></b><b class="green" data-db="-15"></b><small>−15</small><b class="green" data-db="-15"></b><b class="green" data-db="-19.5"></b><b class="green" data-db="-19.5"></b><b class="green" data-db="-24"></b><small>−24</small><b class="green" data-db="-24"></b><b class="green" data-db="-28.5"></b><b class="green" data-db="-28.5"></b><i>L</i><i>dB</i><i>R</i></div>
-    <label data-title="backingHelp"><output id="backingShown"></output><input id="backing" type="range" min="0" max="100" step="5"><span data-text="backing"></span></label>
+    <label class="fader" data-title="backingHelp"><output id="backingShown"></output><input id="backing" type="range" min="0" max="100" step="5"><span data-text="backing"></span></label>
     </div>
   </div>
 </footer>
@@ -326,7 +332,7 @@ const TEXTS = {
     details: 'Details van het nummer', followed: 'Woorden gevolgd', wordsOf: (heard, all) => `${heard} van ${all}`, album: 'Album', duration: 'Duur',
     menu: 'Menu', lyrics: 'Tekst', later: 'Later', earlier: 'Eerder', arrows: 'Of met de pijltjes links en rechts.', playlist: 'Afspeellijst',
     prepare: 'Voorbereiden', prepareHelp: 'Speel een lijst vooraf stil af, zodat de app alle nummers leert.', language: 'Taal',
-    output: 'Uitvoer', outputHelp: 'Waar het geluid van je Mac heen gaat. AirPlay-boxen staan erbij zodra je Mac ermee verbonden is.',
+    volume: 'Volume', volumeHelp: 'Het volume van je Mac, net als met de volumetoetsen', output: 'Luidspreker', outputHelp: 'Waar het geluid van je Mac heen gaat. AirPlay-boxen staan erbij zodra je Mac ermee verbonden is.',
     textSize: 'Tekstgrootte', smaller: 'Tekst kleiner', larger: 'Tekst groter', sizeKeys: 'Of met de toetsen + en −.', lineCount: 'Aantal regels', fewer: 'Minder regels', more: 'Meer regels', allLines: 'Alle', zoom: 'Andere regels kleiner', zoomOff: 'Uit', zoomSome: 'Een beetje', zoomMuch: 'Veel',
     mixer: 'Mengpaneel', hide: 'Verbergen', hideMixer: 'Mengpaneel verbergen',
     lead: 'Zang', leadHelp: 'De hoofdzanger, meestal midden in het geluid', backing: 'Koortjes', backingHelp: 'Stemmen aan de zijkanten van het geluid',
@@ -364,7 +370,7 @@ const TEXTS = {
     details: 'Details of the song', followed: 'Words followed', wordsOf: (heard, all) => `${heard} of ${all}`, album: 'Album', duration: 'Length',
     menu: 'Menu', lyrics: 'Lyrics', later: 'Later', earlier: 'Earlier', arrows: 'Or use the left and right arrow keys.', playlist: 'Playlist',
     prepare: 'Prepare', prepareHelp: 'Play a list in silence beforehand, so the app learns every song.', language: 'Language',
-    output: 'Output', outputHelp: 'Where the sound of your Mac goes. AirPlay speakers are listed once your Mac is connected to them.',
+    volume: 'Volume', volumeHelp: 'The volume of your Mac, as with the volume keys', output: 'Speaker', outputHelp: 'Where the sound of your Mac goes. AirPlay speakers are listed once your Mac is connected to them.',
     textSize: 'Text size', smaller: 'Smaller text', larger: 'Larger text', sizeKeys: 'Or with the + and − keys.', lineCount: 'Number of lines', fewer: 'Fewer lines', more: 'More lines', allLines: 'All', zoom: 'Other lines smaller', zoomOff: 'Off', zoomSome: 'A little', zoomMuch: 'A lot',
     mixer: 'Mixer', hide: 'Hide', hideMixer: 'Hide the mixer',
     lead: 'Vocals', leadHelp: 'The lead singer, usually in the middle of the sound', backing: 'Backing', backingHelp: 'Voices at the sides of the sound',
@@ -727,21 +733,39 @@ function followLevels(levels) {
   showKnobs()
   showLevels()
 }
-let outputChosen = 0
-$('output').onchange = () => {
-  outputChosen = Date.now()
-  fetch('/output', { method: 'POST', body: JSON.stringify({ id: $('output').value }) }).catch(() => {})
-  $('output').blur()
+let speakers = null, speakersChanged = 0
+function changeSpeakers(change, wanted) {
+  speakersChanged = Date.now()
+  speakers = { ...speakers, ...change }
+  showSpeakers()
+  fetch('/output', { method: 'POST', body: JSON.stringify(wanted) }).catch(() => {})
 }
-let shownOutputs = ''
-function showOutputs(outputs) {
-  const wanted = JSON.stringify(outputs ?? null)
-  if (wanted === shownOutputs || Date.now() - outputChosen < 2000) return // the Mac needs a moment to change
-  shownOutputs = wanted
-  $('output').replaceChildren(...(outputs?.all ?? []).map(({ id, name }) => new Option(name, id)))
-  $('output').value = outputs?.chosen ?? ''
-  const hidden = !outputs?.all.length
-  if ($('outputRow').hidden !== hidden) { $('outputRow').hidden = hidden; placeMixer() }
+$('output').onchange = () => changeSpeakers({ chosen: $('output').value, volume: null }, { id: $('output').value }) // its volume is not known yet
+$('volume').oninput = () => changeSpeakers({ volume: Number($('volume').value) }, { volume: Number($('volume').value) })
+function followSpeakers(outputs) {
+  if (Date.now() - speakersChanged < 2000) return // the Mac needs a moment to change
+  if (JSON.stringify(outputs ?? null) === JSON.stringify(speakers)) return
+  speakers = outputs ?? null
+  showSpeakers()
+}
+function showSpeakers() {
+  const { all = [], chosen, volume = null } = speakers ?? {}
+  $('output').replaceChildren(...all.map(({ id, name }) => new Option(name, id)))
+  $('output').value = chosen ?? ''
+  $('showSpeakers').hidden = !all.length
+  // The icon does not show which speaker is on, so the tooltip says it.
+  $('showSpeakers').title = [all.find(({ id }) => id === chosen)?.name, text.outputHelp].filter(Boolean).join('\n')
+  $('showSpeakers').classList.toggle('silent', volume === 0)
+  $('showSpeakers').classList.toggle('loud', volume === null || volume >= 50)
+  $('volumeFader').hidden = volume === null // some speakers only have buttons of their own
+  if (volume !== null) $('volume').value = volume
+  $('volumeShown').textContent = `${volume}%`
+}
+/** Above its icon, or beside the mixer when that is there. */
+$('speakers').onbeforetoggle = () => {
+  const mixer = $('mixer').getBoundingClientRect(), WIDTH = 240, GAP = 12, EDGE = 32
+  const free = mixer.width === 0 || mixer.left > innerWidth || mixer.right < innerWidth - EDGE - WIDTH || mixer.bottom < innerHeight - 104 - 325
+  $('speakers').style.right = `${free ? EDGE : Math.min(innerWidth - mixer.left + GAP, innerWidth - WIDTH - EDGE)}px`
 }
 const listen = on => fetch('/listen', { method: 'POST', body: JSON.stringify({ on }) })
 const prepare = on => fetch('/prepare', { method: 'POST', body: JSON.stringify({ on }) })
@@ -802,6 +826,7 @@ function setLanguage(language) {
   document.documentElement.lang = $('language').value = language
   for (const element of document.querySelectorAll('[data-text]')) element.textContent = text[element.dataset.text]
   for (const element of document.querySelectorAll('[data-title]')) element.title = text[element.dataset.title]
+  showSpeakers()
   showKeys()
   for (const element of document.querySelectorAll('[data-label]')) element.ariaLabel = text[element.dataset.label]
   document.body.style.setProperty('--human', JSON.stringify(text.human))
@@ -1098,7 +1123,7 @@ async function poll() {
     const next = await (await fetch('/state')).json()
     state = next
     followLevels(next.levels)
-    showOutputs(next.outputs)
+    followSpeakers(next.outputs)
     $('stopListening').hidden = !next.listening
     showBuffer(next)
     showPreparation(next.preparation, text.unheard[next.unheard] ?? next.problem)

@@ -17,7 +17,7 @@ PAGE = Path(__file__).parent / "screen.html"
 ICON = Path(__file__).parent / "icon.svg"
 
 
-def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control_spotify, set_output, set_listening, get_loudness) -> str:
+def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control_spotify, set_output, set_volume, set_listening, get_loudness) -> str:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             url = urlparse(self.path)
@@ -48,7 +48,10 @@ def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control
                 elif self.path == "/listen":
                     set_listening(wanted["on"] is True)
                 elif self.path == "/output":
-                    set_output(str(wanted["id"]))
+                    if "volume" in wanted:
+                        set_volume(int(wanted["volume"]))
+                    else:
+                        set_output(str(wanted["id"]))
                 elif self.path == "/effects":
                     set_effects([Setting(effect=str(knob["effect"]), option=str(knob["option"]), amount=float(knob["amount"]),
                                          on=knob["on"] is True) for knob in wanted["effects"]])

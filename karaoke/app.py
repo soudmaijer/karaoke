@@ -243,7 +243,7 @@ def main():
             preparation.dismiss()
 
     try:
-        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict(), "listening": question.answered, "unheard": unheard.reason if question.answered else None}, set_output=outputs.choose, set_listening=listen, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
+        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict(), "listening": question.answered, "unheard": unheard.reason if question.answered else "elsewhere" if question.elsewhere else None}, set_output=outputs.choose, set_volume=outputs.set_volume, set_listening=listen, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
                            set_effects=player.effects.set, control_spotify=control_spotify, get_loudness=lambda: player.loudness(time.time()))
     except OSError:
         print(f"De karaoke draait al: {server.URL}")

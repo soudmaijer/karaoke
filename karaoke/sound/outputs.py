@@ -38,8 +38,23 @@ class CoreAudio:
         return next(iter(self._read(SYSTEM, "dOut", ctypes.c_uint32)), None)
 
     def choose(self, device: int):
-        value = ctypes.c_uint32(device)
-        self._audio.AudioObjectSetPropertyData(SYSTEM, self._address("dOut"), 0, None, ctypes.sizeof(value), ctypes.byref(value))
+        self._write(SYSTEM, "dOut", ctypes.c_uint32(device))
+
+    def volume(self, device: int) -> int | None:
+        """In percent, None for a device that macOS cannot turn up or down."""
+        level = self._read(device, "vmvc", ctypes.c_float, "outp")
+        if not level:
+            return None
+        return 0 if any(self._read(device, "mute", ctypes.c_uint32, "outp")) else round(level[0] * 100)
+
+    def set_volume(self, device: int, percent: int):
+        self._write(device, "vmvc", ctypes.c_float(percent / 100), "outp")
+        self._write(device, "mute", ctypes.c_uint32(percent == 0), "outp")
+
+    def is_heard(self, app: str) -> bool:
+        """Whether an app plays sound on this Mac. app: the start of its bundle id."""
+        processes = self._read(SYSTEM, "prs#", ctypes.c_uint32)
+        return any(any(self._read(p, "piro", ctypes.c_uint32)) for p in processes if self._string(p, "pbid").startswith(app))
 
     def _address(self, selector: str, scope: str = "glob"):
         return ctypes.byref(self._Address(int.from_bytes(selector.encode()), int.from_bytes(scope.encode()), 0))
@@ -53,6 +68,10 @@ class CoreAudio:
         if self._audio.AudioObjectGetPropertyData(device, address, 0, None, ctypes.byref(size), values):
             return []
         return list(values)[: size.value // ctypes.sizeof(kind)]
+
+    def _write(self, device: int, selector: str, value, scope: str = "glob"):
+        """Does nothing when the device does not have this."""
+        self._audio.AudioObjectSetPropertyData(device, self._address(selector, scope), 0, None, ctypes.sizeof(value), ctypes.byref(value))
 
     def _string(self, device: int, selector: str) -> str:
         text = next(iter(self._read(device, selector, ctypes.c_void_p)), None)
@@ -72,14 +91,15 @@ class Outputs:
         self._on_change = on_change
         self._current = self._system.current()
         self._looked = 0.0
-        self._known = {"chosen": None, "all": []}
+        self._known = {"chosen": None, "volume": None, "all": []}
 
     def as_dict(self) -> dict:
         """What the screen shows. Looks once per second, because the screen asks more often."""
         if time.monotonic() - self._looked > LOOK_EVERY:
             self._looked = time.monotonic()
             found, current = self._system.outputs(), self._system.current()
-            self._known = {"chosen": found[current].id if current in found else None, "all": [output._asdict() for output in found.values()]}
+            self._known = {"chosen": found[current].id if current in found else None,
+                           "volume": self._system.volume(current) if current in found else None, "all": [output._asdict() for output in found.values()]}
         return self._known
 
     def choose(self, wanted: str):
@@ -88,6 +108,14 @@ class Outputs:
         if device is None:
             raise ValueError(f"not an output: {wanted}")
         self._system.choose(device)
+        self._looked = 0.0
+
+    def set_volume(self, percent: int):
+        """Of the speaker that is on now, as with the volume keys."""
+        if not 0 <= percent <= 100:
+            raise ValueError(f"not a volume: {percent}")
+        if (device := self._system.current()) is not None:
+            self._system.set_volume(device, percent)
         self._looked = 0.0
 
     def follow(self):

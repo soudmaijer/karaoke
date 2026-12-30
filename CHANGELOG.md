@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.27 (2026-12-30)
+
+- Karaoke sees before it starts that Spotify plays on another device, and tells you right away instead of asking to start.
+- A button for the speaker and its volume next to the one for duets, instead of a list in the mixer. The icon shows how loud it is.
+
 ## 0.1.26 (2026-12-30)
 
 - No sound? Karaoke now tells you why and what to do: Spotify plays on another device, such as a Sonos chosen in Spotify itself,

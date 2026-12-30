@@ -22,7 +22,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Mixer.** With a level meter and the tempo of the song. Drag it to where you want it.
 - **Duets.** Take turns with the original singer, per line or per two lines.
 - **Countdown.** You know exactly when to start. During a break a note ♪ fills up until you sing again, and after the last line until the song is over.
-- **Your own speakers.** Also Bluetooth, and AirPlay speakers such as Sonos. Choose one on the mixer: the music goes on, and the lyrics wait for the sound.
+- **Your own speakers.** Also Bluetooth, and AirPlay speakers such as Sonos. Choose one and set its volume with the speaker button: the music goes on, and the lyrics wait for the sound.
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
 - **Prepare a party.** It learns a whole playlist in silence beforehand.
 - **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
@@ -97,9 +97,14 @@ top right.
 
 ### Speakers and microphones
 
-Choose the speaker at the top of the mixer, or in macOS, and not in Spotify: when Spotify plays on a Sonos by itself, the sound
-does not pass your Mac and the app cannot remove the vocals. When a song plays but no sound comes in for 8 seconds, the app says so and
-tells you what to choose.
+The speaker button at the bottom right opens a panel where you choose the speaker and set the volume. That changes the output and the
+volume of your Mac, as in the sound menu of macOS and with the volume keys. A speaker that your Mac cannot turn up or down has no fader.
+
+<img src="docs/speaker.png" width="240" alt="The speaker panel: a list to choose the speaker and a fader for the volume">
+
+Do not choose the speaker in Spotify: when Spotify plays on a Sonos by itself, the sound does not pass your Mac and the app cannot
+remove the vocals. The app sees that and tells you what to choose: right away before you start, and after 8 seconds without sound in
+the middle of a song.
 
 AirPlay is about 2 seconds behind. The lyrics take that into account, but faders, effects and pause are heard 2 seconds later too.
 For playing with the effects, use the speakers of the Mac, a cable or Bluetooth. Connect microphones to the speaker or a mixing desk, not
@@ -139,8 +144,6 @@ up for more of the effect, and double-click it for none.
 | De-esser | Softens sharp s sounds, for when you keep some of the vocals | The high notes from 5, 6 or 8 kHz |
 
 On/Off beside an effect switches the effect at once and keeps its settings. The 1 key does this for the upper effect, 2 for the lower one.
-
-At the top of the mixer you choose where the sound goes. That changes the output of your Mac, as in the sound menu of macOS.
 
 M shows or hides the mixer, and + and - make the text larger or smaller. You can choose other keys in the menu, also for the buttons at the bottom.
 The app remembers all positions.
