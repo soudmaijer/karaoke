@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.30 (2026-12-30)
+
+- The menu button is dim while you sing too, like the buttons at the bottom.
+
 ## 0.1.29 (2026-12-30)
 
 - A button in the speaker panel opens the sound output of your Mac, for instance to connect an AirPlay speaker.

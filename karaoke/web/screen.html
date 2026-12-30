@@ -136,9 +136,9 @@
   #showSpeakers { right: 80px }
   #showSpeakers[hidden], #showSpeakers:not(.loud) .far, #showSpeakers.silent .near, #showSpeakers:not(.silent) .cross { display: none }
   #showMixer[aria-expanded=true], #showDuet.on, #showDuet:has(~ #duet:popover-open), #showSpeakers:has(~ #speakers:popover-open) { color: #ffd34d }
-  /* The player is dim while you sing, until the mouse or the keyboard gets there. */
-  #player, footer > :not(#mixer) { transition: opacity .3s }
-  body:not(:has(:is(#player, footer > :not(#mixer)):hover, #player :focus-visible, footer > button:focus-visible, .panel:popover-open, #pause.paused)) :is(#player, footer > :not(.panel, .wanted, .on)) { opacity: .4 }
+  /* The player and the buttons are dim while you sing, until the mouse or the keyboard gets there. */
+  #player, #showMenu, footer > :not(#mixer) { transition: opacity .3s }
+  body:not(:has(:is(#player, #showMenu, footer > :not(#mixer)):hover, #player :focus-visible, #showMenu:focus-visible, #menu:popover-open, footer > button:focus-visible, .panel:popover-open, #pause.paused)) :is(#player, #showMenu, footer > :not(.panel, .wanted, .on)) { opacity: .4 }
   #transport { display: flex; justify-content: center; align-items: center; gap: 14px }
   #transport[hidden] { display: none }
   #transport button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: none }
