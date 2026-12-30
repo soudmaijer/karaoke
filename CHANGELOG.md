@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.24 (2026-12-30)
+
+- The player is narrower, with the Spotify button on the left of it and the mixer button on the right.
+- The mixer button is always there, also when the mixer is open.
+
 ## 0.1.23 (2026-12-30)
 
 - No note between two verses when the singing simply goes on: only for a real break of 6 seconds or more.

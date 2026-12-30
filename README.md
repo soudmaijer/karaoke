@@ -81,7 +81,7 @@ Checked in December 2026 on the pages of [Apple](https://www.apple.com/apple-mus
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
 4. **Break.** When nobody sings for 6 seconds or more, the screen shows ♪. It dances to the beat and fills up until the next line.
 
-The Spotify button at the top right opens Spotify to choose a song. The buttons at the bottom go back to the
+The Spotify button at the bottom left opens Spotify to choose a song. The buttons at the bottom go back to the
 start of the song, pause the music and go to the next song. So do the B key, the space bar and the N key. Pausing in Spotify works too, within a second.
 
 ![Getting ready: a bar at 55%, and the steps below it](docs/loading.png)
@@ -115,7 +115,7 @@ to the Mac: the app does not use them.
 Close the lock between the vocal faders to move them together, so one pull takes both out.
 
 In a duet all voices are gone on your turn, and the faders do not apply. When the app does not know where the next line starts,
-the computer sings on. The chevron or the M key hides the mixer. The button with the faders at the bottom right, or M again, brings it back.
+the computer sings on. The button with the faders at the bottom right, or the M key, hides the mixer and brings it back.
 Drag the mixer by any empty spot to put it somewhere else, and double-click there to put it back.
 
 The meter between the faders shows how loud the sound is, left and right. The display at the top shows the tempo in beats per minute
