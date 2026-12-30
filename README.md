@@ -115,7 +115,7 @@ to the Mac: the app does not use them.
 Close the lock between the vocal faders to move them together, so one pull takes both out.
 
 In a duet all voices are gone on your turn, and the faders do not apply. When the app does not know where the next line starts,
-the computer sings on. The chevron or the M key hides the mixer and brings it back.
+the computer sings on. The chevron or the M key hides the mixer. The button with the faders at the bottom right, or M again, brings it back.
 Drag the mixer by any empty spot to put it somewhere else, and double-click there to put it back.
 
 The meter between the faders shows how loud the sound is, left and right. The display at the top shows the tempo in beats per minute

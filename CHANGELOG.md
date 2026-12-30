@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.22 (2026-12-30)
+
+- Every list to choose from has the style of the app.
+- An icon for the hidden mixer.
+
 ## 0.1.21 (2026-12-30)
 
 - Stop listening, in the menu: Spotify can be heard as usual again, and Karaoke asks before it starts again.

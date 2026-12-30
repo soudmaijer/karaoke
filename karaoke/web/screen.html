@@ -123,7 +123,7 @@
   #mixer.dragging, #mixer.dragging * { cursor: grabbing !important }
   #mixer { position: fixed; right: 32px; bottom: 104px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
            background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
-  #showMixer { position: absolute; right: 32px; bottom: 46px; display: flex; align-items: center; gap: 8px }
+  #showMixer { position: absolute; right: 32px; bottom: 44px; display: grid; padding: 10px }
   #transport { display: flex; justify-content: center; align-items: center; gap: 14px }
   #transport[hidden] { display: none }
   #transport button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: none }
@@ -229,7 +229,13 @@
   select { appearance: none; padding: 4px 20px 4px 8px; border: 0; border-radius: 4px; font: inherit; font-size: 15px; text-align: center; text-align-last: center; cursor: pointer;
            color: #ffd34d; background: #0b0d14 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffd34d' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 6px center / 10px }
   select:hover { background-color: #1b2030 }
-  select:focus-visible { outline: 2px solid #ffd34d; outline-offset: 1px }
+  #choices { position: fixed; inset: auto; margin: 0; padding: 6px; max-height: calc(100vh - 16px); overflow-y: auto; border: 1px solid #333b50; border-radius: 10px; outline: none;
+             background: linear-gradient(#232939, #171b28); box-shadow: 0 8px 24px #000a; color: #fff; font-size: 15px; font-weight: 500; line-height: 1.3; cursor: default; user-select: none; -webkit-user-select: none }
+  #choices div { padding: 7px 14px 7px 30px; border-radius: 6px; position: relative; white-space: nowrap }
+  #choices .at { background: #333b50 }
+  #choices [aria-selected=true] { color: #ffd34d }
+  #choices [aria-selected=true]::before { content: '✓'; position: absolute; left: 11px }
+  select:focus-visible, select.open { outline: 2px solid #ffd34d; outline-offset: 1px }
   output { width: 3.2em; color: #fff; font-variant-numeric: tabular-nums }
   #lines.jump, #lines.jump p { transition: none }
   @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } #lines .note { transition: none } #lines .note::before, #lines .filling { animation: none !important } }
@@ -273,7 +279,7 @@
 <div id="player"><div id="transport"><button id="restart" data-key="restart" data-title="restart" data-label="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L9 12l10 7zM5 5v14"/></svg></button><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
   <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div></div>
 <footer>
-  <button id="showMixer" data-title="show" data-key="mixer" data-label="showMixer" hidden><span data-text="mixer"></span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+  <button id="showMixer" data-title="show" data-key="mixer" data-label="showMixer" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v9M5 18v2M12 4v2M12 11v9M19 4v8M19 17v3M2.5 15.5h5M9.5 8.5h5M16.5 14.5h5"/></svg></button>
   <div id="mixer">
     <div id="mixerTop">
     <div id="tempoShown" data-title="tempo"><strong id="bpm">---</strong><span>BPM</span></div>
@@ -390,6 +396,92 @@ function shift(delta) {
 }
 $('later').onclick = () => shift(-0.1)
 $('earlier').onclick = () => shift(0.1)
+/** The list of every select, in the style of the app instead of that of macOS. The select itself keeps the choice. */
+const choices = document.createElement('div')
+choices.id = 'choices'
+choices.popover = 'manual'
+choices.tabIndex = -1
+choices.role = 'listbox'
+let choosing = null // the select that is open
+
+function openChoices(select) {
+  closeChoices()
+  choosing = select
+  select.classList.add('open')
+  choices.ariaLabel = select.ariaLabel
+  choices.replaceChildren(...[...select.options].map((option, i) => {
+    const row = document.createElement('div')
+    Object.assign(row, { id: `choice${i}`, role: 'option', textContent: option.text, ariaSelected: String(option.selected) })
+    row.dataset.value = option.value
+    row.onpointermove = () => pointAt(row)
+    row.onclick = () => choose(row)
+    return row
+  }))
+  ;(select.closest('[popover]') ?? document.body).append(choices) // inside the menu, or the menu would close
+  choices.showPopover()
+  const box = select.getBoundingClientRect(), GAP = 4, EDGE = 8
+  choices.style.minWidth = `${box.width}px`
+  const below = innerHeight - box.bottom - GAP - EDGE >= choices.offsetHeight
+  const top = below ? box.bottom + GAP : box.top - GAP - choices.offsetHeight
+  choices.style.top = `${Math.max(EDGE, Math.min(top, innerHeight - EDGE - choices.offsetHeight))}px`
+  choices.style.left = `${Math.max(EDGE, Math.min(box.left, innerWidth - EDGE - choices.offsetWidth))}px`
+  choices.focus({ preventScroll: true })
+  pointAt(choices.children[Math.max(select.selectedIndex, 0)])
+}
+
+function closeChoices() {
+  if (!choosing) return
+  const select = choosing
+  choosing = null
+  select.classList.remove('open')
+  if (choices.contains(document.activeElement)) select.focus({ preventScroll: true })
+  choices.hidePopover()
+}
+
+function pointAt(row) {
+  if (!row) return
+  for (const other of choices.children) other.classList.toggle('at', other === row)
+  choices.setAttribute('aria-activedescendant', row.id)
+  row.scrollIntoView({ block: 'nearest' })
+}
+
+function choose(row) {
+  const select = choosing, changed = select.value !== row.dataset.value
+  closeChoices()
+  if (!changed) return
+  select.value = row.dataset.value
+  select.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+choices.onkeydown = event => {
+  event.stopPropagation() // these keys are for the list, not for the mixer or the lyrics
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+  const rows = [...choices.children], at = rows.findIndex(row => row.classList.contains('at'))
+  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: rows.length - 1 }[event.key]
+  if (event.key !== 'Tab') event.preventDefault()
+  if (to !== undefined) pointAt(rows[to])
+  else if (event.key === 'Enter' || event.key === ' ') choose(rows[at])
+  else if (event.key === 'Escape' || event.key === 'Tab') closeChoices()
+  else if (event.key.length === 1) pointAt([...rows.slice(at + 1), ...rows].find(row => row.textContent.toLowerCase().startsWith(event.key.toLowerCase())))
+}
+addEventListener('mousedown', event => {
+  if (choices.contains(event.target)) return
+  const select = event.target.closest?.('select'), wasOpen = choosing
+  closeChoices()
+  if (!select || select.disabled) return
+  event.preventDefault() // no list of macOS
+  if (select !== wasOpen) openChoices(select)
+}, { capture: true })
+addEventListener('keydown', event => {
+  if (event.target.type !== 'select-one' || event.metaKey || event.ctrlKey || event.altKey || ![' ', 'Enter', 'ArrowUp', 'ArrowDown'].includes(event.key)) return
+  event.preventDefault()
+  event.stopPropagation()
+  openChoices(event.target)
+}, { capture: true })
+addEventListener('blur', closeChoices)
+addEventListener('resize', closeChoices)
+addEventListener('scroll', event => { if (event.target !== choices) closeChoices() }, { capture: true })
+
 addEventListener('keydown', e => { if (['range', 'select-one'].includes(e.target.type)) return; if (e.key === 'ArrowLeft') shift(-0.1); if (e.key === 'ArrowRight') shift(0.1) })
 const sliders = { lead: $('lead'), backing: $('backing') }
 let levelsChanged = 0

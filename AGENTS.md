@@ -156,6 +156,8 @@ move along word by word. Three requirements matter most:
 - The graphics memory grows with every new length of sound. `Listener` gives back what is not used.
 - `demucs-infer` leaves part of the computation on the CPU; `separator.py` moves it back to the GPU.
 - A pause or another song must be heard at once, not when the buffer has run out.
+- Every `<select>` opens the same list of our own (`openChoices` in `screen.html`), so a new one needs nothing extra. The select keeps the choice
+  and gives `onchange` as usual.
 - The output on the mixer is the output of macOS (`outputs.py`), not a setting of our own: capture and player already follow that one.
 - AirPlay is 2 seconds behind, but the audio callback gets a delay of 0. `device_latency` has what macOS says about the speaker.
   It also asks for only 14 samples at a time, so `open` sets the size of a block. Dropouts are not reported there: a delay in the
