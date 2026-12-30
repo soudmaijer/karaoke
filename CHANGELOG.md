@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.31 (2026-12-30)
+
+- No more dot before the title.
+
 ## 0.1.30 (2026-12-30)
 
 - The menu button is dim while you sing too, like the buttons at the bottom.

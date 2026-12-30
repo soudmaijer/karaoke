@@ -30,10 +30,6 @@
   #year { color: #ffd34d; font-variant-numeric: tabular-nums }
   @media (prefers-reduced-motion: reduce) { #names > * { animation: none !important } }
   #fullTitle { margin: 0 0 14px; color: #fff; font-weight: 600 }
-  #song::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; background: #9aa3b8 }
-  #song:disabled::before { display: none }
-  #song.found::before { background: #4ade80 }
-  #song.missing::before, #song.error::before { background: #fb7185 }
   #time { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums }
   #time > div { flex: 1; height: 6px; border-radius: 3px; background: #333b50; overflow: hidden }
   #time > div div { height: 100%; background: #ffd34d; transform-origin: left }
@@ -1063,7 +1059,6 @@ function showUpNext(next) {
 function showSource() {
   const track = state?.track, problem = problemText(state?.problem) ?? ''
   const write = (id, shown) => { if ($(id).textContent !== shown) $(id).textContent = shown }
-  $('song').className = status
   $('song').disabled = !track
   $('time').hidden = !track
   write('bpm', track && state.levels?.tempo ? String(Math.round(state.levels.tempo)) : '---')

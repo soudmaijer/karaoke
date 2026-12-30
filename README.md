@@ -86,8 +86,8 @@ start of the song, pause the music and go to the next song. So do the B key, the
 
 ![Getting ready: a bar at 55%, and the steps below it](docs/loading.png)
 
-When you choose another song, the old one stops and the new one is made ready. A green dot before the title means lyrics were found;
-click the title for details. The bar at the bottom shows how long the song has played and what is left. Without lyrics the music simply plays on.
+When you choose another song, the old one stops and the new one is made ready. Click the title for details,
+such as whether lyrics were found. The bar at the bottom shows how long the song has played and what is left. Without lyrics the music simply plays on.
 In the middle of a song the lyrics go straight to the right line.
 
 If the lyrics are out of step, adjust them with the left and right arrow keys, or with Later and Earlier in the menu at the
