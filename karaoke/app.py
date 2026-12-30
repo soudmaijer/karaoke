@@ -118,8 +118,9 @@ def main():
         threading.Thread(target=stop_with_window, daemon=True).start()
 
     songs, levels = SongBook(DATA / "songs"), Levels(memory=DATA / "levels.json")
-    years, outputs = Years(songs), Outputs()
+    years = Years(songs)
     timeline, store, player = Timeline(), LyricsStore(songs), Player(levels, Effects(memory=DATA / "effects.json"), lead_in=lambda track_id: lead_in(track_id))
+    outputs = Outputs(on_change=player.open)
     refiner = Refiner(songs)
 
     def refine(song: Song):
@@ -255,6 +256,7 @@ def main():
     follower = duet = None
     try:
         player.open()
+        outputs.follow()
         capture = Capture(args.app, on_restart=player.open)
         follower = Follower(timeline, capture_second=capture.second_at, on_track=look_up,
                             on_sample=follow_spotify)

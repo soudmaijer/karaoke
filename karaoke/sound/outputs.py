@@ -2,10 +2,12 @@
 already follow that."""
 
 import ctypes
+import threading
 import time
 from typing import NamedTuple
 
 LOOK_EVERY = 1  # seconds
+FOLLOW_EVERY = 0.3  # seconds: until the sound moves along, it is not heard on the new speaker
 SYSTEM = 1  # kAudioObjectSystemObject
 
 
@@ -63,8 +65,12 @@ class CoreAudio:
 
 
 class Outputs:
-    def __init__(self, system=None):
+    """on_change: called when the sound goes to another speaker, whoever chose that."""
+
+    def __init__(self, system=None, on_change=lambda: None):
         self._system = system or CoreAudio()
+        self._on_change = on_change
+        self._current = self._system.current()
         self._looked = 0.0
         self._known = {"chosen": None, "all": []}
 
@@ -83,3 +89,17 @@ class Outputs:
             raise ValueError(f"not an output: {wanted}")
         self._system.choose(device)
         self._looked = 0.0
+
+    def follow(self):
+        """Looks for a change in the background, for as long as the app runs."""
+        threading.Thread(target=self._keep_looking, daemon=True).start()
+
+    def _keep_looking(self):
+        while True:
+            time.sleep(FOLLOW_EVERY)
+            self.look_for_change()
+
+    def look_for_change(self):
+        before, self._current = self._current, self._system.current()
+        if self._current != before:
+            self._on_change()

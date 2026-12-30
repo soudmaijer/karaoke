@@ -27,7 +27,7 @@ RETRY = 2  # seconds between attempts
 class Capture:
     """Reads the app's audio and knows which second of it belongs to which clock time.
 
-    Keeps going: when the app is closed, the output device changes or the computer has slept, the capture starts again.
+    Keeps going: when the app is closed or the computer has slept, the capture starts again. Another output does not interrupt it.
     The seconds then simply continue, with a gap.
     """
 
@@ -151,6 +151,7 @@ class Player:
         self._last_added = 0.0
         self._skip_to = 0.0
         self._stream = None
+        self._opening = threading.Lock()  # a new output and a new capture can both ask for it
         self._audible = None  # (second, clock time it reaches the speaker, moving)
         self._lead_in = lead_in
         self._ending: tuple[float, float, float] | None = None  # (second, clock time, end) of the last sound before a wait
@@ -322,21 +323,22 @@ class Player:
 
     def open(self):
         """Plays on the current output device. Call again after a change: the audio system only looks once by itself."""
-        self.close()
-        for _attempt in range(5):
-            try:
-                sd._terminate()
-                sd._initialize()
-                self._stream = sd.OutputStream(
-                    samplerate=SAMPLE_RATE, channels=2, callback=self.callback, latency=LATENCY,
-                    blocksize=round(LATENCY * SAMPLE_RATE),  # AirPlay asks for 14 samples at a time by itself: too often to keep up
-                )
-                self.device_latency = sd.query_devices(self._stream.device, "output")["default_low_output_latency"]
-                self._stream.start()
-                return
-            except sd.PortAudioError as error:
-                print(f"\nGeluid afspelen lukt niet: {error}")
-                time.sleep(RETRY)
+        with self._opening:
+            self.close()
+            for _attempt in range(5):
+                try:
+                    sd._terminate()
+                    sd._initialize()
+                    self._stream = sd.OutputStream(
+                        samplerate=SAMPLE_RATE, channels=2, callback=self.callback, latency=LATENCY,
+                        blocksize=round(LATENCY * SAMPLE_RATE),  # AirPlay asks for 14 samples at a time by itself: too often to keep up
+                    )
+                    self.device_latency = sd.query_devices(self._stream.device, "output")["default_low_output_latency"]
+                    self._stream.start()
+                    return
+                except sd.PortAudioError as error:
+                    print(f"\nGeluid afspelen lukt niet: {error}")
+                    time.sleep(RETRY)
 
     def close(self):
         if self._stream:

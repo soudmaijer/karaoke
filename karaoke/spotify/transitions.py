@@ -44,6 +44,7 @@ class Playback:
     def __init__(self, timeline):
         self._timeline = timeline
         self._last = None  # (track, position)
+        self._last_end = 0.0  # second of captured audio that belongs to it
 
     def look(self, begin: float, end: float) -> Part | None:
         """None when nothing played between these two seconds of captured audio."""
@@ -63,7 +64,10 @@ class Playback:
             start = min(end, max(begin, end - max(0.0, position - before[1])))
 
         last, self._last = self._last, (track, position)
+        gap, self._last_end = start - self._last_end, end
         chosen = True if last is None else is_chosen(*last, track, position - (end - start))
+        if chosen and last:  # unless the capture was interrupted, and Spotify simply played on
+            chosen = is_chosen(last[0], last[1] + gap, track, position - (end - start))
         if chosen is None:
             return Part(start, end)
         first, opening = start if chosen else begin, end - position

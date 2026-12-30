@@ -48,3 +48,14 @@ def test_macos_answers():
     for output in system.outputs().values():  # a Mac without any output is possible too
         assert output.id and output.name
     assert system.current() is None or isinstance(system.current(), int)
+
+
+def test_a_change_of_output_is_noticed_once():
+    system, changes = FakeSystem(), []
+    outputs = Outputs(system, on_change=lambda: changes.append(system.device))
+    outputs.look_for_change()
+    assert changes == []
+    system.device = 9  # in the sound menu of macOS, or because the speaker went off
+    outputs.look_for_change()
+    outputs.look_for_change()
+    assert changes == [9]

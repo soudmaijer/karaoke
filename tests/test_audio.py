@@ -227,3 +227,25 @@ def test_on_airplay_a_song_that_still_has_to_get_ready_is_not_shown_too_early(tm
     assert player.audible_second(now + 2.2) > BUFFER  # and then the song that is coming
     player.skip_to(BUFFER)
     assert player.audible_second(now) >= BUFFER and player.buffered() is not None  # someone chose it: at once
+
+
+def test_after_a_gap_in_the_capture_the_song_goes_on(tmp_path):
+    """While the capture started again, Spotify played on. That is not someone moving to another place in the song."""
+    timeline = Timeline()
+    timeline.add(Sample(second=0, position=40.0, playing=True, track=SONG))
+    playback = Playback(timeline)
+    playback.look(0, 1)
+    after = playback.look(5, 6)
+    assert after is not None and not after.chosen and after.starts is None
+    timeline.add(Sample(second=9, position=80.0, playing=True, track=SONG))
+    assert playback.look(9, 10).chosen  # and this is
+
+
+def test_moving_to_another_place_during_a_pause_is_still_noticed():
+    timeline = Timeline()
+    timeline.add(Sample(second=0, position=40.0, playing=True, track=SONG))
+    timeline.add(Sample(second=1, position=41.0, playing=False, track=SONG))
+    timeline.add(Sample(second=11, position=70.0, playing=True, track=SONG))
+    playback = Playback(timeline)
+    playback.look(0, 1)
+    assert playback.look(11, 12).chosen

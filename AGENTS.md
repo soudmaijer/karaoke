@@ -193,7 +193,7 @@ move along word by word. Three requirements matter most:
 ## Not yet checked in real use
 
 - Preparing a whole playlist: skipping, moving on and stopping at the end.
-- Switching between speaker and headphones, and sleep.
+- Headphones, and sleep. Switching between a Bluetooth speaker and the Mac works, with a pause of at most 0.3 s.
 - The latest start and end times (quiet intro, music without singing) by ear.
 - The microphones of a party speaker. AirPlay to a Sonos and Bluetooth to a JBL Flip 7 work.
 

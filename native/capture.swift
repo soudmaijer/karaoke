@@ -62,7 +62,7 @@ func defaultOutput() -> AudioObjectID {
 }
 
 let targets = targetProcesses()
-let output = defaultOutput()
+var output = defaultOutput()
 if targets.isEmpty { fail("Wacht op Spotify") }
 
 let description = CATapDescription(stereoMixdownOfProcesses: targets)
@@ -99,7 +99,7 @@ func stereoPairs(_ device: AudioObjectID) -> Float {
     let list = UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
     return max(1, Float(list.reduce(0) { $0 + Int($1.mNumberChannels) } / 2))
 }
-let level = stereoPairs(output)
+var level = stereoPairs(output)  // changes with the output, on the queue of the capture
 
 let queue = DispatchQueue(label: "capture", qos: .userInteractive)
 var ioProc: AudioDeviceIOProcID?
@@ -145,9 +145,14 @@ let parent = getppid()
 let parentCheck = DispatchSource.makeTimerSource(queue: .main)
 parentCheck.schedule(deadline: .now() + 1, repeating: 1)
 parentCheck.setEventHandler {
-    // Stop when nobody listens anymore. Also when the app was restarted or the sound goes to another device:
-    // audio.py then starts a new capture that fits the new situation.
-    if getppid() != parent || targetProcesses() != targets || defaultOutput() != output { stop() }
+    // Stop when nobody listens anymore, and when the app was restarted: audio.py then starts a new capture. When the sound goes to
+    // another device the capture goes on, so nothing of the song is missed.
+    if getppid() != parent || targetProcesses() != targets { stop() }
+    if defaultOutput() != output {
+        output = defaultOutput()
+        let pairs = stereoPairs(output)
+        queue.async { level = pairs }
+    }
 }
 parentCheck.resume()
 

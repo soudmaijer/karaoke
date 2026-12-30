@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.16 (2026-12-30)
+
+- The music goes on when you choose another speaker, instead of being made ready again.
+
 ## 0.1.15 (2026-12-30)
 
 - The mixer shows where the sound goes, and lets you choose another speaker.
