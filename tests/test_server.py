@@ -10,7 +10,7 @@ def test_only_our_own_page_opens_spotify(monkeypatch):
     opened, port = [], 8797
     monkeypatch.setattr(server, "PORT", port)
     server.serve(get_state=dict, get_lyrics=dict, set_levels=None, set_preparing=None, set_effects=None,
-                 control_spotify=opened.append, get_loudness=None)
+                 control_spotify=opened.append, set_output=None, get_loudness=None)
 
     def press(origin: str) -> int:
         request = urllib.request.Request(f"http://127.0.0.1:{port}/spotify", data=b'{"do": "open"}', headers={"Origin": origin})
@@ -26,7 +26,7 @@ def test_only_our_own_page_opens_spotify(monkeypatch):
 def test_the_logo_is_served(monkeypatch):
     port = 8795
     monkeypatch.setattr(server, "PORT", port)
-    server.serve(get_state=dict, get_lyrics=dict, set_levels=None, set_preparing=None, set_effects=None, control_spotify=None, get_loudness=None)
+    server.serve(get_state=dict, get_lyrics=dict, set_levels=None, set_preparing=None, set_effects=None, control_spotify=None, set_output=None, get_loudness=None)
     answer = urllib.request.urlopen(f"http://127.0.0.1:{port}/icon.svg", timeout=5)
     assert answer.headers["Content-Type"] == "image/svg+xml"
     assert b"<svg" in answer.read()

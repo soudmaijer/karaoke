@@ -17,7 +17,7 @@ PAGE = Path(__file__).parent / "screen.html"
 ICON = Path(__file__).parent / "icon.svg"
 
 
-def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control_spotify, get_loudness) -> str:
+def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control_spotify, set_output, get_loudness) -> str:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             url = urlparse(self.path)
@@ -36,7 +36,7 @@ def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control
 
         def do_POST(self):
             # Only our own page may change something, not another site that is open in the browser.
-            if self.path not in ("/levels", "/prepare", "/effects", "/spotify") or self.headers.get("Origin") != URL:
+            if self.path not in ("/levels", "/prepare", "/effects", "/spotify", "/output") or self.headers.get("Origin") != URL:
                 self.send_error(403)
                 return
             try:
@@ -45,6 +45,8 @@ def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control
                     set_preparing(wanted["on"] is True)
                 elif self.path == "/spotify":
                     control_spotify(str(wanted["do"]))
+                elif self.path == "/output":
+                    set_output(str(wanted["id"]))
                 elif self.path == "/effects":
                     set_effects([Setting(effect=str(knob["effect"]), option=str(knob["option"]), amount=float(knob["amount"]),
                                          on=knob["on"] is True) for knob in wanted["effects"]])

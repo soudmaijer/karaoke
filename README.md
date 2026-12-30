@@ -27,8 +27,8 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
 - **A real Mac app.** With buttons for pause, the next song and starting again, and keys you can choose. It updates itself.
 - **The year.** Title, artist and the year the song first came out roll by at the top left.
-- **Easy to follow.** The line to sing is the largest and the others get smaller step by step. In the menu you choose how much, or turn
-  it off. There you also make the text larger or smaller.
+- **Easy to follow.** You see three lines, and the one to sing is the largest. In the menu you choose how
+  many lines you see, how large the text is, and how much smaller the other lines are.
 - **Dutch or English.** Choose the language in the menu.
 - **Private.** The sound stays on your Mac and is never saved. Only the artist, title, album and duration are sent, to look up the lyrics
   (LRCLIB) and the year (iTunes).
@@ -95,7 +95,8 @@ up for more of the effect, and double-click it for none.
 | De-esser | Softens sharp s sounds, for when you keep some of the vocals | The high notes from 5, 6 or 8 kHz |
 
 On/Off beside an effect switches the effect at once and keeps its settings. The 1 key does this for the upper effect, 2 for the lower one, and
-M shows or hides the mixer. You can choose other keys in the menu, also for the buttons at the bottom.
+At the top of the mixer you choose where the sound goes. That changes the output of your Mac, as in the sound menu of macOS.
+M shows or hides the mixer, and + and - make the text larger or smaller. You can choose other keys in the menu, also for the buttons at the bottom.
 The app remembers all positions.
 
 <img src="docs/effects.png" width="260" alt="The mixer: tempo, two effect knobs, faders and the meter">
@@ -181,6 +182,7 @@ When Karaoke.app stops by itself, the window shows the last messages and Cmd+R s
 | | `effects.py` | The effects of the two knobs |
 | | `tempo.py` | The tempo of the song, for the effects |
 | | `loudness.py` | Mixes music, vocals and backing vocals at the volume of the original |
+| | `outputs.py` | Lists the speakers of the Mac and chooses one |
 | `karaoke/spotify/` | `timeline.py` | Links track and position to the captured sound |
 | | `transitions.py` | Notices a pause, another song and seeking |
 | `karaoke/lyrics/` | `lrclib.py` | Finds lyrics at LRCLIB |

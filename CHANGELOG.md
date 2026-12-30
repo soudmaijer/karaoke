@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.15 (2026-12-30)
+
+- The mixer shows where the sound goes, and lets you choose another speaker.
+- You now see three lines, with the one to sing much larger. Choose in the menu how many you see, from one to all.
+- The text can be twice as large, also with the + and - keys.
+- The language is at the top of the menu.
+
 ## 0.1.14 (2026-12-30)
 
 - Make the lyrics larger or smaller with + and - in the menu.

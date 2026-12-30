@@ -26,6 +26,7 @@ from karaoke.places import DATA
 from karaoke.sound.audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
 from karaoke.sound.effects import Effects
 from karaoke.sound.loudness import Levels, Loudness
+from karaoke.sound.outputs import Outputs
 from karaoke.sound.separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
 from karaoke.sound.tempo import Tempo
 from karaoke.spotify.timeline import Follower, Sample, Timeline
@@ -117,7 +118,7 @@ def main():
         threading.Thread(target=stop_with_window, daemon=True).start()
 
     songs, levels = SongBook(DATA / "songs"), Levels(memory=DATA / "levels.json")
-    years = Years(songs)
+    years, outputs = Years(songs), Outputs()
     timeline, store, player = Timeline(), LyricsStore(songs), Player(levels, Effects(memory=DATA / "effects.json"), lead_in=lambda track_id: lead_in(track_id))
     refiner = Refiner(songs)
 
@@ -202,7 +203,7 @@ def main():
             preparation.dismiss()
 
     try:
-        url = server.serve(get_state=state, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
+        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict()}, set_output=outputs.choose, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
                            set_effects=player.effects.set, control_spotify=control_spotify, get_loudness=lambda: player.loudness(time.time()))
     except OSError:
         print(f"De karaoke draait al: {server.URL}")

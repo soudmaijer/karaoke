@@ -153,6 +153,7 @@ move along word by word. Three requirements matter most:
 - The graphics memory grows with every new length of sound. `Listener` gives back what is not used.
 - `demucs-infer` leaves part of the computation on the CPU; `separator.py` moves it back to the GPU.
 - A pause or another song must be heard at once, not when the buffer has run out.
+- The output on the mixer is the output of macOS (`outputs.py`), not a setting of our own: capture and player already follow that one.
 - AirPlay is 2 seconds behind, but the audio callback gets a delay of 0. `device_latency` has what macOS says about the speaker.
   It also asks for only 14 samples at a time, so `open` sets the size of a block. Dropouts are not reported there: a delay in the
   log that keeps growing means that the player does not keep up.
@@ -193,7 +194,7 @@ move along word by word. Three requirements matter most:
 - Preparing a whole playlist: skipping, moving on and stopping at the end.
 - Switching between speaker and headphones, and sleep.
 - The latest start and end times (quiet intro, music without singing) by ear.
-- A Bluetooth speaker. AirPlay to a Sonos works.
+- The microphones of a party speaker. AirPlay to a Sonos and Bluetooth to a JBL Flip 7 work.
 
 ## Known limitations
 
