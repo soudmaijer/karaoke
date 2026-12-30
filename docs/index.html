@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke for Spotify on your Mac</title>
+<meta name="description" content="Sing along with any song in Spotify. The app removes the vocals live and colours every word as it is sung. Free and open source.">
+<meta property="og:title" content="Karaoke for Spotify on your Mac">
+<meta property="og:description" content="Any song in Spotify, without the singer, with lyrics that follow the voice.">
+<meta property="og:image" content="https://soudmaijer.github.io/karaoke/singing.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<style>
+  /* The colours and the letters of the app itself. */
+  :root { --ground: #10131c; --panel: #171b27; --edge: #333b50; --quiet: #9aa3b8; --sung: #ffd34d; --pink: #ff4fa3 }
+  * { box-sizing: border-box; margin: 0 }
+  html { scroll-behavior: smooth; background: var(--ground) }
+  body { color: #fff; font: 18px/1.55 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif }
+  a { color: inherit }
+  :focus-visible { outline: 3px solid var(--sung); outline-offset: 3px; border-radius: 6px }
+  .wide { width: min(1160px, 100% - 48px); margin-inline: auto }
+  h2 { font-size: clamp(30px, 4.4vw, 52px); font-weight: 700; line-height: 1.12; letter-spacing: -.01em; text-wrap: balance }
+  p { color: #c3cada; text-wrap: pretty }
+  img { display: block; max-width: 100%; height: auto }
+
+  nav { display: flex; align-items: center; gap: 12px; padding-block: 20px; font-weight: 600 }
+  nav img { width: 40px }
+  nav a { margin-left: auto; padding: 8px 16px; border-radius: 8px; background: #262c3d; text-decoration: none }
+  nav a:hover { background: #333b50 }
+
+  /* The headline sings itself, the way the app shows a song. */
+  #hero { padding-block: clamp(40px, 9vh, 110px) 64px; text-align: center }
+  h1 { display: grid; gap: .16em; font-size: clamp(34px, 7.2vw, 92px); font-weight: 700; line-height: 1.12; letter-spacing: -.015em }
+  h1 span { justify-self: center; color: transparent; background: linear-gradient(90deg, var(--sung) var(--at, 100%), var(--rest, #fff) var(--at, 100%)); background-clip: text; -webkit-background-clip: text;
+            transition: scale .45s ease-out, opacity .45s; padding-bottom: .1em }
+  h1.playing span { --at: 0%; --rest: #566079; scale: .7 }
+  h1.playing span.now { --rest: #fff; scale: 1 }
+  h1.playing span.done { opacity: .5; --rest: #566079 }
+  #hero > p { max-width: 38em; margin: 36px auto 0; font-size: 20px }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 32px }
+  .button { padding: 14px 26px; border-radius: 10px; background: var(--sung); color: var(--ground); font-weight: 700; text-decoration: none }
+  .button:hover { background: #ffe07f }
+  .command { display: flex; align-items: center; max-width: 100%; border-radius: 10px; background: #0b0d14; border: 1px solid var(--edge) }
+  code { font: 15px/1.4 ui-monospace, "SF Mono", Menlo, monospace }
+  .command code { padding: 14px 4px 14px 18px; overflow-x: auto; white-space: nowrap; color: var(--sung) }
+  .command button { flex: none; margin: 6px; padding: 8px 14px; border: 0; border-radius: 6px; background: #262c3d; color: #fff; font: inherit; font-size: 15px; cursor: pointer }
+  .command button:hover { background: #333b50 }
+  .small { margin-top: 18px; font-size: 15px; color: var(--quiet) }
+  #hero .small { font-size: 15px; margin-top: 18px }
+
+  .screen { border-radius: 14px; border: 1px solid var(--edge); box-shadow: 0 30px 90px -30px color-mix(in srgb, var(--pink) 45%, transparent) }
+
+  section { padding-block: clamp(56px, 9vw, 120px) }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 88px); align-items: center }
+  .pair h2 + p, .pair p + p { margin-top: 18px }
+  .pair .tall { width: 300px; justify-self: center; border-radius: 14px }
+  .app { background: var(--panel); border-block: 1px solid #262c3d }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 48px }
+  h3 { font-size: 21px; line-height: 1.3; margin-bottom: 8px }
+  .facts p { font-size: 17px }
+  .install { max-width: 760px }
+  .install ol { margin: 28px 0 0; padding-left: 1.3em; color: #c3cada }
+  .install li { padding-left: 6px; margin-top: 14px }
+  .install li::marker { color: var(--sung); font-weight: 700 }
+  .install .command { margin-top: 10px; width: fit-content }
+  footer { padding-block: 36px 56px; border-top: 1px solid #262c3d; font-size: 15px; color: var(--quiet) }
+  footer p { color: inherit; font-size: inherit }
+  footer p + p { margin-top: 6px }
+  @media (max-width: 800px) { .pair, .facts { grid-template-columns: 1fr } .pair .screen { order: 1 } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } h1 span { transition: none } }
+</style>
+</head>
+<body>
+<nav class="wide"><img src="icon.png" alt=""> Karaoke <a href="https://github.com/soudmaijer/karaoke">GitHub</a></nav>
+
+<main>
+  <div id="hero" class="wide">
+    <h1 id="lyrics"><span>Pick any song in Spotify</span> <span>The singer disappears</span> <span>Now it is your turn</span></h1>
+    <p>Karaoke removes the vocals live, from the original recording, and colours every word at the moment it is sung.</p>
+    <div class="actions">
+      <a class="button" href="https://github.com/soudmaijer/karaoke/releases/latest">Download for Mac</a>
+      <div class="command"><code>brew install --cask soudmaijer/tap/karaoke</code><button>Copy</button></div>
+    </div>
+    <p class="small">Free and open source. For Macs with an Apple chip, together with the Spotify app.</p>
+  </div>
+
+  <div class="wide"><img class="screen" src="singing.png" width="1720" height="960" alt="The app during The House of the Rising Sun: three lines of lyrics, the middle one coloured yellow up to the word that is sung, and the mixer at the right"></div>
+
+  <section class="wide pair">
+    <div>
+      <h2>The music waits for you</h2>
+      <p>Every song with synced lyrics starts with a countdown. When the singing begins right away, the app holds the music back until you are ready.</p>
+      <p>During a break you see a note, so nobody comes in too early.</p>
+    </div>
+    <img class="screen" src="countdown.png" width="1720" height="960" loading="lazy" alt="The countdown says: Let's go! A yellow bar behind it is almost empty">
+  </section>
+
+  <section class="wide pair">
+    <img class="tall screen" src="effects.png" width="520" height="1130" loading="lazy" alt="The mixer: choice of speaker, two effects, faders for lead and backing vocals, a level meter and duets">
+    <div>
+      <h2>A mixer, not a mute button</h2>
+      <p>Lead and backing vocals each have a fader. Turn the singer all the way down, or leave a little in for a song you only half know.</p>
+      <p>Add echo that follows the beat, reverb, a filter or a flanger. Take turns with the original singer in a duet. Send the sound to a Bluetooth or AirPlay speaker: the lyrics wait for it.</p>
+    </div>
+  </section>
+
+  <div class="app"><section class="wide">
+    <h2>One app, ready to sing</h2>
+    <div class="facts">
+      <div><h3>Install it like any other app</h3><p>No scripts to run and no changes to Spotify. Open it, press play in Spotify and sing. It updates itself.</p></div>
+      <div><h3>It learns your songs</h3><p>The app remembers when each word is sung, so a song starts faster the next time. Let it learn a whole playlist before the party.</p></div>
+      <div><h3>The sound stays on your Mac</h3><p>All the work is done on your own computer and no audio is saved. Only the song details are sent, to find the lyrics and the year.</p></div>
+    </div>
+    <p style="margin-top: 40px">Curious how it differs from Apple Music Sing and KaraFun, and where those are better? <a href="https://github.com/soudmaijer/karaoke#how-it-compares">See the comparison</a>.</p>
+  </section></div>
+
+  <section class="wide install">
+    <h2>Start singing</h2>
+    <ol>
+      <li>Install the app with Homebrew, or <a href="https://github.com/soudmaijer/karaoke/releases/latest">download it</a>.
+        <div class="command"><code>brew install --cask soudmaijer/tap/karaoke</code><button>Copy</button></div></li>
+      <li>Open Karaoke and allow it to record system audio and to control Spotify. The first start takes a few minutes, because it downloads its models.</li>
+      <li>Play a song in Spotify.</li>
+    </ol>
+    <p class="small">The app is not checked by Apple. If you downloaded it, macOS refuses to open it the first time: allow it in System Settings, under Privacy &amp; Security. A Mac with 16 GB of memory is recommended. <a href="https://github.com/soudmaijer/karaoke#system-requirements">All requirements</a></p>
+  </section>
+</main>
+
+<footer><div class="wide">
+  <p>The code has the MIT license. The speech models are for non-commercial use only.</p>
+  <p>This is an independent project. It is not made by, or connected to, Spotify.</p>
+</div></footer>
+
+<script>
+  for (const button of document.querySelectorAll('.command button')) button.onclick = async () => {
+    await navigator.clipboard.writeText(button.previousElementSibling.textContent)
+    button.textContent = 'Copied'
+    setTimeout(() => { button.textContent = 'Copy' }, 2000)
+  }
+
+  // Sings the three lines once. Without it, or when motion is not wanted, they are simply there.
+  const title = document.getElementById('lyrics'), lines = [...title.children]
+  const WORD = 340, REST = 350 // milliseconds
+  async function sing() {
+    title.classList.add('playing')
+    for (const line of lines) {
+      line.classList.add('now')
+      await new Promise(done => setTimeout(done, REST))
+      await line.animate([{ '--at': '0%' }, { '--at': '100%' }], { duration: line.textContent.split(' ').length * WORD, fill: 'forwards' }).finished
+      line.classList.remove('now')
+      if (line !== lines.at(-1)) line.classList.add('done')
+    }
+    await new Promise(done => setTimeout(done, REST))
+    title.classList.remove('playing')
+    for (const line of lines) line.classList.remove('done')
+  }
+  CSS.registerProperty?.({ name: '--at', syntax: '<percentage>', inherits: false, initialValue: '100%' })
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) sing()
+</script>
+</body>
+</html>
