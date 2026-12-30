@@ -111,7 +111,7 @@ With a [Jam](https://support.spotify.com/article/jam/) your guests add songs to 
 The QR code stays on the screen while you sing. Click the button again to take it away. A new Jam has a new link, and Karaoke forgets the
 link when it stops. The order of the songs is up to Spotify: Karaoke plays along with whatever comes next.
 
-<img src="docs/jam.png" width="180" alt="The QR code of the Jam at the bottom left, with below it: Request a song">
+<img src="docs/jam.png" width="180" alt="The QR code of the Jam at the bottom left, with above it: Request a song?">
 
 ### Speakers and microphones
 

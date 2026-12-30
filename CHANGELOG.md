@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.34 (2026-12-30)
+
+- "Request a song?" is above the QR code of the Jam.
+
 ## 0.1.33 (2026-12-30)
 
 - Paste the link of a Spotify Jam and its QR code stays on the screen, so guests can add songs with their own phone.

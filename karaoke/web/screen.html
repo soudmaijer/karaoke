@@ -176,9 +176,9 @@
   #jam input { width: 100%; padding: 8px 10px; font: inherit; font-size: 15px; color: #fff; background: #0b0d14; border: 1px solid #333b50; border-radius: 8px }
   #jam.wrong input { border-color: #fb7185 }
   #jam button { width: 100%; padding: 6px 10px; font-size: 15px; background: #333b50 }
-  #jamCode { position: fixed; left: 32px; bottom: 84px; z-index: 3; width: 140px; color: #9aa3b8; font-size: 15px; text-align: center; white-space: nowrap }
+  #jamCode { position: fixed; left: 32px; bottom: 84px; z-index: 3; width: 148px; color: #9aa3b8; font-size: 15px; text-align: center; white-space: nowrap }
   #jamCode[hidden] { display: none }
-  #jamCode img { display: block; width: 100%; margin-bottom: 6px; border-radius: 10px }
+  #jamCode img { display: block; width: 100%; margin-top: 6px; border-radius: 10px }
   #output { width: 100%; overflow: hidden; text-overflow: ellipsis }
   #volumeFader { width: 100%; padding-top: 14px; border-top: 1px solid #333b50 }
   #volumeFader[hidden] { display: none }
@@ -308,7 +308,7 @@
 <div id="upNext" hidden><span data-text="upNext"></span><p><span id="nextArtist"></span> - <strong id="nextTitle"></strong></p></div>
 <div id="player"><div id="transport"><button id="restart" data-key="restart" data-title="restart" data-label="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L9 12l10 7zM5 5v14"/></svg></button><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
   <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div></div>
-<div id="jamCode" hidden><img alt=""><span data-text="jamScan"></span></div>
+<div id="jamCode" hidden><span data-text="jamScan"></span><img alt=""></div>
 <footer>
   <button id="openSpotify" class="spotify" data-title="openSpotify" data-label="openSpotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></button>
   <button id="showJam" popovertarget="jam" data-title="jam" data-label="jam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v2M14 20h2M20 20h0"/></svg></button>
@@ -366,7 +366,7 @@ const TEXTS = {
     details: 'Details van het nummer', followed: 'Woorden gevolgd', wordsOf: (heard, all) => `${heard} van ${all}`, album: 'Album', duration: 'Duur',
     menu: 'Menu', lyrics: 'Tekst', later: 'Later', earlier: 'Eerder', arrows: 'Of met de pijltjes links en rechts.', playlist: 'Afspeellijst',
     prepare: 'Voorbereiden', prepareHelp: 'Speel een lijst vooraf stil af, zodat de app alle nummers leert.', language: 'Taal',
-    jam: 'Nummers aanvragen met een Jam', jamHelp: 'Start een Jam in Spotify, kopieer de link van de uitnodiging en plak hem hier.', jamLink: 'Link van de Jam', jamShow: 'Toon QR-code', jamScan: 'Nummer aanvragen',
+    jam: 'Nummers aanvragen met een Jam', jamHelp: 'Start een Jam in Spotify, kopieer de link van de uitnodiging en plak hem hier.', jamLink: 'Link van de Jam', jamShow: 'Toon QR-code', jamScan: 'Nummer aanvragen?',
     upNext: 'Hierna', soundSettings: 'Geluidsuitvoer...', soundSettingsHelp: 'Open de geluidsinstellingen van je Mac, bijvoorbeeld om een AirPlay-box te verbinden', volume: 'Volume', volumeHelp: 'Het volume van je Mac, net als met de volumetoetsen', output: 'Luidspreker', outputHelp: 'Waar het geluid van je Mac heen gaat. AirPlay-boxen staan erbij zodra je Mac ermee verbonden is.',
     textSize: 'Tekstgrootte', smaller: 'Tekst kleiner', larger: 'Tekst groter', sizeKeys: 'Of met de toetsen + en −.', lineCount: 'Aantal regels', fewer: 'Minder regels', more: 'Meer regels', allLines: 'Alle', zoom: 'Andere regels kleiner', zoomOff: 'Uit', zoomSome: 'Een beetje', zoomMuch: 'Veel',
     mixer: 'Mengpaneel', hide: 'Verbergen', hideMixer: 'Mengpaneel verbergen',
@@ -405,7 +405,7 @@ const TEXTS = {
     details: 'Details of the song', followed: 'Words followed', wordsOf: (heard, all) => `${heard} of ${all}`, album: 'Album', duration: 'Length',
     menu: 'Menu', lyrics: 'Lyrics', later: 'Later', earlier: 'Earlier', arrows: 'Or use the left and right arrow keys.', playlist: 'Playlist',
     prepare: 'Prepare', prepareHelp: 'Play a list in silence beforehand, so the app learns every song.', language: 'Language',
-    jam: 'Request songs with a Jam', jamHelp: 'Start a Jam in Spotify, copy the link of the invitation and paste it here.', jamLink: 'Link of the Jam', jamShow: 'Show QR code', jamScan: 'Request a song',
+    jam: 'Request songs with a Jam', jamHelp: 'Start a Jam in Spotify, copy the link of the invitation and paste it here.', jamLink: 'Link of the Jam', jamShow: 'Show QR code', jamScan: 'Request a song?',
     upNext: 'Up next', soundSettings: 'Sound output...', soundSettingsHelp: 'Open the sound settings of your Mac, for instance to connect an AirPlay speaker', volume: 'Volume', volumeHelp: 'The volume of your Mac, as with the volume keys', output: 'Speaker', outputHelp: 'Where the sound of your Mac goes. AirPlay speakers are listed once your Mac is connected to them.',
     textSize: 'Text size', smaller: 'Smaller text', larger: 'Larger text', sizeKeys: 'Or with the + and − keys.', lineCount: 'Number of lines', fewer: 'Fewer lines', more: 'More lines', allLines: 'All', zoom: 'Other lines smaller', zoomOff: 'Off', zoomSome: 'A little', zoomMuch: 'A lot',
     mixer: 'Mixer', hide: 'Hide', hideMixer: 'Hide the mixer',
