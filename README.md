@@ -17,7 +17,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Any song in Spotify.** Also requests the app has never heard before.
 - **No singer.** The vocals are removed live. Faders set how much you still hear of the lead and backing vocals.
 - **Lyrics that follow the voice.** Every word is coloured as it is sung, and corrected while the song plays.
-- **Effects.** Two knobs, each with a filter, echo, reverb, flanger, compressor or de-esser, like on the mixer of a DJ. The echo and the
+- **Effects.** Three knobs, each with a filter, echo, reverb, flanger, compressor or de-esser, like on the mixer of a DJ. The echo and the
   flanger follow the beat.
 - **Mixer.** With a level meter and the tempo of the song. Drag it to where you want it.
 - **Duets.** Take turns with the original singer, per line or per two lines.
@@ -95,10 +95,16 @@ top right.
 
 ![The countdown: a bar runs empty until you start singing](docs/countdown.png)
 
+After the last line you see which song comes next. Spotify only tells the app once it has started that song itself, so this shows
+in the last 7 to 20 seconds, and not when you sing until the very end.
+
+![Up next: the artist and the title of the next song, below a dancing note](docs/next.png)
+
 ### Speakers and microphones
 
 The speaker button at the bottom right opens a panel where you choose the speaker and set the volume. That changes the output and the
 volume of your Mac, as in the sound menu of macOS and with the volume keys. A speaker that your Mac cannot turn up or down has no fader.
+AirPlay speakers are in the list once your Mac is connected to them: "Sound output..." opens the settings of your Mac where you do that.
 
 <img src="docs/speaker.png" width="240" alt="The speaker panel: a list to choose the speaker and a fader for the volume">
 
@@ -135,8 +141,8 @@ Drag the mixer by any empty spot to put it somewhere else, and double-click ther
 The meter between the faders shows how loud the sound is, left and right. The display at the top shows the tempo in beats per minute
 (BPM). Finding it takes about 5 seconds of music.
 
-Above the faders are two effects, which you can fold away with FX. Choose the effect and its variant beside its knob. Drag the knob
-up for more of the effect, and double-click it for none.
+Above the faders are three effects, which you can fold away with FX. Choose the effect and its variant below its knob. Click the knob
+or the light beside it to switch the effect on or off; it keeps its settings. Drag the knob up for more of the effect.
 
 | Effect | What it does | Variants |
 |---|---|---|
@@ -147,12 +153,12 @@ up for more of the effect, and double-click it for none.
 | Compressor | Makes loud parts softer and soft parts louder | Soft, Medium, Hard |
 | De-esser | Softens sharp s sounds, for when you keep some of the vocals | The high notes from 5, 6 or 8 kHz |
 
-On/Off beside an effect switches the effect at once and keeps its settings. The 1 key does this for the upper effect, 2 for the lower one.
+The 1, 2 and 3 keys switch the effects on or off too.
 
 M shows or hides the mixer, and + and - make the text larger or smaller. You can choose other keys in the menu, also for the buttons at the bottom.
 The app remembers all positions.
 
-<img src="docs/effects.png" width="260" alt="The mixer: tempo, two effect knobs, faders and the meter">
+<img src="docs/effects.png" width="320" alt="The mixer: tempo, three effect knobs side by side, faders and the meter">
 
 ### Preparing a playlist
 
@@ -233,7 +239,7 @@ When Karaoke.app stops by itself, the window shows the last messages and Cmd+R s
 | | `progress.py` | Says what the app is doing while someone waits |
 | `karaoke/sound/` | `audio.py` | Recording, buffering, playing, and starting again after an interruption |
 | | `separator.py` | Removes the vocals with Demucs (`htdemucs`) |
-| | `effects.py` | The effects of the two knobs |
+| | `effects.py` | The effects of the three knobs |
 | | `tempo.py` | The tempo of the song, for the effects |
 | | `loudness.py` | Mixes music, vocals and backing vocals at the volume of the original |
 | | `outputs.py` | Lists the speakers of the Mac and chooses one |

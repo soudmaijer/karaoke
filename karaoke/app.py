@@ -27,12 +27,12 @@ from karaoke.progress import Startup, song_steps
 from karaoke.sound.audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
 from karaoke.sound.effects import Effects
 from karaoke.sound.loudness import Levels, Loudness
-from karaoke.sound.outputs import Outputs
+from karaoke.sound.outputs import Outputs, open_settings
 from karaoke.sound.separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
 from karaoke.sound.tempo import Tempo
 from karaoke.spotify.question import Question
 from karaoke.spotify.timeline import Follower, Sample, Timeline
-from karaoke.spotify.transitions import Part, Playback, commands_for_next, commands_for_restart, is_chosen
+from karaoke.spotify.transitions import Part, Playback, commands_for_next, commands_for_restart, is_chosen, up_next
 from karaoke.spotify.unheard import Unheard
 from karaoke.web import server
 
@@ -190,6 +190,7 @@ def main():
         return {"steps": steps, "track": asdict(track) | {"year": years.get(track.id)}, "position": position - player.before_song(now), "lead": player.hold.length if player.hold else 0, "shift": timer.shift(track.id), "problem": problem,
                 "words": timer.words(track.id), "starts": best_starts(track.id), "timed": starts_of(track.id) is None,
                 "turns": turns(store.get(track.id)["lines"], levels.duet),
+                "next": None if player.silent else up_next(track, last_sample and last_sample.track),
                 "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "paused": player.paused, "at": now, "buffered": player.buffered(), "levels": mixer()}
 
     def listen(on: bool):
@@ -243,7 +244,7 @@ def main():
             preparation.dismiss()
 
     try:
-        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict(), "listening": question.answered, "unheard": unheard.reason if question.answered else "elsewhere" if question.elsewhere else None}, set_output=outputs.choose, set_volume=outputs.set_volume, set_listening=listen, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
+        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict(), "listening": question.answered, "unheard": unheard.reason if question.answered else "elsewhere" if question.elsewhere else None}, set_output=outputs.choose, set_volume=outputs.set_volume, open_sound_settings=open_settings, set_listening=listen, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
                            set_effects=player.effects.set, control_spotify=control_spotify, get_loudness=lambda: player.loudness(time.time()))
     except OSError:
         print(f"De karaoke draait al: {server.URL}")

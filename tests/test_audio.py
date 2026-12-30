@@ -144,6 +144,19 @@ def test_a_speaker_that_is_behind_without_saying_so_per_block(tmp_path):
     assert 1.4 < player.audible_second(time.time()) < 1.6  # the last block starts at 3.5
 
 
+def test_the_meter_waits_for_a_speaker_that_is_behind(tmp_path, monkeypatch):
+    player = Player(Levels(memory=tmp_path / "levels.json"))
+    for second in range(BUFFER):
+        player.add(hop(second))
+    player.device_latency = 2.0  # AirPlay
+    begin = time.time()
+    for block in range(25):
+        monkeypatch.setattr(time, "time", lambda now=begin + block / 10: now)
+        play(player, seconds=0.1)
+    assert player.loudness(begin + 1.9) == (0, 0)
+    assert min(player.loudness(begin + 2.4)) > 0.01  # what was made 2 seconds before
+
+
 def test_a_song_waits_in_silence_for_the_countdown(tmp_path):
     asked = []
     player = Player(Levels(memory=tmp_path / "levels.json"), lead_in=lambda track_id: asked.append(track_id) or 1.5)

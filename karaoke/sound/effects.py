@@ -1,4 +1,4 @@
-"""The two effect knobs of the mixer."""
+"""The three effect knobs of the mixer."""
 
 import json
 import math
@@ -344,14 +344,15 @@ class Setting(NamedTuple):
 
 
 class Effects:
-    """Two knobs, one after the other. Each has one effect at a time. Remembered between runs when there is a place for it."""
+    """Three knobs, one after the other. Each has one effect at a time. Remembered between runs when there is a place for it."""
 
     def __init__(self, memory: Path | None = None):
         self._memory = memory
-        self.settings = (Setting("filter", "low"), Setting("echo", "1/4"))
+        self.settings = (Setting("filter", "low"), Setting("echo", "1/4"), Setting("compressor", "medium", 0.5, on=False))
         if memory and memory.exists():
             try:
-                self.set([Setting(**setting) for setting in json.loads(memory.read_text())])
+                remembered = [Setting(**setting) for setting in json.loads(memory.read_text())]
+                self.set([*remembered, *self.settings[len(remembered):]])  # an earlier version had two knobs
             except (ValueError, TypeError) as error:
                 print(f"Effecten niet terug te zetten: {error}")
         self.tempo = None  # beats per minute of what is playing now

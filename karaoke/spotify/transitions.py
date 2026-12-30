@@ -29,6 +29,11 @@ def is_ahead(heard, playing) -> bool:
     return heard is not None and playing is not None and heard.id != playing.id
 
 
+def up_next(heard, playing) -> dict | None:
+    """The song after the one that is heard, for as long as Spotify plays it already. Before that, Spotify does not tell."""
+    return {"title": playing.title, "artist": playing.artist} if is_ahead(heard, playing) else None
+
+
 def commands_for_next(heard, playing) -> list[str]:
     return ["set player position to 0" if is_ahead(heard, playing) else "next track", "play"]
 

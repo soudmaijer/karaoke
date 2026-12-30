@@ -2,6 +2,7 @@
 already follow that."""
 
 import ctypes
+import subprocess
 import threading
 import time
 from typing import NamedTuple
@@ -9,6 +10,7 @@ from typing import NamedTuple
 LOOK_EVERY = 1  # seconds
 FOLLOW_EVERY = 0.3  # seconds: until the sound moves along, it is not heard on the new speaker
 SYSTEM = 1  # kAudioObjectSystemObject
+SETTINGS = "x-apple.systempreferences:com.apple.Sound-Settings.extension?output"
 
 
 class Output(NamedTuple):
@@ -81,6 +83,11 @@ class CoreAudio:
         self._text.CFStringGetCString(text, buffer, len(buffer), 0x08000100)  # UTF-8
         self._text.CFRelease(text)
         return buffer.value.decode(errors="replace")
+
+
+def open_settings():
+    """The output of the sound in System Settings, for instance to connect an AirPlay speaker."""
+    subprocess.run(["open", SETTINGS], timeout=10)
 
 
 class Outputs:

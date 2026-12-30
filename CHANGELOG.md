@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.29 (2026-12-30)
+
+- A button in the speaker panel opens the sound output of your Mac, for instance to connect an AirPlay speaker.
+- After the last line you see which song comes next, as soon as Spotify has started it.
+- A third effect in the mixer, with the 3 key, and the three knobs side by side. Click a knob or its light to switch the effect on or off.
+- The level meter works with AirPlay speakers too.
+
 ## 0.1.28 (2026-12-30)
 
 - The button for duets opens a panel like that of the speaker: switch the duet on or off, and choose how many lines each of you sings.

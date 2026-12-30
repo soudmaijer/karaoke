@@ -125,6 +125,7 @@ FADE = 0.05  # seconds, so moving a slider or pausing does not click
 VOICE_IN, VOICE_OUT = 0.6, 0.9  # seconds in a duet: the computer lets its last note fade while the singer starts
 LATENCY = 0.1  # seconds of sound handed over at a time, so other work in the app may take a moment
 METER_STEP = 1024  # frames
+METER_MEMORY = 512  # steps, about 10 seconds: with AirPlay it takes 2 seconds until the sound is heard
 METER_FALL = 0.15  # seconds, so the lights of the meter do not flicker
 KNOWN = 0.5  # seconds after the start of a song at which Spotify certainly said which one it is
 HUSH = 5  # seconds the old song stays quiet while the new one is on its way
@@ -161,7 +162,7 @@ class Player:
         self.computer_sings = False  # in a duet: keep all vocals
         self.lead, self.backing = levels.lead, levels.backing
         self.paused = False
-        self._meter = deque(maxlen=64)  # (clock time it is heard, left, right)
+        self._meter = deque(maxlen=METER_MEMORY)  # (clock time it is heard, left, right)
         self._volume = 1.0
         self._hushed_until = 0.0
         self.second = 0.0
