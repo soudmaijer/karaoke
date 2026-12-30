@@ -8,7 +8,7 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 
-from karaoke.lyrics.lrclib import plain_title
+from karaoke.lyrics.songbook import plain_title
 from karaoke.lyrics.songbook import SongBook
 from karaoke.spotify.timeline import Track
 

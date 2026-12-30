@@ -21,7 +21,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
   flanger follow the beat.
 - **Mixer.** With a level meter and the tempo of the song. Drag it to where you want it.
 - **Duets.** Take turns with the original singer, per line or per two lines.
-- **Countdown.** You know exactly when to start. During a break a note ♪ fills up until you sing again.
+- **Countdown.** You know exactly when to start. During a break a note ♪ fills up until you sing again, and after the last line until the song is over.
 - **Your own speakers.** Also Bluetooth, and AirPlay speakers such as Sonos. Choose one on the mixer: the music goes on, and the lyrics wait for the sound.
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
 - **Prepare a party.** It learns a whole playlist in silence beforehand.
@@ -104,18 +104,22 @@ AirPlay is about 2 seconds behind. The lyrics take that into account, but faders
 For playing with the effects, use the speakers of the Mac, a cable or Bluetooth. Connect microphones to the speaker or a mixing desk, not
 to the Mac: the app does not use them.
 
+### Duet
+
+The button with the two people at the bottom right starts a duet: the computer sings the first line (or two lines) with the original
+vocals, you sing the next. On your turn all voices are gone, and the faders of the mixer do not apply. When the app does not know where
+the next line starts, the computer sings on.
+
 ### Mixer
 
 | Control | What it does |
 |---|---|
 | Vocals | How much of the lead singer you hear: 0% is gone, 100% is the original |
 | Backing | The same for the voices at the sides of the sound |
-| Duet | The computer sings the first line (or two lines) with the original vocals, you sing the next |
 
 Close the lock between the vocal faders to move them together, so one pull takes both out.
 
-In a duet all voices are gone on your turn, and the faders do not apply. When the app does not know where the next line starts,
-the computer sings on. The button with the faders at the bottom right, or the M key, hides the mixer and brings it back.
+The button with the faders at the bottom right, or the M key, hides the mixer and brings it back.
 Drag the mixer by any empty spot to put it somewhere else, and double-click there to put it back.
 
 The meter between the faders shows how loud the sound is, left and right. The display at the top shows the tempo in beats per minute

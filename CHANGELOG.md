@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.25 (2026-12-30)
+
+- After the last line a note dances until the song is over.
+- A button for duets next to the mixer button, instead of a list in the mixer.
+- Lyrics that start with the artist and the title no longer ask you to sing those.
+- The player at the bottom is dim while you sing, until you move the mouse over it.
+
 ## 0.1.24 (2026-12-30)
 
 - The player is narrower, with the Spotify button on the left of it and the mixer button on the right.

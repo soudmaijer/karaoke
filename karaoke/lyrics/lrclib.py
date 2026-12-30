@@ -8,7 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from karaoke.lyrics.songbook import SongBook, is_sung
+from karaoke.lyrics.songbook import SongBook, is_sung, is_title_line, plain_title
 from karaoke.spotify.timeline import Track
 
 API = "https://lrclib.net/api"
@@ -61,9 +61,8 @@ def plain_lines(results: list[dict]) -> list[dict] | None:
     return [line for line in lines if line["text"]] or None
 
 
-def plain_title(title: str) -> str:
-    """Without additions such as "- Remastered 2011" and "(Live)"."""
-    return re.split(r" - | \(", title)[0]
+def without_title(lines: list[dict] | None, track: Track) -> list[dict] | None:
+    return lines[1:] if lines and is_title_line(lines[0]["text"], track.title, track.artist) else lines
 
 
 def find(track: Track) -> tuple[list[dict] | None, bool]:
@@ -76,8 +75,8 @@ def find(track: Track) -> tuple[list[dict] | None, bool]:
         results += _get("search", artist_name=track.artist, track_name=plain_title(track.title)) or []
         text = best_match(results, track.duration)
     if text and (lines := parse_lrc(text)):
-        return lines, True
-    return plain_lines(results), False
+        return without_title(lines, track), True
+    return without_title(plain_lines(results), track), False
 
 
 RETRY_AFTER = (2, 5, 10, 30, 60, 60)  # seconds, when LRCLIB cannot be reached

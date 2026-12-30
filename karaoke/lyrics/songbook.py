@@ -2,7 +2,9 @@
 
 import json
 import os
+import re
 import threading
+import unicodedata
 from pathlib import Path
 from urllib.parse import quote
 
@@ -23,6 +25,21 @@ def without_misplaced(song: dict, words: dict, aligned: set[int]) -> tuple[dict,
 def is_sung(text: str) -> bool:
     """Not when a line only has signs, such as ♪ or "...": that is a break."""
     return any(sign.isalnum() for sign in text)
+
+
+def plain_title(title: str) -> str:
+    """Without additions such as "- Remastered 2011" and "(Live)"."""
+    return re.split(r" - | \(", title)[0]
+
+
+def is_title_line(text: str, title: str, artist: str) -> bool:
+    """A line such as "Nirvana - Smells Like Teen Spirit". The title alone may well be sung."""
+    line, title, artist = (_signs(part) for part in (text, plain_title(title), artist))
+    return bool(title and artist) and line in (artist + title, title + artist)
+
+
+def _signs(text: str) -> str:
+    return "".join(sign for sign in unicodedata.normalize("NFD", text.lower()) if sign.isalnum())
 
 
 class SongBook:
@@ -147,15 +164,19 @@ class SongBook:
             song = json.loads(self._path(track_id).read_text())
             words = {int(n): {int(w): t for w, t in line.items()} for n, line in song.get("words", {}).items()}
             # Earlier versions took a note in the lyrics for a word.
-            breaks = {n for n, line in enumerate(song.get("lines", [])) if not is_sung(line["text"])}
+            lines = song.get("lines", [])
+            breaks = {n for n, line in enumerate(lines) if not is_sung(line["text"])}
+            # And they took a title above the lyrics for something to sing.
+            if lines and is_title_line(lines[0]["text"], song.get("title", ""), song.get("artist", "")):
+                breaks.add(0)
             for n in breaks:
                 song["lines"][n]["text"] = ""
             words = {n: line for n, line in words.items() if n not in breaks}
             # Earlier versions kept lines that FuseAlign had not understood or had put in the wrong place.
-            aligned = set(song.get("aligned", []))
+            aligned = set(song.get("aligned", [])) - breaks
             tangled = {n for n in aligned if is_tangled(words.get(n, {}))}
             words = {n: line for n, line in words.items() if n not in tangled}
-            if aligned:
+            if "aligned" in song:
                 words, aligned = without_misplaced(song, words, aligned - tangled)
                 song["aligned"] = sorted(aligned)
             return {**song, "words": words}

@@ -124,10 +124,16 @@
   #mixer { position: fixed; right: 32px; bottom: 104px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4; padding: 14px 12px 12px; border-radius: 12px;
            background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   /* On both sides of the player, level with the bottom of the time bar. */
-  #openSpotify, #showMixer { position: absolute; bottom: 22px; display: grid; padding: 10px }
+  #openSpotify, #turns, #showMixer { position: absolute; bottom: 22px; display: grid; padding: 10px }
   #openSpotify { left: 32px }
   #showMixer { right: 32px }
-  #showMixer[aria-expanded=true] { color: #ffd34d }
+  #turns { right: 80px; margin: 0; color: #fff; background: #262c3d; border-radius: 8px }
+  #duet { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer } /* the list opens above the icon */
+  #turns:has(:focus-visible) { outline: 2px solid #ffd34d; outline-offset: 2px }
+  #showMixer[aria-expanded=true], #turns.on { color: #ffd34d }
+  /* The player is dim while you sing, until the mouse or the keyboard gets there. */
+  #player, footer > :not(#mixer) { transition: opacity .3s }
+  body:not(:has(:is(#player, footer > :not(#mixer)):hover, #player :focus-visible, footer > button:focus-visible, #duet:focus-visible, #duet.open, #pause.paused)) :is(#player, footer > :not(#mixer, .wanted, .on)) { opacity: .4 }
   #transport { display: flex; justify-content: center; align-items: center; gap: 14px }
   #transport[hidden] { display: none }
   #transport button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: none }
@@ -145,7 +151,7 @@
   #message .spotify { margin: -.2em 0 0 .15em; padding: 4px 12px; font-size: 20px; vertical-align: middle }
   .spotify.wanted { color: #10131c; background: #ffd34d }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
-  #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+  #turns svg, #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
   .effect { display: grid; grid-template-columns: 44px 1fr 48px; gap: 5px 10px; align-items: center }
   .effect .switch, .effect .knob { grid-row: 1 / 3 }
   .effect .knob { grid-column: 3 }
@@ -218,9 +224,8 @@
     background: linear-gradient(#e8ebf2, #aab2c4 44%, #d99a00 44% 56%, #aab2c4 56%, #7d869b); box-shadow: 0 3px 6px #000a }
   #outputRow { width: 0; min-width: 100%; gap: 10px; margin: 0 0 12px; padding-bottom: 12px; border-bottom: 1px solid #333b50; font-size: 16px }
   #outputRow[hidden] { display: none }
-  #outputRow svg, #turns svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
-  #output, #duet { flex: 1; width: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis }
-  #turns { width: 0; min-width: 100%; gap: 10px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid #333b50; font-size: 16px }
+  #outputRow svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+  #output { flex: 1; width: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis }
   #mixer input:active { cursor: grabbing }
   #mixer input:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px; border-radius: 6px }
   select { font: inherit; color: #fff; background: #262c3d; border: 0; border-radius: 8px; padding: 6px 10px }
@@ -283,6 +288,8 @@
   <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div></div>
 <footer>
   <button id="openSpotify" class="spotify" data-title="openSpotify" data-label="openSpotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></button>
+  <label id="turns" data-title="duetHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15.5 4.7a3.6 3.6 0 0 1 0 6.6M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
+  <select id="duet" data-label="duet"><option value="0" data-text="duetOff"></option><option value="1" data-text="duetLine"></option><option value="2" data-text="duetTwoLines"></option></select></label>
   <button id="showMixer" data-title="mixer" data-key="mixer" data-label="mixer" aria-controls="mixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v9M5 18v2M12 4v2M12 11v9M19 4v8M19 17v3M2.5 15.5h5M9.5 8.5h5M16.5 14.5h5"/></svg></button>
   <div id="mixer">
     <div id="mixerTop">
@@ -307,8 +314,6 @@
     <div id="meter" aria-hidden="true"><em id="clip">CLIP</em><b class="red" data-db="12"></b><small>12</small><b class="red" data-db="12"></b><b class="red" data-db="10.5"></b><b class="red" data-db="10.5"></b><b class="orange" data-db="9"></b><small>9</small><b class="orange" data-db="9"></b><b class="orange" data-db="7.5"></b><b class="orange" data-db="7.5"></b><b class="orange" data-db="6"></b><small>6</small><b class="orange" data-db="6"></b><b class="orange" data-db="4.5"></b><b class="orange" data-db="4.5"></b><b class="orange" data-db="3"></b><small>3</small><b class="orange" data-db="3"></b><b class="orange" data-db="1.5"></b><b class="orange" data-db="1.5"></b><b class="orange" data-db="0"></b><small>0</small><b class="orange" data-db="0"></b><b class="orange" data-db="-1.5"></b><b class="orange" data-db="-1.5"></b><b class="green" data-db="-3"></b><small>−3</small><b class="green" data-db="-3"></b><b class="green" data-db="-4.5"></b><b class="green" data-db="-4.5"></b><b class="green" data-db="-6"></b><small>−6</small><b class="green" data-db="-6"></b><b class="green" data-db="-10.5"></b><b class="green" data-db="-10.5"></b><b class="green" data-db="-15"></b><small>−15</small><b class="green" data-db="-15"></b><b class="green" data-db="-19.5"></b><b class="green" data-db="-19.5"></b><b class="green" data-db="-24"></b><small>−24</small><b class="green" data-db="-24"></b><b class="green" data-db="-28.5"></b><b class="green" data-db="-28.5"></b><i>L</i><i>dB</i><i>R</i></div>
     <label data-title="backingHelp"><output id="backingShown"></output><input id="backing" type="range" min="0" max="100" step="5"><span data-text="backing"></span></label>
     </div>
-    <label id="turns" data-title="duetHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15.5 4.7a3.6 3.6 0 0 1 0 6.6M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
-    <select id="duet" data-label="duet"><option value="0" data-text="duetOff"></option><option value="1" data-text="duetLine"></option><option value="2" data-text="duetTwoLines"></option></select></label>
   </div>
 </footer>
 <script>
@@ -689,7 +694,12 @@ addEventListener('keydown', e => {
 })
 toggleMixer(localStorage.getItem('mixer') !== 'hidden')
 
-function showLevels() { for (const [name, slider] of Object.entries(sliders)) $(`${name}Shown`).textContent = `${slider.value}%` }
+function showLevels() {
+  for (const [name, slider] of Object.entries(sliders)) $(`${name}Shown`).textContent = `${slider.value}%`
+  const duet = $('duet').value > 0
+  $('turns').classList.toggle('on', duet)
+  $('mixer').classList.toggle('unused', duet)
+}
 const lock = locked => { localStorage.setItem('lock', locked ? 'on' : 'off'); $('lock').ariaPressed = locked }
 $('lock').onclick = () => lock($('lock').ariaPressed !== 'true')
 lock(localStorage.getItem('lock') === 'on')
@@ -709,7 +719,6 @@ function followLevels(levels) {
   $('duet').value = levels.duet
   if (levels.effects) effects = levels.effects
   showKnobs()
-  $('mixer').classList.toggle('unused', levels.duet > 0)
   showLevels()
 }
 let outputChosen = 0
@@ -862,6 +871,7 @@ function syllables(word) {
 }
 
 const BREAK = 6 // seconds without singing that are worth a note
+const ENDING = 3 // the same after the last line, where nobody has to read on
 const NOTE_LOW = 14, NOTE_HIGH = 88 // where the sign itself begins and ends, in percents of its row
 const USUAL_TEMPO = 100 // beats per minute, until it is known
 const REST_AFTER = 0.5 // seconds after the last word before the note takes over
@@ -918,6 +928,7 @@ function fillWords(line, p, position) {
 }
 
 const endOf = line => line.words.at(-1)?.end ?? line.time
+const nextSung = n => lines.find((line, i) => i > n && line.words.length) // none after the last line
 
 // Only below lines that are still to come, so nothing on the screen jumps.
 const isSkipped = n => $('lines').children[n].classList.contains('skipped')
@@ -925,11 +936,17 @@ const isSkipped = n => $('lines').children[n].classList.contains('skipped')
 function markBreaks() {
   const rows = $('lines').children
   for (let i = (current ?? -1) + 1; i < lines.length; i++) rows[i].classList.toggle('skipped', isNoBreak(i)) // not the line on the screen now
-  for (let i = Math.max(current ?? 0, 0); i < lines.length - 1; i++) {
+  for (let i = Math.max(current ?? 0, 0); i < lines.length; i++) {
     if (i === current && resting) continue
-    const next = lines[i + 1]
-    rows[i].classList.toggle('break', Boolean(lines[i].words.length && next.words.length) && isFinite(next.time) && next.time - endOf(lines[i]) >= BREAK)
+    rows[i].classList.toggle('break', hasNoteBelow(i))
   }
+}
+
+function hasNoteBelow(n) {
+  if (!lines[n].words.length) return false
+  if (!nextSung(n)) return state.track.duration - endOf(lines[n]) >= ENDING
+  const next = lines[n + 1] // an empty line has a note of its own
+  return next.words.length > 0 && isFinite(next.time) && next.time - endOf(lines[n]) >= BREAK
 }
 
 // The middle of the text of a line, or of the note below it.
@@ -991,7 +1008,7 @@ function showSource() {
   write('duration', minutes(track.duration))
 }
 
-/** The note in a break: it dances to the beat, and fills up until the singing goes on. */
+/** The note in a break and after the last line: it dances to the beat, and fills up until the singing goes on or the song is over. */
 function makeNote() {
   const note = document.createElement('b')
   note.className = 'note'
@@ -1002,8 +1019,8 @@ function makeNote() {
 function fillNote(index, position) {
   const p = $('lines').children[index], line = lines[index]
   if (line.words.length && !resting) return
-  const next = lines.find((other, i) => i > index && other.words.length), begin = line.words.length ? endOf(line) : line.time
-  const share = next && isFinite(next.time) ? Math.min(1, Math.max(0, (position - begin) / (next.time - begin))) : 0
+  const next = nextSung(index), begin = line.words.length ? endOf(line) : line.time, end = next ? next.time : state.track.duration
+  const share = isFinite(end) ? Math.min(1, Math.max(0, (position - begin) / (end - begin))) : 0
   p.style.setProperty('--full', `${NOTE_LOW + (NOTE_HIGH - NOTE_LOW) * share}%`)
 }
 
@@ -1011,8 +1028,10 @@ function fillNote(index, position) {
 function isNoBreak(n) {
   if (lines[n].words.length) return false
   if (n > 0 && !lines[n - 1].words.length) return true
-  const next = lines.find((line, i) => i > n && line.words.length)
-  return Boolean(next) && next.words[0].start - (n > 0 ? endOf(lines[n - 1]) : 0) < BREAK
+  if (!lines.slice(0, n).some(line => line.words.length)) return true // before the singing starts there is the countdown
+  const next = nextSung(n)
+  if (!next) return lines.some(line => line.words.length) // the last line has the note
+  return next.words[0].start - (n > 0 ? endOf(lines[n - 1]) : 0) < BREAK
 }
 
 function showLines(result) {
