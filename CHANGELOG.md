@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.33 (2026-12-30)
+
+- Paste the link of a Spotify Jam and its QR code stays on the screen, so guests can add songs with their own phone.
+
 ## 0.1.32 (2026-12-30)
 
 - The music no longer stops for 5 seconds now and then near the end of a song.

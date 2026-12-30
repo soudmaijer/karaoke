@@ -23,6 +23,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Duets.** Take turns with the original singer, per line or per two lines.
 - **Countdown.** You know exactly when to start. During a break a note ♪ fills up until you sing again, and after the last line until the song is over.
 - **Your own speakers.** Also Bluetooth, and AirPlay speakers such as Sonos. Choose one and set its volume with the speaker button: the music goes on, and the lyrics wait for the sound.
+- **Requests from your guests.** Start a Jam in Spotify and show its QR code on the screen: guests add songs to the queue with their own phone.
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
 - **Prepare a party.** It learns a whole playlist in silence beforehand.
 - **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
@@ -99,6 +100,18 @@ After the last line you see which song comes next. Spotify only tells the app on
 in the last 7 to 20 seconds, and not when you sing until the very end.
 
 ![Up next: the artist and the title of the next song, below a dancing note](docs/next.png)
+
+### Requests with a Jam
+
+With a [Jam](https://support.spotify.com/article/jam/) your guests add songs to the queue of Spotify with their own phone. You need Spotify Premium to start one.
+
+1. Start a Jam in Spotify on your Mac and copy the link of the invitation.
+2. Click the button with the QR code at the bottom left of Karaoke, and paste the link.
+
+The QR code stays on the screen while you sing. Click the button again to take it away. A new Jam has a new link, and Karaoke forgets the
+link when it stops. The order of the songs is up to Spotify: Karaoke plays along with whatever comes next.
+
+<img src="docs/jam.png" width="180" alt="The QR code of the Jam at the bottom left, with below it: Request a song">
 
 ### Speakers and microphones
 
@@ -245,6 +258,7 @@ When Karaoke.app stops by itself, the window shows the last messages and Cmd+R s
 | | `outputs.py` | Lists the speakers of the Mac and chooses one |
 | `karaoke/spotify/` | `timeline.py` | Links track and position to the captured sound |
 | | `transitions.py` | Notices a pause, another song and seeking |
+| | `jam.py` | The QR code with which guests join the Jam |
 | | `question.py` | Asks before taking over music that is already playing |
 | `karaoke/lyrics/` | `lrclib.py` | Finds lyrics at LRCLIB |
 | | `clock.py` | Corrects the position Spotify gives, by comparing the singing with the last time |

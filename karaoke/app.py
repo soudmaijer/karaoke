@@ -32,6 +32,7 @@ from karaoke.sound.separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
 from karaoke.sound.tempo import Tempo
 from karaoke.spotify.question import Question
 from karaoke.spotify.timeline import Follower, Sample, Timeline
+from karaoke.spotify.jam import Jam
 from karaoke.spotify.transitions import Part, Playback, commands_for_next, commands_for_restart, is_chosen, up_next
 from karaoke.spotify.unheard import Unheard
 from karaoke.web import server
@@ -126,6 +127,7 @@ def main():
     timeline, store, player = Timeline(), LyricsStore(songs), Player(levels, Effects(memory=DATA / "effects.json"), lead_in=lambda track_id: lead_in(track_id))
     outputs = Outputs(on_change=player.open)
     refiner = Refiner(songs)
+    jam = Jam()
 
     def refine(song: Song):
         refiner.add(song._replace(begin=song.begin + timer.offset(song.track_id)))
@@ -244,8 +246,9 @@ def main():
             preparation.dismiss()
 
     try:
-        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict(), "listening": question.answered, "unheard": unheard.reason if question.answered else "elsewhere" if question.elsewhere else None}, set_output=outputs.choose, set_volume=outputs.set_volume, open_sound_settings=open_settings, set_listening=listen, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
-                           set_effects=player.effects.set, control_spotify=control_spotify, get_loudness=lambda: player.loudness(time.time()))
+        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict(), "jam": jam.link, "listening": question.answered, "unheard": unheard.reason if question.answered else "elsewhere" if question.elsewhere else None}, set_output=outputs.choose, set_volume=outputs.set_volume, open_sound_settings=open_settings, set_listening=listen, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
+                           set_effects=player.effects.set, control_spotify=control_spotify, get_loudness=lambda: player.loudness(time.time()),
+                           set_jam=jam.set, get_jam_image=jam.image)
     except OSError:
         print(f"De karaoke draait al: {server.URL}")
         webbrowser.open(server.URL)

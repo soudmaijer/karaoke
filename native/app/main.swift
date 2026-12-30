@@ -22,6 +22,13 @@ app.mainMenu!.addItem(menu("Karaoke", [
     NSMenuItem(title: "Verberg Karaoke", action: #selector(NSApplication.hide), keyEquivalent: "h"),
     NSMenuItem(title: "Stop Karaoke", action: #selector(NSApplication.terminate), keyEquivalent: "q"),
 ]))
+// Without this menu the keys for copy and paste do nothing in the window.
+app.mainMenu!.addItem(menu("Wijzig", [
+    NSMenuItem(title: "Knip", action: #selector(NSText.cut), keyEquivalent: "x"),
+    NSMenuItem(title: "Kopieer", action: #selector(NSText.copy(_:)), keyEquivalent: "c"),
+    NSMenuItem(title: "Plak", action: #selector(NSText.paste), keyEquivalent: "v"),
+    NSMenuItem(title: "Selecteer alles", action: #selector(NSText.selectAll), keyEquivalent: "a"),
+]))
 app.mainMenu!.addItem(menu("Venster", [
     NSMenuItem(title: "Ververs", action: #selector(Karaoke.reload), keyEquivalent: "r"),
     fullScreen,

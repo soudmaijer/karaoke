@@ -17,7 +17,7 @@ PAGE = Path(__file__).parent / "screen.html"
 ICON = Path(__file__).parent / "icon.svg"
 
 
-def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control_spotify, set_output, set_volume, open_sound_settings, set_listening, get_loudness) -> str:
+def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control_spotify, set_output, set_volume, open_sound_settings, set_listening, get_loudness, set_jam, get_jam_image) -> str:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             url = urlparse(self.path)
@@ -27,6 +27,11 @@ def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control
                 self._send(ICON.read_bytes(), "image/svg+xml")
             elif url.path == "/state":
                 self._send(json.dumps(get_state()).encode(), "application/json")
+            elif url.path == "/jam.svg":
+                try:
+                    self._send(get_jam_image(), "image/svg+xml")
+                except ValueError:
+                    self.send_error(404)
             elif url.path == "/meter":
                 self._stream_loudness()
             elif url.path == "/lyrics":
@@ -36,7 +41,7 @@ def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control
 
         def do_POST(self):
             # Only our own page may change something, not another site that is open in the browser.
-            if self.path not in ("/levels", "/prepare", "/effects", "/spotify", "/output", "/listen") or self.headers.get("Origin") != URL:
+            if self.path not in ("/levels", "/prepare", "/effects", "/spotify", "/output", "/listen", "/jam") or self.headers.get("Origin") != URL:
                 self.send_error(403)
                 return
             try:
@@ -47,6 +52,8 @@ def serve(get_state, get_lyrics, set_levels, set_preparing, set_effects, control
                     control_spotify(str(wanted["do"]))
                 elif self.path == "/listen":
                     set_listening(wanted["on"] is True)
+                elif self.path == "/jam":
+                    set_jam(str(wanted["link"]))
                 elif self.path == "/output":
                     if "volume" in wanted:
                         set_volume(int(wanted["volume"]))

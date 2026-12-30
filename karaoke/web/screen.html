@@ -125,13 +125,14 @@
   #mixer { position: fixed; right: 32px; bottom: 104px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4; width: 320px }
   .panel { padding: 14px 12px 12px; border-radius: 12px; background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   /* On both sides of the player, level with the bottom of the time bar. */
-  #openSpotify, #showDuet, #showSpeakers, #showMixer { position: absolute; bottom: 22px; display: grid; padding: 10px }
+  #openSpotify, #showJam, #showDuet, #showSpeakers, #showMixer { position: absolute; bottom: 22px; display: grid; padding: 10px }
   #openSpotify { left: 32px }
+  #showJam { left: 80px }
   #showMixer { right: 32px }
   #showDuet { right: 128px }
   #showSpeakers { right: 80px }
   #showSpeakers[hidden], #showSpeakers:not(.loud) .far, #showSpeakers.silent .near, #showSpeakers:not(.silent) .cross { display: none }
-  #showMixer[aria-expanded=true], #showDuet.on, #showDuet:has(~ #duet:popover-open), #showSpeakers:has(~ #speakers:popover-open) { color: #ffd34d }
+  #showMixer[aria-expanded=true], #showJam.on, #showJam:has(~ #jam:popover-open), #showDuet.on, #showDuet:has(~ #duet:popover-open), #showSpeakers:has(~ #speakers:popover-open) { color: #ffd34d }
   /* The player and the buttons are dim while you sing, until the mouse or the keyboard gets there. */
   #player, #showMenu, footer > :not(#mixer) { transition: opacity .3s }
   body:not(:has(:is(#player, #showMenu, footer > :not(#mixer)):hover, #player :focus-visible, #showMenu:focus-visible, #menu:popover-open, footer > button:focus-visible, .panel:popover-open, #pause.paused)) :is(#player, #showMenu, footer > :not(.panel, .wanted, .on)) { opacity: .4 }
@@ -154,7 +155,7 @@
   #message .spotify { margin: -.2em 0 0 .15em; padding: 4px 12px; font-size: 20px; vertical-align: middle }
   .spotify.wanted { color: #10131c; background: #ffd34d }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
-  #showDuet svg, #showSpeakers svg, #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+  #showJam svg, #showDuet svg, #showSpeakers svg, #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
   .effect { position: relative; display: grid; gap: 6px; justify-items: center }
   .effect .knob { margin-bottom: 8px; box-shadow: 0 0 0 2px #1d2231, 0 0 0 4px #333b50 }
   .effect .knob.on { box-shadow: 0 0 0 2px #1d2231, 0 0 0 4px #ffd34d, 0 0 14px #ffd34d88 }
@@ -170,6 +171,14 @@
   #duetRow .switch { height: 28px }
   #duetOn[aria-pressed=false] + select { opacity: .4 }
   #duet p { padding-top: 12px; border-top: 1px solid #333b50; font-size: 14px; line-height: 1.4 }
+  #jam { left: 32px }
+  #jam p { font-size: 14px; line-height: 1.4 }
+  #jam input { width: 100%; padding: 8px 10px; font: inherit; font-size: 15px; color: #fff; background: #0b0d14; border: 1px solid #333b50; border-radius: 8px }
+  #jam.wrong input { border-color: #fb7185 }
+  #jam button { width: 100%; padding: 6px 10px; font-size: 15px; background: #333b50 }
+  #jamCode { position: fixed; left: 32px; bottom: 84px; z-index: 3; width: 140px; color: #9aa3b8; font-size: 15px; text-align: center; white-space: nowrap }
+  #jamCode[hidden] { display: none }
+  #jamCode img { display: block; width: 100%; margin-bottom: 6px; border-radius: 10px }
   #output { width: 100%; overflow: hidden; text-overflow: ellipsis }
   #volumeFader { width: 100%; padding-top: 14px; border-top: 1px solid #333b50 }
   #volumeFader[hidden] { display: none }
@@ -299,11 +308,18 @@
 <div id="upNext" hidden><span data-text="upNext"></span><p><span id="nextArtist"></span> - <strong id="nextTitle"></strong></p></div>
 <div id="player"><div id="transport"><button id="restart" data-key="restart" data-title="restart" data-label="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L9 12l10 7zM5 5v14"/></svg></button><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
   <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div></div>
+<div id="jamCode" hidden><img alt=""><span data-text="jamScan"></span></div>
 <footer>
   <button id="openSpotify" class="spotify" data-title="openSpotify" data-label="openSpotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></button>
+  <button id="showJam" popovertarget="jam" data-title="jam" data-label="jam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2M20 14v2M14 20h2M20 20h0"/></svg></button>
   <button id="showDuet" popovertarget="duet" data-title="duet" data-label="duet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15.5 4.7a3.6 3.6 0 0 1 0 6.6M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg></button>
   <button id="showSpeakers" popovertarget="speakers" data-label="output" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="near" d="M15.5 9a4 4 0 0 1 0 6"/><path class="far" d="M18.5 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
   <button id="showMixer" data-title="mixer" data-key="mixer" data-label="mixer" aria-controls="mixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v9M5 18v2M12 4v2M12 11v9M19 4v8M19 17v3M2.5 15.5h5M9.5 8.5h5M16.5 14.5h5"/></svg></button>
+  <form id="jam" class="panel" popover>
+    <p data-text="jamHelp"></p>
+    <input id="jamLink" type="text" data-label="jamLink" autocomplete="off" spellcheck="false" autofocus>
+    <button data-text="jamShow"></button>
+  </form>
   <div id="duet" class="panel" popover>
     <div id="duetRow"><button id="duetOn" class="switch" data-title="duet" data-label="duet"></button>
     <select id="turns" data-label="duetTurns"><option value="1" data-text="duetLine"></option><option value="2" data-text="duetTwoLines"></option></select></div>
@@ -350,6 +366,7 @@ const TEXTS = {
     details: 'Details van het nummer', followed: 'Woorden gevolgd', wordsOf: (heard, all) => `${heard} van ${all}`, album: 'Album', duration: 'Duur',
     menu: 'Menu', lyrics: 'Tekst', later: 'Later', earlier: 'Eerder', arrows: 'Of met de pijltjes links en rechts.', playlist: 'Afspeellijst',
     prepare: 'Voorbereiden', prepareHelp: 'Speel een lijst vooraf stil af, zodat de app alle nummers leert.', language: 'Taal',
+    jam: 'Nummers aanvragen met een Jam', jamHelp: 'Start een Jam in Spotify, kopieer de link van de uitnodiging en plak hem hier.', jamLink: 'Link van de Jam', jamShow: 'Toon QR-code', jamScan: 'Nummer aanvragen',
     upNext: 'Hierna', soundSettings: 'Geluidsuitvoer...', soundSettingsHelp: 'Open de geluidsinstellingen van je Mac, bijvoorbeeld om een AirPlay-box te verbinden', volume: 'Volume', volumeHelp: 'Het volume van je Mac, net als met de volumetoetsen', output: 'Luidspreker', outputHelp: 'Waar het geluid van je Mac heen gaat. AirPlay-boxen staan erbij zodra je Mac ermee verbonden is.',
     textSize: 'Tekstgrootte', smaller: 'Tekst kleiner', larger: 'Tekst groter', sizeKeys: 'Of met de toetsen + en −.', lineCount: 'Aantal regels', fewer: 'Minder regels', more: 'Meer regels', allLines: 'Alle', zoom: 'Andere regels kleiner', zoomOff: 'Uit', zoomSome: 'Een beetje', zoomMuch: 'Veel',
     mixer: 'Mengpaneel', hide: 'Verbergen', hideMixer: 'Mengpaneel verbergen',
@@ -388,6 +405,7 @@ const TEXTS = {
     details: 'Details of the song', followed: 'Words followed', wordsOf: (heard, all) => `${heard} of ${all}`, album: 'Album', duration: 'Length',
     menu: 'Menu', lyrics: 'Lyrics', later: 'Later', earlier: 'Earlier', arrows: 'Or use the left and right arrow keys.', playlist: 'Playlist',
     prepare: 'Prepare', prepareHelp: 'Play a list in silence beforehand, so the app learns every song.', language: 'Language',
+    jam: 'Request songs with a Jam', jamHelp: 'Start a Jam in Spotify, copy the link of the invitation and paste it here.', jamLink: 'Link of the Jam', jamShow: 'Show QR code', jamScan: 'Request a song',
     upNext: 'Up next', soundSettings: 'Sound output...', soundSettingsHelp: 'Open the sound settings of your Mac, for instance to connect an AirPlay speaker', volume: 'Volume', volumeHelp: 'The volume of your Mac, as with the volume keys', output: 'Speaker', outputHelp: 'Where the sound of your Mac goes. AirPlay speakers are listed once your Mac is connected to them.',
     textSize: 'Text size', smaller: 'Smaller text', larger: 'Larger text', sizeKeys: 'Or with the + and − keys.', lineCount: 'Number of lines', fewer: 'Fewer lines', more: 'More lines', allLines: 'All', zoom: 'Other lines smaller', zoomOff: 'Off', zoomSome: 'A little', zoomMuch: 'A lot',
     mixer: 'Mixer', hide: 'Hide', hideMixer: 'Hide the mixer',
@@ -803,6 +821,31 @@ const isPaused = () => Date.now() < asked.until ? asked.paused : state?.paused ?
 function showPaused() { $('pause').classList.toggle('paused', isPaused()) }
 $('openSpotify').onclick = () => spotify('open')
 
+/** Guests scan the link of the Jam and add songs to the queue of Spotify. Another click on the icon takes it away. */
+let jam = null, jamChanged = 0
+async function setJam(link) {
+  const answer = await fetch('/jam', { method: 'POST', body: JSON.stringify({ link }) }).catch(() => null)
+  $('jam').classList.toggle('wrong', !answer?.ok)
+  if (!answer?.ok) return
+  jamChanged = Date.now()
+  $('jam').hidePopover()
+  document.activeElement.blur() // or the buttons stay bright while you sing
+  showJam(link.trim() || null)
+}
+function showJam(link) {
+  if (link === jam) return
+  jam = link
+  $('jamCode').hidden = !jam
+  $('showJam').classList.toggle('on', !!jam)
+  if (jam) $('jamCode').querySelector('img').src = `/jam.svg?${encodeURIComponent(jam)}`
+}
+$('showJam').onclick = event => { if (jam) { event.preventDefault(); setJam('') } }
+$('jam').onsubmit = event => { event.preventDefault(); if ($('jamLink').value.trim()) setJam($('jamLink').value) }
+$('jam').onbeforetoggle = () => $('jam').classList.remove('wrong')
+$('jamLink').onpaste = () => setTimeout(() => $('jam').requestSubmit()) // once the link is in the field
+$('jamLink').onfocus = () => $('jamLink').select()
+$('jamLink').onkeydown = event => event.stopPropagation() // these keys are not for the mixer or the lyrics
+
 /** Music that plays already is only taken over when someone wants that. */
 function showQuestion() {
   if ($('message').dataset.shown === text.ask) return
@@ -1161,6 +1204,7 @@ async function poll() {
     state = next
     followLevels(next.levels)
     followSpeakers(next.outputs)
+    if (Date.now() - jamChanged > 1000) showJam(next.jam ?? null) // an answer from just before the change is old
     $('stopListening').hidden = !next.listening
     showBuffer(next)
     showPreparation(next.preparation, text.unheard[next.unheard] ?? next.problem)
