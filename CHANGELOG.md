@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.28 (2026-12-30)
+
+- The button for duets opens a panel like that of the speaker: switch the duet on or off, and choose how many lines each of you sings.
+- That button is now to the left of the one for the speaker.
+
 ## 0.1.27 (2026-12-30)
 
 - Karaoke sees before it starts that Spotify plays on another device, and tells you right away instead of asking to start.

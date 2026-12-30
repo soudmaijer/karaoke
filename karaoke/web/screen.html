@@ -123,18 +123,16 @@
   #mixer { position: fixed; right: 32px; bottom: 104px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4 }
   .panel { padding: 14px 12px 12px; border-radius: 12px; background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   /* On both sides of the player, level with the bottom of the time bar. */
-  #openSpotify, #showSpeakers, #turns, #showMixer { position: absolute; bottom: 22px; display: grid; padding: 10px }
+  #openSpotify, #showDuet, #showSpeakers, #showMixer { position: absolute; bottom: 22px; display: grid; padding: 10px }
   #openSpotify { left: 32px }
   #showMixer { right: 32px }
-  #showSpeakers { right: 128px }
+  #showDuet { right: 128px }
+  #showSpeakers { right: 80px }
   #showSpeakers[hidden], #showSpeakers:not(.loud) .far, #showSpeakers.silent .near, #showSpeakers:not(.silent) .cross { display: none }
-  #turns { right: 80px; margin: 0; color: #fff; background: #262c3d; border-radius: 8px }
-  #duet { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer } /* the list opens above the icon */
-  #turns:has(:focus-visible) { outline: 2px solid #ffd34d; outline-offset: 2px }
-  #showMixer[aria-expanded=true], #turns.on, #showSpeakers:has(~ #speakers:popover-open) { color: #ffd34d }
+  #showMixer[aria-expanded=true], #showDuet.on, #showDuet:has(~ #duet:popover-open), #showSpeakers:has(~ #speakers:popover-open) { color: #ffd34d }
   /* The player is dim while you sing, until the mouse or the keyboard gets there. */
   #player, footer > :not(#mixer) { transition: opacity .3s }
-  body:not(:has(:is(#player, footer > :not(#mixer)):hover, #player :focus-visible, footer > button:focus-visible, #duet:focus-visible, #duet.open, #speakers:popover-open, #pause.paused)) :is(#player, footer > :not(#mixer, #speakers, .wanted, .on)) { opacity: .4 }
+  body:not(:has(:is(#player, footer > :not(#mixer)):hover, #player :focus-visible, footer > button:focus-visible, .panel:popover-open, #pause.paused)) :is(#player, footer > :not(.panel, .wanted, .on)) { opacity: .4 }
   #transport { display: flex; justify-content: center; align-items: center; gap: 14px }
   #transport[hidden] { display: none }
   #transport button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; background: none }
@@ -154,15 +152,19 @@
   #message .spotify { margin: -.2em 0 0 .15em; padding: 4px 12px; font-size: 20px; vertical-align: middle }
   .spotify.wanted { color: #10131c; background: #ffd34d }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
-  #showSpeakers svg, #turns svg, #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
+  #showDuet svg, #showSpeakers svg, #showMixer svg, #hideMixer svg, #showMenu svg, #transport svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round }
   .effect { display: grid; grid-template-columns: 44px 1fr 48px; gap: 5px 10px; align-items: center }
   .effect .switch, .effect .knob { grid-row: 1 / 3 }
   .effect .knob { grid-column: 3 }
   .switch { align-self: stretch; padding: 0; font-size: 13px; font-weight: 800; letter-spacing: .04em; color: #9aa3b8; background: #0b0d14; box-shadow: inset 0 0 0 1px #333b50 }
   .switch[aria-pressed=true] { color: #10131c; background: #ffd34d; box-shadow: 0 0 12px #ffd34d66 }
   .effect:has(.switch[aria-pressed=false]) > :not(.switch) { opacity: .4 }
-  #speakers { position: fixed; inset: auto; bottom: 104px; width: 240px; color: #9aa3b8; font-size: 16px; background: linear-gradient(#232939, #171b28) }
-  #speakers:popover-open { display: grid; justify-items: center; gap: 14px }
+  .panel[popover] { position: fixed; inset: auto; bottom: 104px; width: 240px; color: #9aa3b8; font-size: 16px; background: linear-gradient(#232939, #171b28) }
+  .panel:popover-open { display: grid; justify-items: center; gap: 14px }
+  #duetRow { display: grid; grid-template-columns: 44px 1fr; gap: 10px; width: 100% }
+  #duetRow .switch { height: 28px }
+  #duetOn[aria-pressed=false] + select { opacity: .4 }
+  #duet p { padding-top: 12px; border-top: 1px solid #333b50; font-size: 14px; line-height: 1.4 }
   #output { width: 100%; overflow: hidden; text-overflow: ellipsis }
   #volumeFader { width: 100%; padding-top: 14px; border-top: 1px solid #333b50 }
   #volumeFader[hidden] { display: none }
@@ -292,10 +294,14 @@
   <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div></div>
 <footer>
   <button id="openSpotify" class="spotify" data-title="openSpotify" data-label="openSpotify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></button>
+  <button id="showDuet" popovertarget="duet" data-title="duet" data-label="duet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15.5 4.7a3.6 3.6 0 0 1 0 6.6M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg></button>
   <button id="showSpeakers" popovertarget="speakers" data-label="output" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="near" d="M15.5 9a4 4 0 0 1 0 6"/><path class="far" d="M18.5 6.5a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
-  <label id="turns" data-title="duetHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M15.5 4.7a3.6 3.6 0 0 1 0 6.6M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>
-  <select id="duet" data-label="duet"><option value="0" data-text="duetOff"></option><option value="1" data-text="duetLine"></option><option value="2" data-text="duetTwoLines"></option></select></label>
   <button id="showMixer" data-title="mixer" data-key="mixer" data-label="mixer" aria-controls="mixer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v9M5 18v2M12 4v2M12 11v9M19 4v8M19 17v3M2.5 15.5h5M9.5 8.5h5M16.5 14.5h5"/></svg></button>
+  <div id="duet" class="panel" popover>
+    <div id="duetRow"><button id="duetOn" class="switch" data-title="duet" data-label="duet"></button>
+    <select id="turns" data-label="duetTurns"><option value="1" data-text="duetLine"></option><option value="2" data-text="duetTwoLines"></option></select></div>
+    <p data-text="duetHelp"></p>
+  </div>
   <div id="speakers" class="panel" popover>
     <select id="output" data-label="output"></select>
     <label id="volumeFader" class="fader" data-title="volumeHelp"><output id="volumeShown"></output><input id="volume" type="range" min="0" max="100"><span data-text="volume"></span></label>
@@ -342,8 +348,8 @@ const TEXTS = {
     version: 'Versie', update: 'Zoek naar updates', updateReady: 'Herstart Karaoke om bij te werken',
     keysHelp: 'Klik op een toets en druk op de nieuwe.',
     tempo: 'Tempo', effects: 'Effecten', lockHelp: 'Zang en koortjes samen bewegen', 
-    duet: 'Duet', duetHelp: 'De computer zingt de eerste regel met de originele zang, jij de volgende', duetOff: 'Duet uit', duetLine: 'Duet per regel',
-    duetTwoLines: 'Duet per 2 regels', human: 'Jij', computer: 'Computer', names: { title: 'Titel', artist: 'Artiest', year: 'Jaar' }, countdown: ['Ben je klaar?', 'Keel gesmeerd?', "Let's go!"],
+    duet: 'Duet', duetHelp: 'De computer zingt eerst, met de originele zang. Daarna ben jij aan de beurt.', duetTurns: 'Hoeveel regels per beurt', duetLine: 'Per regel',
+    duetTwoLines: 'Per 2 regels', human: 'Jij', computer: 'Computer', names: { title: 'Titel', artist: 'Artiest', year: 'Jaar' }, countdown: ['Ben je klaar?', 'Keel gesmeerd?', "Let's go!"],
     sources: { loading: 'Songtekst zoeken', found: 'Songtekst gevonden', missing: 'Geen songtekst gevonden', error: 'Songtekst ophalen mislukt' },
     messages: { loading: 'Songtekst zoeken...', missing: 'Geen meelopende songtekst gevonden voor dit nummer. De muziek speelt gewoon door.',
                 error: 'Songtekst ophalen is mislukt' },
@@ -380,8 +386,8 @@ const TEXTS = {
     version: 'Version', update: 'Look for updates', updateReady: 'Restart Karaoke to update',
     keysHelp: 'Click a key and press the new one.',
     tempo: 'Tempo', effects: 'Effects', lockHelp: 'Move vocals and backing together', 
-    duet: 'Duet', duetHelp: 'The computer sings the first line with the original vocals, you sing the next', duetOff: 'Duet off', duetLine: 'Duet per line',
-    duetTwoLines: 'Duet per 2 lines', human: 'You', computer: 'Computer', names: { title: 'Title', artist: 'Artist', year: 'Year' }, countdown: ['Are you ready?', 'Warmed up?', "Let's go!"],
+    duet: 'Duet', duetHelp: 'The computer sings first, with the original vocals. Then it is your turn.', duetTurns: 'How many lines per turn', duetLine: 'Per line',
+    duetTwoLines: 'Per 2 lines', human: 'You', computer: 'Computer', names: { title: 'Title', artist: 'Artist', year: 'Year' }, countdown: ['Are you ready?', 'Warmed up?', "Let's go!"],
     sources: { loading: 'Finding lyrics', found: 'Lyrics found', missing: 'No lyrics found', error: 'Getting the lyrics failed' },
     messages: { loading: 'Finding lyrics...', missing: 'No lyrics found for this song. The music simply plays on.', error: 'Getting the lyrics failed' },
     gettingReady: title => ['Getting ', title ?? 'the music', ' ready'], playSomething: 'Play something in Spotify', ask: 'Spotify is playing music.\nStart karaoke for Spotify?', start: 'Yes, let\'s go!', stopListening: 'Stop listening', stopped: 'The karaoke has stopped',
@@ -706,10 +712,12 @@ addEventListener('keydown', e => {
 })
 toggleMixer(localStorage.getItem('mixer') !== 'hidden')
 
+const isDuet = () => $('duetOn').ariaPressed === 'true'
 function showLevels() {
   for (const [name, slider] of Object.entries(sliders)) $(`${name}Shown`).textContent = `${slider.value}%`
-  const duet = $('duet').value > 0
-  $('turns').classList.toggle('on', duet)
+  const duet = isDuet()
+  $('duetOn').textContent = duet ? 'On' : 'Off'
+  $('showDuet').classList.toggle('on', duet)
   $('mixer').classList.toggle('unused', duet)
 }
 const lock = locked => { localStorage.setItem('lock', locked ? 'on' : 'off'); $('lock').ariaPressed = locked }
@@ -722,13 +730,17 @@ for (const slider of Object.values(sliders)) slider.oninput = () => {
 function sendLevels() {
   levelsChanged = Date.now()
   showLevels()
-  fetch('/levels', { method: 'POST', body: JSON.stringify({ lead: sliders.lead.value / 100, backing: sliders.backing.value / 100, duet: Number($('duet').value) }) })
+  fetch('/levels', { method: 'POST', body: JSON.stringify({ lead: sliders.lead.value / 100, backing: sliders.backing.value / 100, duet: isDuet() ? Number($('turns').value) : 0 }) })
 }
-$('duet').onchange = () => { sendLevels(); $('duet').blur() } // so the arrow keys move the lyrics again
+function setDuet(on) { $('duetOn').ariaPressed = on; sendLevels() }
+$('duetOn').onclick = () => setDuet(!isDuet())
+$('turns').value = localStorage.getItem('turns') ?? 1
+$('turns').onchange = () => { localStorage.setItem('turns', $('turns').value); setDuet(true) } // whoever chooses the turns wants a duet
 function followLevels(levels) {
   if (Date.now() - levelsChanged < 1000) return // do not pull the slider out of someone's hand
   for (const [name, slider] of Object.entries(sliders)) slider.value = Math.round(levels[name] * 100)
-  $('duet').value = levels.duet
+  $('duetOn').ariaPressed = levels.duet > 0
+  if (levels.duet) $('turns').value = levels.duet
   if (levels.effects) effects = levels.effects
   showKnobs()
   showLevels()
@@ -761,11 +773,11 @@ function showSpeakers() {
   if (volume !== null) $('volume').value = volume
   $('volumeShown').textContent = `${volume}%`
 }
-/** Above its icon, or beside the mixer when that is there. */
-$('speakers').onbeforetoggle = () => {
+/** At the bottom right, or beside the mixer when that is there. */
+for (const panel of [$('duet'), $('speakers')]) panel.onbeforetoggle = () => {
   const mixer = $('mixer').getBoundingClientRect(), WIDTH = 240, GAP = 12, EDGE = 32
   const free = mixer.width === 0 || mixer.left > innerWidth || mixer.right < innerWidth - EDGE - WIDTH || mixer.bottom < innerHeight - 104 - 325
-  $('speakers').style.right = `${free ? EDGE : Math.min(innerWidth - mixer.left + GAP, innerWidth - WIDTH - EDGE)}px`
+  panel.style.right = `${free ? EDGE : Math.min(innerWidth - mixer.left + GAP, innerWidth - WIDTH - EDGE)}px`
 }
 const listen = on => fetch('/listen', { method: 'POST', body: JSON.stringify({ on }) })
 const prepare = on => fetch('/prepare', { method: 'POST', body: JSON.stringify({ on }) })

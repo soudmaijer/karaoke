@@ -112,8 +112,12 @@ to the Mac: the app does not use them.
 
 ### Duet
 
-The button with the two people at the bottom right starts a duet: the computer sings the first line (or two lines) with the original
-vocals, you sing the next. On your turn all voices are gone, and the faders of the mixer do not apply. When the app does not know where
+The button with the two people at the bottom right opens a panel to switch the duet on or off, and to choose one or two lines per turn.
+The computer sings first, with the original vocals, and then it is your turn. The button stays yellow during a duet.
+
+<img src="docs/duet.png" width="240" alt="The duet panel: an on/off button and a list to choose how many lines per turn">
+
+On your turn all voices are gone, and the faders of the mixer do not apply. When the app does not know where
 the next line starts, the computer sings on.
 
 ### Mixer
