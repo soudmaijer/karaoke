@@ -17,12 +17,14 @@ while (true) {
   try {
     if (spotify.running() && spotify.playerState() !== 'stopped') {
       const track = spotify.currentTrack;
+      const id = track.id();
       const before = Date.now();
       const position = spotify.playerPosition();
       const after = Date.now();
       sample = { at: (before + after) / 2000, position, playing: spotify.playerState() === 'playing', volume: spotify.soundVolume(),
-        track: { id: track.id(), title: track.name(), artist: track.artist(), album: track.album(),
+        track: { id, title: track.name(), artist: track.artist(), album: track.album(),
                  duration: track.duration() / 1000 } };
+      if (track.id() !== id) sample = null; // the next song began halfway: this mixes the two
     }
   } catch (error) { sample = { error: String(error) }; }
   if (sample) out.writeData($(JSON.stringify(sample) + '\\n').dataUsingEncoding($.NSUTF8StringEncoding));

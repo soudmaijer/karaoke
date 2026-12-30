@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.32 (2026-12-30)
+
+- The music no longer stops for 5 seconds now and then near the end of a song.
+
 ## 0.1.31 (2026-12-30)
 
 - No more dot before the title.
