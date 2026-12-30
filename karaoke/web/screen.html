@@ -55,7 +55,7 @@
   #lines p.now, #lines p.next { color: #fff }
   #lines p.now span { color: transparent; background: linear-gradient(90deg, var(--sing) var(--sung, 0%), #fff var(--sung, 0%));
                       -webkit-background-clip: text; background-clip: text }
-  #lines p.double { display: none }
+  #lines p.skipped { display: none }
   /* The note in a break: a row of its own below the line, as if the lyrics had an empty line there. */
   #lines i { display: none; margin-top: .56em; height: 1.2em; font-style: normal; color: #566079 }
   #lines .break i { display: block }
@@ -898,7 +898,8 @@ function timeWords(source, measured = {}, starts = null) {
     // Move on early, but let the line before it finish first.
     // The first line stays where it is, below the countdown.
     line.showAt = previousEnd ? Math.max(line.time - SHOW_AHEAD, Math.min(previousEnd, line.time - 0.1)) : line.time
-    previousEnd = lineEnd = start
+    lineEnd = start
+    if (line.words.length) previousEnd = start // an empty line does not hold up the next one
   })
   return timed
 }
@@ -914,8 +915,11 @@ function fillWords(line, p, position) {
 const endOf = line => line.words.at(-1)?.end ?? line.time
 
 // Only below lines that are still to come, so nothing on the screen jumps.
+const isSkipped = n => $('lines').children[n].classList.contains('skipped')
+
 function markBreaks() {
   const rows = $('lines').children
+  for (let i = (current ?? -1) + 1; i < lines.length; i++) rows[i].classList.toggle('skipped', isNoBreak(i)) // not the line on the screen now
   for (let i = Math.max(current ?? 0, 0); i < lines.length - 1; i++) {
     if (i === current && resting) continue
     const next = lines[i + 1]
@@ -998,8 +1002,13 @@ function fillNote(index, position) {
   p.style.setProperty('--full', `${NOTE_LOW + (NOTE_HIGH - NOTE_LOW) * share}%`)
 }
 
-/** An empty line after another one: lyrics may have more in a row, but that is still one break with one note. */
-const isDouble = n => n > 0 && !lines[n].words.length && !lines[n - 1].words.length
+/** An empty line that is no break: most only separate two verses, and of more in a row the first one has the note. */
+function isNoBreak(n) {
+  if (lines[n].words.length) return false
+  if (n > 0 && !lines[n - 1].words.length) return true
+  const next = lines.find((line, i) => i > n && line.words.length)
+  return Boolean(next) && next.words[0].start - (n > 0 ? endOf(lines[n - 1]) : 0) < BREAK
+}
 
 function showLines(result) {
   status = result.status
@@ -1011,7 +1020,7 @@ function showLines(result) {
   current = null
   $('lines').replaceChildren(...lines.map((line, n) => {
     const p = document.createElement('p')
-    p.classList.toggle('double', isDouble(n))
+    p.classList.toggle('skipped', isNoBreak(n))
     if (!line.words.length) p.append(makeNote())
     line.words.forEach((word, i) => {
       const span = document.createElement('span')
@@ -1135,7 +1144,7 @@ function showTime(position) {
 const SIZES = { off: [1], some: [1, .86, .74, .64, .56], much: [1, .7, .52, .42, .36] }
 function sizeLines() {
   const sizes = SIZES[$('zoom').value], middle = Math.max(current ?? 0, 0)
-  const place = lines.map((_line, i) => i - lines.slice(0, i + 1).filter((_line, n) => isDouble(n)).length) // the row on the screen
+  const place = lines.map((_line, i) => i - lines.slice(0, i + 1).filter((_line, n) => isSkipped(n)).length) // the row on the screen
   ;[...$('lines').children].forEach((p, i) => p.style.setProperty('--size', sizes[Math.min(Math.abs(place[i] - place[middle]), sizes.length - 1)]))
   const [before, after] = LINES_SHOWN[lineCount - 1] ?? [Infinity, Infinity]
   const first = lineAway(middle, -1, before), last = lineAway(middle, 1, after)
@@ -1194,7 +1203,7 @@ function draw() {
     p.classList.toggle('computer', state.turns[i] === 'computer')
   })
   let index = lines.findLastIndex(line => line.showAt <= position)
-  while (index > 0 && isDouble(index)) index--
+  while (index >= 0 && isSkipped(index)) index--
   if (position >= lastPosition - 1 && current !== null && index < current) index = current
   lastPosition = position
   const rest = index >= 0 && $('lines').children[index].classList.contains('break') && position > endOf(lines[index]) + REST_AFTER
@@ -1212,7 +1221,7 @@ function draw() {
     if (far) { $('lines').getBoundingClientRect(); $('lines').classList.remove('jump') } // in place at once, the next line glides again
   }
   let next = index + 1
-  while (next < lines.length && isDouble(next)) next++
+  while (next < lines.length && isSkipped(next)) next++
   $('lines').children[next]?.classList.toggle('next', lines[next].time - SHOW_AHEAD <= position)
   if (index >= 0) { fillWords(lines[index], $('lines').children[index], position); fillNote(index, position) }
   $('lines').classList.toggle('still', !state.playing)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.23 (2026-12-30)
+
+- No note between two verses when the singing simply goes on: only for a real break of 6 seconds or more.
+
 ## 0.1.22 (2026-12-30)
 
 - Every list to choose from has the style of the app.
