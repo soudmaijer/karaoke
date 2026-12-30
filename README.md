@@ -22,11 +22,11 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Mixer.** With a level meter and the tempo of the song. Drag it to where you want it.
 - **Duets.** Take turns with the original singer, per line or per two lines.
 - **Countdown.** You know exactly when to start. During a break a note ♪ shows that there is nothing to sing.
-- **Your own speakers.** Also AirPlay speakers such as Sonos. The lyrics wait for the sound.
+- **Your own speakers.** Also Bluetooth, and AirPlay speakers such as Sonos. Choose one on the mixer: the music goes on, and the lyrics wait for the sound.
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
 - **Prepare a party.** It learns a whole playlist in silence beforehand.
 - **Carries on by itself.** It is built to recover when Spotify restarts, the speaker changes or the internet is gone.
-- **A real Mac app.** With buttons for pause, the next song and starting again, and keys you can choose. It updates itself.
+- **A real Mac app.** Install it with one command or a disk image, without changes to Spotify. With buttons for pause, the next song and starting again, and keys you can choose. It updates itself.
 - **The year.** Title, artist and the year the song first came out roll by at the top left.
 - **Easy to follow.** You see three lines, and the one to sing is the largest. In the menu you choose how
   many lines you see, how large the text is, and how much smaller the other lines are.
@@ -52,8 +52,9 @@ and not for every song.
 
 **Made for a party**
 
+- **One app, ready to sing.** No scripts to run and no changes to Spotify. It updates itself.
 - **The music waits for you.** Every song with synced lyrics has a full countdown, also when the singing starts right away.
-- **Wireless speakers.** The lyrics wait for the sound on Bluetooth and AirPlay speakers. Apple Music Sing on an Apple TV does not support
+- **Wireless speakers.** The lyrics wait for the sound on Bluetooth and AirPlay speakers, and the music goes on when you choose another one. Apple Music Sing on an Apple TV does not support
   wireless speakers such as HomePod.
 - **It gets better.** The app remembers when every word is sung, and can learn a whole playlist beforehand.
 
@@ -73,7 +74,7 @@ Checked in December 2026 on the pages of [Apple](https://www.apple.com/apple-mus
 ### Singing
 
 1. **Getting ready.** A bar runs from 0 to 100%. The app first listens ahead: 7 seconds for a song it knows, 20 for a new one.
-   The sound is therefore behind Spotify, and the lyrics follow the sound you hear.
+   The sound is therefore behind Spotify, and the lyrics follow the sound you hear. Below the bar you see what the app is doing.
 2. **Countdown.** The screen shows: "Are you ready? Warmed up? Let's go!" When the singing starts within 6 seconds, the app waits a moment before
    it starts the music, so there is always time for this.
    During the whole intro a bar runs empty until the moment you start.
@@ -83,8 +84,11 @@ Checked in December 2026 on the pages of [Apple](https://www.apple.com/apple-mus
 The Spotify button at the top right opens Spotify to choose a song. The buttons at the bottom go back to the
 start of the song, pause the music and go to the next song. So do the B key, the space bar and the N key. Pausing in Spotify works too, within a second.
 
+![Getting ready: a bar at 55%, and the steps below it](docs/loading.png)
+
 When you choose another song, the old one stops and the new one is made ready. A green dot before the title means lyrics were found;
 click the title for details. The bar at the bottom shows how long the song has played and what is left. Without lyrics the music simply plays on.
+In the middle of a song the lyrics go straight to the right line.
 
 If the lyrics are out of step, adjust them with the left and right arrow keys, or with Later and Earlier in the menu at the
 top right.
@@ -93,7 +97,7 @@ top right.
 
 ### Speakers and microphones
 
-Choose the speaker in macOS, under Sound in Control Center, and not in Spotify: when Spotify plays on a Sonos by itself, the sound
+Choose the speaker at the top of the mixer, or in macOS, and not in Spotify: when Spotify plays on a Sonos by itself, the sound
 does not pass your Mac and the app cannot remove the vocals.
 
 AirPlay is about 2 seconds behind. The lyrics take that into account, but faders, effects and pause are heard 2 seconds later too.
@@ -129,8 +133,10 @@ up for more of the effect, and double-click it for none.
 | Compressor | Makes loud parts softer and soft parts louder | Soft, Medium, Hard |
 | De-esser | Softens sharp s sounds, for when you keep some of the vocals | The high notes from 5, 6 or 8 kHz |
 
-On/Off beside an effect switches the effect at once and keeps its settings. The 1 key does this for the upper effect, 2 for the lower one, and
+On/Off beside an effect switches the effect at once and keeps its settings. The 1 key does this for the upper effect, 2 for the lower one.
+
 At the top of the mixer you choose where the sound goes. That changes the output of your Mac, as in the sound menu of macOS.
+
 M shows or hides the mixer, and + and - make the text larger or smaller. You can choose other keys in the menu, also for the buttons at the bottom.
 The app remembers all positions.
 
@@ -212,6 +218,7 @@ When Karaoke.app stops by itself, the window shows the last messages and Cmd+R s
 | Folder | File | Task |
 |---|---|---|
 | `karaoke/` | `app.py` | Connects everything |
+| | `progress.py` | Says what the app is doing while someone waits |
 | `karaoke/sound/` | `audio.py` | Recording, buffering, playing, and starting again after an interruption |
 | | `separator.py` | Removes the vocals with Demucs (`htdemucs`) |
 | | `effects.py` | The effects of the two knobs |
@@ -220,6 +227,7 @@ When Karaoke.app stops by itself, the window shows the last messages and Cmd+R s
 | | `outputs.py` | Lists the speakers of the Mac and chooses one |
 | `karaoke/spotify/` | `timeline.py` | Links track and position to the captured sound |
 | | `transitions.py` | Notices a pause, another song and seeking |
+| | `question.py` | Asks before taking over music that is already playing |
 | `karaoke/lyrics/` | `lrclib.py` | Finds lyrics at LRCLIB |
 | | `clock.py` | Corrects the position Spotify gives, by comparing the singing with the last time |
 | | `year.py` | Finds the year of a song at iTunes |

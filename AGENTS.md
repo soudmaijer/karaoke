@@ -64,6 +64,8 @@ move along word by word. Three requirements matter most:
 ### Releasing
 
 - Only after the user approves that version. Approval for one version does not cover the next.
+- With every release, bring the README and the website (`docs/index.html`) up to date in the same commit: what is new, what no longer
+  is true, and new screenshots in `docs/` of every screen that changed. The website is online as soon as `main` is pushed.
 - Write the entry in `CHANGELOG.md` for the user of the app, in English. It becomes the text of the release.
 - `./scripts/make-dmg.sh <version>`, commit `chore: release <version>`, push, then
   `gh release create v<version> build/Karaoke-<version>.dmg --title <version> --notes-file <(./scripts/release-notes.sh <version>)` and
