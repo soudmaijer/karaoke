@@ -79,7 +79,7 @@ Checked in December 2026 on the pages of [Apple](https://www.apple.com/apple-mus
    it starts the music, so there is always time for this.
    During the whole intro a bar runs empty until the moment you start.
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
-4. **Break.** When nobody sings for 6 seconds or more, the screen shows ♪. It fills up until the next line, while small notes rise on the beat.
+4. **Break.** When nobody sings for 6 seconds or more, the screen shows ♪. It dances to the beat and fills up until the next line.
 
 The Spotify button at the top right opens Spotify to choose a song. The buttons at the bottom go back to the
 start of the song, pause the music and go to the next song. So do the B key, the space bar and the N key. Pausing in Spotify works too, within a second.

@@ -20,6 +20,11 @@ def without_misplaced(song: dict, words: dict, aligned: set[int]) -> tuple[dict,
     return {n: line for n, line in words.items() if n not in wrong}, aligned - wrong
 
 
+def is_sung(text: str) -> bool:
+    """Not when a line only has signs, such as ♪ or "...": that is a break."""
+    return any(sign.isalnum() for sign in text)
+
+
 class SongBook:
     def __init__(self, folder: Path):
         self._folder = folder
@@ -141,6 +146,11 @@ class SongBook:
         try:
             song = json.loads(self._path(track_id).read_text())
             words = {int(n): {int(w): t for w, t in line.items()} for n, line in song.get("words", {}).items()}
+            # Earlier versions took a note in the lyrics for a word.
+            breaks = {n for n, line in enumerate(song.get("lines", [])) if not is_sung(line["text"])}
+            for n in breaks:
+                song["lines"][n]["text"] = ""
+            words = {n: line for n, line in words.items() if n not in breaks}
             # Earlier versions kept lines that FuseAlign had not understood or had put in the wrong place.
             aligned = set(song.get("aligned", []))
             tangled = {n for n in aligned if is_tangled(words.get(n, {}))}

@@ -64,19 +64,15 @@
   #lines .resting i { color: #fff }
   #lines .note { position: relative; isolation: isolate; display: inline-block; font-weight: inherit; transition: scale .35s ease-out }
   #lines :is(p.now > .note, .resting .note) { scale: 1.9 } /* the lines around it stay where they are */
-  #lines .rising { position: absolute; z-index: -1; left: 0; top: 0; font-size: .6em; opacity: 0 }
-  #lines :is(p.now > .note, .resting .note) .filling { color: transparent; background: linear-gradient(0deg, #ffd34d var(--full, 0%), #fff var(--full, 0%)); -webkit-background-clip: text; background-clip: text }
-  #lines :is(p.now > .note, .resting .note) .rising { animation: rise calc(var(--beat) * 4) ease-out infinite }
-  #lines .rising:nth-child(2) { --aside: .9em; color: #ff4fa3; animation-delay: var(--beat) !important }
-  #lines .rising:nth-child(3) { --aside: -.9em; color: #ffd34d; animation-delay: calc(var(--beat) * 2) !important }
-  #lines .rising:nth-child(4) { --aside: .4em; color: #c13fd8; animation-delay: calc(var(--beat) * 3) !important }
-  #lines.still .rising { animation-play-state: paused !important }
+  #lines .note::before { content: ''; position: absolute; z-index: -1; inset: -.85em -1.6em; background: radial-gradient(closest-side, #ff4fa340, #c13fd820 50%, transparent); opacity: 0; transition: opacity .8s }
+  #lines .filling { display: inline-block; font-weight: inherit; transform-origin: 50% 90% }
+  #lines :is(p.now > .note, .resting .note)::before { opacity: 1; animation: pulse var(--beat) ease-out infinite }
+  #lines :is(p.now > .note, .resting .note) .filling { color: transparent; background: linear-gradient(0deg, #ffd34d var(--full, 0%), #fff var(--full, 0%)); -webkit-background-clip: text; background-clip: text;
+                                                       animation: sway calc(var(--beat) * 2) ease-in-out infinite }
+  #lines.still .filling, #lines.still .note::before { animation-play-state: paused !important }
   .counting #lines .note { visibility: hidden }
-  @keyframes rise {
-    0% { opacity: 0; transform: translate(.2em, .4em) scale(.5) }
-    25% { opacity: .9 }
-    100% { opacity: 0; transform: translate(var(--aside), -1.6em) rotate(18deg) }
-  }
+  @keyframes sway { 0%, 100% { transform: rotate(-13deg) } 25%, 75% { transform: translateY(-.1em) } 50% { transform: rotate(13deg) } }
+  @keyframes pulse { from { opacity: 1; transform: scale(1.08) } to { opacity: .45; transform: scale(.95) } }
   #message { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; color: #9aa3b8;
              text-align: center; padding: 32px }
   #buffer { position: absolute; inset: 0; z-index: 2; background: #10131c; display: flex; flex-direction: column;
@@ -234,7 +230,7 @@
   select:focus-visible { outline: 2px solid #ffd34d; outline-offset: 1px }
   output { width: 3.2em; color: #fff; font-variant-numeric: tabular-nums }
   #lines.jump, #lines.jump p { transition: none }
-  @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } #lines .rising { display: none } #lines .note { transition: none } }
+  @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } #lines .note { transition: none } #lines .note::before, #lines .filling { animation: none !important } }
 </style>
 <header><div id="songSide"><img id="logo" src="/icon.svg#svgView(viewBox(100,100,824,824))" alt=""><button id="song" popovertarget="details" data-title="details" disabled><span id="names"><strong id="title" class="showing">Karaoke</strong><span id="artist"></span><span id="year"></span></span></button></div>
   <div id="details" popover><p id="fullTitle"></p><dl>
@@ -889,11 +885,11 @@ function showSource() {
   write('duration', minutes(track.duration))
 }
 
-/** The note in a break: it fills up until the singing goes on, while small ones rise from it on the beat. */
+/** The note in a break: it dances to the beat, and fills up until the singing goes on. */
 function makeNote() {
   const note = document.createElement('b')
   note.className = 'note'
-  note.append(...['♪', '♪', '♫', '♪'].map((sign, i) => Object.assign(document.createElement('b'), { textContent: sign, className: i ? 'rising' : 'filling' })))
+  note.append(Object.assign(document.createElement('b'), { textContent: '♪', className: 'filling' }))
   return note
 }
 
@@ -1113,7 +1109,7 @@ function draw() {
     sizeLines()
     const p = $('lines').children[Math.max(index, 0)]
     p.classList.toggle('resting', rest)
-    p.style.setProperty('--beat', `${60 / (state.levels.tempo || USUAL_TEMPO)}s`) // not during a break: the notes would jump
+    p.style.setProperty('--beat', `${60 / (state.levels.tempo || USUAL_TEMPO)}s`) // not during a break: the note would jump
     $('lines').style.transform = `translateY(${innerHeight * 0.36 - middleOf(p, rest) + (index < 0 ? innerHeight * 0.16 : 0)}px)`
     if (far) { $('lines').getBoundingClientRect(); $('lines').classList.remove('jump') } // in place at once, the next line glides again
   }

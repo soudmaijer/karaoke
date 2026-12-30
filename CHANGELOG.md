@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.20 (2026-12-30)
+
+- The note in a break dances to the beat, with a pink glow behind it.
+- One note in a break, also when the lyrics have a note sign of their own there.
+
 ## 0.1.19 (2026-12-30)
 
 - Karaoke also asks first when you start Spotify later, instead of taking over the music at once.

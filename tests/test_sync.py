@@ -66,3 +66,8 @@ def test_restart_goes_back_to_the_song_that_is_heard():
     assert commands_for_restart(heard=SONG, playing=SONG) == ["set player position to 0", "play"]
     assert commands_for_restart(heard=SONG, playing=NEXT) == ["set player position to 0", "previous track", "play"]
     assert commands_for_restart(heard=None, playing=NEXT) == ["set player position to 0", "play"]
+
+
+def test_a_line_with_only_a_note_is_a_break():
+    texts = [line["text"] for line in parse_lrc("[00:01.00] ♪\n[00:02.00] ♪ La la ♪\n[00:03.00] ...\n[00:04.00] 99")]
+    assert texts == ["", "La la", "", "99"]

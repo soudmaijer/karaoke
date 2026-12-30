@@ -8,7 +8,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from karaoke.lyrics.songbook import SongBook
+from karaoke.lyrics.songbook import SongBook, is_sung
 from karaoke.spotify.timeline import Track
 
 API = "https://lrclib.net/api"
@@ -17,6 +17,7 @@ SECTION = r"(?:pre-?chorus|chorus|refrein|refrain|koor|couplet|verse?|strofe|bri
           r"interlude|tussenspel|instrumenta\w+)\s*\d*\s*(?:\(?\s*(?:\d+\s*x|x\s*\d+)\s*\)?)?"
 # A whole line such as "Refrein:", "[Chorus]" or "Couplet 2", or a label with a colon or brackets before the words.
 SECTION_LABEL = re.compile(rf"^(?:\[[^\]]*\]\s*:?|\(\s*{SECTION}\s*\)\s*:?|{SECTION}\s*:|{SECTION}$)\s*", re.IGNORECASE)
+NOTES = " ♩♪♫♬"
 TIMESTAMP = re.compile(r"\[(\d+):(\d+(?:\.\d+)?)\]")
 
 
@@ -27,6 +28,7 @@ def parse_lrc(text: str) -> list[dict]:
         words = SECTION_LABEL.sub("", sung)
         if sung and not words:
             continue  # only a label, nothing to sing
+        words = words.strip(NOTES) if is_sung(words) else ""
         lines += [{"time": int(m) * 60 + float(s), "text": words} for m, s in TIMESTAMP.findall(raw)]
     return sorted(lines, key=lambda line: line["time"])
 
