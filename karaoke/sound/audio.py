@@ -194,6 +194,10 @@ class Player:
         coming = min(1.0, time.time() - self._last_added)
         return min(1.0, (self.ready.qsize() + coming) / self._waiting_for)
 
+    def seconds_ready(self) -> tuple[int, int]:
+        """How much music is ready, and how much has to be before it starts."""
+        return self.ready.qsize() * HOP // SAMPLE_RATE, self._waiting_for * HOP // SAMPLE_RATE
+
     def _still_ending(self, now: float) -> bool:
         """Whether the sound from before a wait still has to come out of the speaker: 2 seconds with AirPlay."""
         return self._ending is not None and now < self._ending[2]

@@ -228,3 +228,12 @@ def test_playing_a_part_again_keeps_what_was_learned_of_lyrics_without_times(tmp
     again._worker.shutdown(wait=True)
     assert [round(start) for start in songs.get("song")["starts"]] == [2, 12, 22, 32]
     assert sorted(songs.get("song")["words"]) == [0, 1, 2, 3]
+
+
+def test_words_from_another_time_are_not_heard_now(tmp_path):
+    songs = SongBook(tmp_path / "songs")
+    songs.update("a", lines=[{"time": 1.0, "text": "hello"}], words={0: {0: [1.0, 1.5]}})
+    words = WordTimer(listen=lambda vocals: None, songs=songs)
+    assert words.words("a") and not words.has_heard_words("a")
+    words._live["a"] = {(0, 0): (1.0, 1.4, -0.1)}
+    assert words.has_heard_words("a")

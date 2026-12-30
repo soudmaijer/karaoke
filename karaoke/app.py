@@ -23,12 +23,14 @@ from karaoke.lyrics.year import Years
 from karaoke.modes.duet import Duet, line_ends, line_starts, silence_before, turns
 from karaoke.modes.prepare import Preparation, tell_spotify
 from karaoke.places import DATA
+from karaoke.progress import Startup, song_steps
 from karaoke.sound.audio import BUFFER, BUFFER_UNKNOWN, Capture, Hop, Player
 from karaoke.sound.effects import Effects
 from karaoke.sound.loudness import Levels, Loudness
 from karaoke.sound.outputs import Outputs
 from karaoke.sound.separator import HOP, LOOKAHEAD, SAMPLE_RATE, LiveSeparator
 from karaoke.sound.tempo import Tempo
+from karaoke.spotify.question import Question
 from karaoke.spotify.timeline import Follower, Sample, Timeline
 from karaoke.spotify.transitions import Part, Playback, commands_for_next, commands_for_restart, is_chosen
 from karaoke.web import server
@@ -117,6 +119,7 @@ def main():
     if args.window:
         threading.Thread(target=stop_with_window, daemon=True).start()
 
+    question, startup = Question(), Startup()
     songs, levels = SongBook(DATA / "songs"), Levels(memory=DATA / "levels.json")
     years = Years(songs)
     timeline, store, player = Timeline(), LyricsStore(songs), Player(levels, Effects(memory=DATA / "effects.json"), lead_in=lambda track_id: lead_in(track_id))
@@ -160,6 +163,10 @@ def main():
 
     def state() -> dict:
         now = time.time()
+        if question.open:
+            return {"track": None, "asks": True, "problem": None, "buffered": None, "paused": True, "levels": mixer()}
+        if capture is None and preparation.mode == "off":
+            return {"track": None, "steps": startup.steps(), "problem": None, "buffered": None, "paused": True, "levels": mixer()}
         problem = capture.problem if capture else "Modellen laden" if has_model() else "Modellen ophalen, alleen de eerste keer"
         if preparation.mode != "off":
             return {"track": None, "problem": problem, "buffered": None, "levels": mixer(),
@@ -172,7 +179,11 @@ def main():
             return {"track": None, "problem": problem, "buffered": player.buffered() if timer else None, "paused": True, "levels": mixer()}
         track, position, playing = heard
         position += timer.offset(track.id)
-        return {"track": asdict(track) | {"year": years.get(track.id)}, "position": position - player.before_song(now), "lead": player.hold.length if player.hold else 0, "shift": timer.shift(track.id), "problem": problem,
+        steps = song_steps(
+            lyrics=store.get(track.id)["status"], timed=starts_of(track.id) is None, sound=player.seconds_ready(),
+            known=songs.is_known(track.id), words=timer.has_heard_words(track.id),
+        ) if player.buffered() is not None else None
+        return {"steps": steps, "track": asdict(track) | {"year": years.get(track.id)}, "position": position - player.before_song(now), "lead": player.hold.length if player.hold else 0, "shift": timer.shift(track.id), "problem": problem,
                 "words": timer.words(track.id), "starts": best_starts(track.id), "timed": starts_of(track.id) is None,
                 "turns": turns(store.get(track.id)["lines"], levels.duet),
                 "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "paused": player.paused, "at": now, "buffered": player.buffered(), "levels": mixer()}
@@ -204,7 +215,7 @@ def main():
             preparation.dismiss()
 
     try:
-        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict()}, set_output=outputs.choose, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
+        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict()}, set_output=outputs.choose, start=question.answer, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
                            set_effects=player.effects.set, control_spotify=control_spotify, get_loudness=lambda: player.loudness(time.time()))
     except OSError:
         print(f"De karaoke draait al: {server.URL}")
@@ -214,6 +225,7 @@ def main():
     print("Modellen laden...")
     separator = LiveSeparator()
     warm_up(separator)
+    startup.begin("listener")
     timer = WordTimer(listen=Listener(), songs=songs, aligner=Aligner() if has_room() else None)
     # The sound shares Python with all other work, and must never wait long for its turn.
     sys.setswitchinterval(0.001)
@@ -255,6 +267,10 @@ def main():
 
     follower = duet = None
     try:
+        if not (args.no_browser or args.window):
+            webbrowser.open(url)
+        question.wait()
+        startup.begin("sound")
         player.open()
         outputs.follow()
         capture = Capture(args.app, on_restart=player.open)
@@ -262,8 +278,6 @@ def main():
                             on_sample=follow_spotify)
         duet = Duet(player, heard_song)
         print(f"Songtekst: {url}. Stoppen met Ctrl-C.")
-        if not (args.no_browser or args.window):
-            webbrowser.open(url)
         play(capture, separator, player, on_vocals=time_words, get_buffer=buffer_for,
              playback=Playback(timeline), is_silent=lambda: preparation.running, on_sound=record)
     except KeyboardInterrupt:

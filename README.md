@@ -170,7 +170,7 @@ Karaoke updates itself. It looks for a new version at the start and every 6 hour
 music never stops for it. A yellow button at the top right
 tells you when a new version is ready, and restarts the app with it. "Look for updates" in the menu looks at once. Ctrl+Cmd+F shows the window full screen.
 
-Then play a song in Spotify. Stop the app by closing the window; Spotify can then be heard as usual again.
+Then play a song in Spotify. If music was playing already, Karaoke asks first whether to take it over; until then Spotify plays on. Stop the app by closing the window; Spotify can then be heard as usual again.
 
 ## System requirements
 

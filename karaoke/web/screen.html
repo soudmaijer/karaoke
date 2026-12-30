@@ -70,6 +70,15 @@
   #buffer .bar { width: min(70vw, 900px); height: 18px; border-radius: 9px; background: #262c3d; overflow: hidden }
   #bufferBar { height: 100%; width: 0; background: #ffd34d; border-radius: 9px; transition: width .25s linear }
   #bufferPercent { font-size: 64px; font-weight: 800; color: #ffd34d; font-variant-numeric: tabular-nums }
+  #buffer.starting :is(.bar, #bufferPercent) { display: none }
+  #steps { display: grid; gap: 12px; padding: 0; list-style: none; font-size: 20px; font-weight: 500; text-align: left; color: #566079; font-variant-numeric: tabular-nums }
+  #steps li::before { content: '○'; display: inline-block; width: 1.6em }
+  #steps .busy { color: #fff }
+  #steps .busy::before { content: '●'; color: #ffd34d; animation: busy 1.2s ease-in-out infinite }
+  #steps .done { color: #9aa3b8 }
+  #steps .done::before { content: '✓'; color: #ffd34d }
+  @keyframes busy { 50% { opacity: .25 } }
+  @media (prefers-reduced-motion: reduce) { #steps .busy::before { animation: none } }
   #preparation { position: absolute; inset: 0; z-index: 3; background: #10131c; display: flex; flex-direction: column;
                  align-items: center; justify-content: center; gap: 20px; padding: 24px; font-size: 20px; text-align: center }
   #preparation h1 { font-size: 40px }
@@ -110,6 +119,9 @@
   .spotify { display: inline-flex; align-items: center; gap: .4em }
   .spotify svg { width: 1.15em; height: 1.15em; fill: currentColor }
   #openSpotify { margin: -4px 0 }
+  #question { display: grid; justify-items: center; gap: 24px; max-width: 24em; padding: 0 24px; color: #fff }
+  #question p { white-space: pre-line; text-wrap: balance }
+  #question button { padding: 14px 32px; font-size: 24px; font-weight: 700; background: #ffd34d; color: #10131c }
   #message .spotify { margin: -.2em 0 0 .15em; padding: 4px 12px; font-size: 20px; vertical-align: middle }
   .spotify.wanted { color: #10131c; background: #ffd34d }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
@@ -201,6 +213,7 @@
   select:hover { background-color: #1b2030 }
   select:focus-visible { outline: 2px solid #ffd34d; outline-offset: 1px }
   output { width: 3.2em; color: #fff; font-variant-numeric: tabular-nums }
+  #lines.jump, #lines.jump p { transition: none }
   @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } }
 </style>
 <header><div id="songSide"><img id="logo" src="/icon.svg#svgView(viewBox(100,100,824,824))" alt=""><button id="song" popovertarget="details" data-title="details" disabled><span id="names"><strong id="title" class="showing">Karaoke</strong><span id="artist"></span><span id="year"></span></span></button></div>
@@ -237,7 +250,7 @@
     <div id="version" hidden><h2><span data-text="version"></span> <span id="versionNumber"></span></h2><button id="update" data-text="update"></button></div>
   </div>
 </header>
-<main><div id="buffer" hidden><p id="bufferTitle"><span></span><strong></strong><span></span></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="countdownBar" aria-hidden="true"><div></div></div><div id="lines"></div><div id="message"></div></main>
+<main><div id="buffer" hidden><p id="bufferTitle"><span></span><strong></strong><span></span></p><div class="bar"><div id="bufferBar"></div></div><p id="bufferPercent"></p><ul id="steps"></ul></div><div id="preparation" hidden><h1 id="preparationTitle"></h1><p id="preparationText"></p><div class="bar"><div id="preparationBar"></div></div><ul id="preparationSongs"></ul><button id="preparationStop"></button></div><div id="countdown"></div><div id="countdownBar" aria-hidden="true"><div></div></div><div id="lines"></div><div id="message"></div></main>
 <div id="player"><div id="transport"><button id="restart" data-key="restart" data-title="restart" data-label="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5L9 12l10 7zM5 5v14"/></svg></button><button id="pause" data-key="pause" data-title="pause" data-label="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="playing" d="M8 5v14M16 5v14"/><path class="paused" d="M7 4l13 8-13 8z"/></svg></button><button id="next" data-key="next" data-title="next" data-label="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button></div>
   <div id="time" hidden><span id="elapsed"></span><div><div></div></div><span id="left"></span></div></div>
 <footer>
@@ -292,12 +305,21 @@ const TEXTS = {
     sources: { loading: 'Songtekst zoeken', found: 'Songtekst gevonden', missing: 'Geen songtekst gevonden', error: 'Songtekst ophalen mislukt' },
     messages: { loading: 'Songtekst zoeken...', missing: 'Geen meelopende songtekst gevonden voor dit nummer. De muziek speelt gewoon door.',
                 error: 'Songtekst ophalen is mislukt' },
-    gettingReady: title => ['', title ?? 'De muziek', ' wordt klaargezet'], playSomething: 'Speel iets af in Spotify', stopped: 'De karaoke is gestopt',
+    gettingReady: title => ['', title ?? 'De muziek', ' wordt voorbereid'], playSomething: 'Speel iets af in Spotify', ask: 'Spotify speelt al muziek.\nKaraoke starten voor Spotify?', start: 'Ja, starten maar!', stopped: 'De karaoke is gestopt',
     preparing: 'Nummers voorbereiden', prepared: 'Voorbereiding klaar', preparedHelp: 'Kies een nummer in Spotify om te zingen.',
     preparingHelp: 'Je hoort niets: de app luistert de afspeellijst door. Dat duurt even lang als de lijst zelf, zonder de nummers die al bekend zijn.',
     startPlaylist: 'Zet een afspeellijst aan in Spotify.', stop: 'Stoppen', close: 'Sluiten',
     songs: { learning: 'Luistert', working: 'Wordt uitgewerkt', learned: 'Geleerd', known: 'Al bekend', unclear: 'Zang slecht verstaan',
              partial: 'Niet helemaal gehoord', missing: 'Geen songtekst' },
+    starting: 'Karaoke start op',
+    steps: {
+      separator: () => 'Zangverwijdering laden',
+      listener: ({ downloaded }) => downloaded === undefined ? 'Spraakherkenning laden' : `Spraakherkenning ophalen, alleen de eerste keer: ${downloaded.toLocaleString('nl')} GB`,
+      sound: () => 'Geluid van Spotify aansluiten',
+      lyrics: ({ status, timed }) => ({ loading: 'Songtekst zoeken', error: 'Songtekst zoeken lukt nog niet, nieuwe poging', missing: 'Geen songtekst gevonden' })[status] ?? (timed ? 'Songtekst gevonden' : 'Songtekst gevonden, zonder tijden'),
+      music: ({ ready, needed }) => `Zang uit de muziek halen: ${ready} van ${needed} seconden`,
+      words: ({ state, known }) => known ? 'Tijden van de woorden zijn al bekend' : state === 'done' ? 'Eerste woorden herkend' : 'Luisteren wanneer elk woord wordt gezongen',
+    },
     problems: {}, // the app itself speaks Dutch
   },
   en: {
@@ -318,12 +340,21 @@ const TEXTS = {
     duetTwoLines: 'Duet per 2 lines', human: 'You', computer: 'Computer', names: { title: 'Title', artist: 'Artist', year: 'Year' }, countdown: ['Are you ready?', 'Warmed up?', "Let's go!"],
     sources: { loading: 'Finding lyrics', found: 'Lyrics found', missing: 'No lyrics found', error: 'Getting the lyrics failed' },
     messages: { loading: 'Finding lyrics...', missing: 'No lyrics found for this song. The music simply plays on.', error: 'Getting the lyrics failed' },
-    gettingReady: title => ['Getting ', title ?? 'the music', ' ready'], playSomething: 'Play something in Spotify', stopped: 'The karaoke has stopped',
+    gettingReady: title => ['Getting ', title ?? 'the music', ' ready'], playSomething: 'Play something in Spotify', ask: 'Spotify is already playing.\nStart karaoke for Spotify?', start: 'Yes, let\'s go!', stopped: 'The karaoke has stopped',
     preparing: 'Preparing songs', prepared: 'Preparation done', preparedHelp: 'Choose a song in Spotify to sing.',
     preparingHelp: 'You hear nothing: the app is listening to the playlist. This takes as long as the list itself, without the songs it already knows.',
     startPlaylist: 'Start a playlist in Spotify.', stop: 'Stop', close: 'Close',
     songs: { learning: 'Listening', working: 'Being worked out', learned: 'Learned', known: 'Already known', unclear: 'Vocals hard to understand',
              partial: 'Not heard completely', missing: 'No lyrics' },
+    starting: 'Karaoke is starting',
+    steps: {
+      separator: () => 'Loading vocal removal',
+      listener: ({ downloaded }) => downloaded === undefined ? 'Loading speech recognition' : `Downloading speech recognition, only the first time: ${downloaded.toLocaleString('en')} GB`,
+      sound: () => 'Connecting to the sound of Spotify',
+      lyrics: ({ status, timed }) => ({ loading: 'Looking for the lyrics', error: 'The lyrics cannot be reached yet, trying again', missing: 'No lyrics found' })[status] ?? (timed ? 'Lyrics found' : 'Lyrics found, without times'),
+      music: ({ ready, needed }) => `Taking the vocals out of the music: ${ready} of ${needed} seconds`,
+      words: ({ state, known }) => known ? 'The times of the words are known already' : state === 'done' ? 'First words recognised' : 'Listening for when each word is sung',
+    },
     problems: { 'Modellen laden': 'Loading the models', 'Modellen ophalen, alleen de eerste keer': 'Getting the models, only the first time', 'Wacht op Spotify': 'Waiting for Spotify', 'Druk op play in Spotify': 'Press play in Spotify' },
   },
 }
@@ -589,6 +620,19 @@ const isPaused = () => Date.now() < asked.until ? asked.paused : state?.paused ?
 function showPaused() { $('pause').classList.toggle('paused', isPaused()) }
 $('openSpotify').onclick = () => spotify('open')
 
+/** Music that plays already is only taken over when someone wants that. */
+function showQuestion() {
+  if ($('message').dataset.shown === text.ask) return
+  $('message').dataset.shown = text.ask
+  const box = document.createElement('div'), question = document.createElement('p'), button = document.createElement('button')
+  box.id = 'question'
+  question.textContent = text.ask
+  button.textContent = text.start
+  button.onclick = () => { button.disabled = true; fetch('/start', { method: 'POST', body: '{}' }).catch(() => { button.disabled = false }) }
+  box.append(question, button)
+  $('message').replaceChildren(box)
+}
+
 /** The message in the middle, with a button in the place of the word Spotify. */
 function showMessage(message) {
   if ($('message').dataset.shown === message) return // so a button is not replaced while someone clicks it
@@ -846,10 +890,25 @@ function showLines(result) {
   showMessage(text.messages[status] ?? '')
 }
 
-function showBuffer({ buffered, track, problem }) {
-  const busy = buffered !== null && buffered !== undefined && !problem
+/** What the app is doing while someone waits. */
+function showSteps(steps) {
+  const list = $('steps')
+  while (list.children.length > steps.length) list.lastChild.remove()
+  steps.forEach((step, i) => {
+    const line = list.children[i] ?? list.appendChild(document.createElement('li')), words = text.steps[step.name](step)
+    if (line.className !== step.state) line.className = step.state
+    if (line.textContent !== words) line.textContent = words
+  })
+}
+
+function showBuffer({ buffered, track, problem, steps }) {
+  const starting = !track && !!steps
+  const busy = starting || buffered !== null && buffered !== undefined && !problem
   $('buffer').hidden = !busy
+  $('buffer').classList.toggle('starting', starting)
   if (!busy) return
+  showSteps(steps ?? [])
+  if (starting) { ['', text.starting, ''].forEach((part, i) => { $('bufferTitle').children[i].textContent = part }); return }
   const percent = Math.round(buffered * 100)
   text.gettingReady(track?.title).forEach((part, i) => { $('bufferTitle').children[i].textContent = part })
   $('bufferBar').style.width = `${percent}%`
@@ -877,7 +936,8 @@ async function poll() {
       }
     } else {
       $('lines').replaceChildren(); lines = []; shownTrack = null
-      showMessage(problemText(next.problem) ?? text.playSomething)
+      if (next.asks) showQuestion()
+      else showMessage(problemText(next.problem) ?? text.playSomething)
     }
     showSource()
   } catch { state = null; $('preparation').hidden = true; $('buffer').hidden = true; showSource(); showMessage(text.stopped); $('lines').replaceChildren(); shownTrack = null }
@@ -968,6 +1028,8 @@ countLines(0)
 $('zoom').value = localStorage.getItem('zoom') in SIZES ? localStorage.getItem('zoom') : 'much'
 $('zoom').onchange = () => { localStorage.setItem('zoom', $('zoom').value); sizeLines(); $('zoom').blur() }
 
+const NEARBY = 2 // lines: further away the lyrics jump, instead of all passing by
+
 function draw() {
   requestAnimationFrame(draw)
   if (state?.track) showTime(songPosition())
@@ -999,6 +1061,8 @@ function draw() {
   lastPosition = position
   const rest = index >= 0 && $('lines').children[index].classList.contains('break') && position > endOf(lines[index]) + REST_AFTER
   if (index !== current || rest !== resting) {
+    const far = current === null || Math.abs(index - current) > NEARBY // in the middle of a song, or after moving to another place in it
+    $('lines').classList.toggle('jump', far)
     current = index
     resting = rest
     ;[...$('lines').children].forEach((p, i) => { p.classList.remove('now', 'sung', 'next', 'resting'); if (i <= index) p.classList.add(i === index ? 'now' : 'sung') })
@@ -1006,6 +1070,7 @@ function draw() {
     const p = $('lines').children[Math.max(index, 0)]
     p.classList.toggle('resting', rest)
     $('lines').style.transform = `translateY(${innerHeight * 0.36 - middleOf(p, rest) + (index < 0 ? innerHeight * 0.16 : 0)}px)`
+    if (far) { $('lines').getBoundingClientRect(); $('lines').classList.remove('jump') } // in place at once, the next line glides again
   }
   $('lines').children[index + 1]?.classList.toggle('next', lines[index + 1].time - SHOW_AHEAD <= position)
   if (index >= 0) fillWords(lines[index], $('lines').children[index], position)

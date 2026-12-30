@@ -48,6 +48,12 @@ def has_model() -> bool:
     return any((Path(HF_HUB_CACHE) / f"models--{MODEL.replace('/', '--')}").glob("snapshots/*/config.json"))
 
 
+def downloaded() -> int:
+    """Bytes of the model that are on this Mac so far."""
+    files = (Path(HF_HUB_CACHE) / f"models--{MODEL.replace('/', '--')}" / "blobs").glob("*")
+    return sum(file.stat().st_blocks * 512 for file in files)  # what is really written: the file may get its full length at once
+
+
 class Listener:
     """Turns vocals into letter probabilities, in any language written with the Latin alphabet."""
 
@@ -164,6 +170,10 @@ class WordTimer:
     def shift(self, track_id: str) -> float:
         """Seconds the lines are sung later than their own times say."""
         return self._songs.get(track_id).get("shift", 0.0)
+
+    def has_heard_words(self, track_id: str) -> bool:
+        """Whether words were recognised since the app started, so not those that are remembered from another time."""
+        return bool(self._live.get(track_id))
 
     def words(self, track_id: str) -> dict[int, dict[int, list[float]]]:
         """Per line number and word number: when that word starts and ends in the song."""

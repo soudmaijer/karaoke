@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.17 (2026-12-30)
+
+- When Spotify already plays music at the start, Karaoke first asks whether to take it over.
+- While the app starts and while a song gets ready, the screen shows what it is doing.
+- In the middle of a song the lyrics jump to the right line, instead of all passing by.
+
 ## 0.1.16 (2026-12-30)
 
 - The music goes on when you choose another speaker, instead of being made ready again.
