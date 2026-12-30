@@ -20,6 +20,7 @@ from karaoke.sound.separator import HOP, SAMPLE_RATE
 FRAME_BYTES = 8  # stereo float32
 BUFFER = 7  # hops of a second to have ready before playing: words are only recognised well with some singing after them
 BUFFER_UNKNOWN = 20  # the same for a song that is sung for the first time
+SILENCE = 1e-6  # far below what can be heard, so Spotify at a low volume is still sound
 STALLED = 3  # seconds without audio before the capture is restarted
 RETRY = 2  # seconds between attempts
 
@@ -34,6 +35,7 @@ class Capture:
     def __init__(self, app: str, on_restart=lambda: None):
         self.hops = queue.Queue()  # (second, frames)
         self.problem = "Wacht op Spotify"  # None while audio comes in
+        self.last_sound = None  # clock time of the last audio that was not silence
         self._app = app
         self._on_restart = on_restart
         self._process = None
@@ -101,6 +103,8 @@ class Capture:
                 begin = now - received / rate - self._epoch
             self._started_at = now - received / rate - begin
             self._last_audio, self.problem = now, None
+            if np.any(np.abs(frames) > SILENCE):
+                self.last_sound = now
             pending = np.concatenate([pending, resampler.resample_chunk(frames)])
             while len(pending) >= HOP:
                 self.hops.put((begin + sent / SAMPLE_RATE, pending[:HOP]))

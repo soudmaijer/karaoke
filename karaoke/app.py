@@ -33,6 +33,7 @@ from karaoke.sound.tempo import Tempo
 from karaoke.spotify.question import Question
 from karaoke.spotify.timeline import Follower, Sample, Timeline
 from karaoke.spotify.transitions import Part, Playback, commands_for_next, commands_for_restart, is_chosen
+from karaoke.spotify.unheard import Unheard
 from karaoke.web import server
 
 
@@ -119,7 +120,7 @@ def main():
     if args.window:
         threading.Thread(target=stop_with_window, daemon=True).start()
 
-    question, startup = Question(), Startup()
+    question, startup, unheard = Question(), Startup(), Unheard()
     songs, levels = SongBook(DATA / "songs"), Levels(memory=DATA / "levels.json")
     years = Years(songs)
     timeline, store, player = Timeline(), LyricsStore(songs), Player(levels, Effects(memory=DATA / "effects.json"), lead_in=lambda track_id: lead_in(track_id))
@@ -242,7 +243,7 @@ def main():
             preparation.dismiss()
 
     try:
-        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict(), "listening": question.answered}, set_output=outputs.choose, set_listening=listen, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
+        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict(), "listening": question.answered, "unheard": unheard.reason if question.answered else None}, set_output=outputs.choose, set_listening=listen, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
                            set_effects=player.effects.set, control_spotify=control_spotify, get_loudness=lambda: player.loudness(time.time()))
     except OSError:
         print(f"De karaoke draait al: {server.URL}")
@@ -287,6 +288,7 @@ def main():
         last, last_sample = last_sample, sample
         player.paused = not sample.playing
         preparation.follow(sample)
+        unheard.follow(sample, last_sound=capture.last_sound, connected=capture.problem is None, now=time.time())
         if last:
             moved = sample.second - last.second if last.playing and sample.playing else 0
             if is_chosen(last.track, last.position + moved, sample.track, sample.position):

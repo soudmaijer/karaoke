@@ -20,7 +20,7 @@ while (true) {
       const before = Date.now();
       const position = spotify.playerPosition();
       const after = Date.now();
-      sample = { at: (before + after) / 2000, position, playing: spotify.playerState() === 'playing',
+      sample = { at: (before + after) / 2000, position, playing: spotify.playerState() === 'playing', volume: spotify.soundVolume(),
         track: { id: track.id(), title: track.name(), artist: track.artist(), album: track.album(),
                  duration: track.duration() / 1000 } };
     }
@@ -46,6 +46,7 @@ class Sample:
     position: float  # position in the track at that moment
     playing: bool
     track: Track
+    volume: int = 100  # of Spotify itself, in percent
 
 
 class Timeline:
@@ -110,7 +111,7 @@ class Follower:
             if second is None:
                 continue
             track = Track(**data["track"])
-            sample = Sample(second=second, position=data["position"], playing=data["playing"], track=track)
+            sample = Sample(second=second, position=data["position"], playing=data["playing"], track=track, volume=data["volume"])
             self._timeline.add(sample)
             self._on_sample(sample)
             if track.id != current:

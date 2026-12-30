@@ -148,6 +148,8 @@
   #question { display: grid; justify-items: center; gap: 24px; max-width: 24em; padding: 0 24px; color: #fff }
   #question p { white-space: pre-line; text-wrap: balance }
   #question button { padding: 14px 32px; font-size: 24px; font-weight: 700; background: #ffd34d; color: #10131c }
+  #message p { white-space: pre-line; line-height: 1.6; max-width: 660px; text-wrap: balance } /* clear of the mixer */
+  #message small { display: block; margin-top: 16px; font-size: 20px; text-wrap: balance }
   #message .spotify { margin: -.2em 0 0 .15em; padding: 4px 12px; font-size: 20px; vertical-align: middle }
   .spotify.wanted { color: #10131c; background: #ffd34d }
   #showMenu { display: grid; padding: 8px 10px; margin: -4px 0 }
@@ -354,6 +356,8 @@ const TEXTS = {
       music: ({ ready, needed }) => `Zang uit de muziek halen: ${ready} van ${needed} seconden`,
       words: ({ state, known }) => known ? 'Tijden van de woorden zijn al bekend' : state === 'done' ? 'Eerste woorden herkend' : 'Luisteren wanneer elk woord wordt gezongen',
     },
+    unheard: { elsewhere: 'Speel je Spotify af op een ander apparaat?', muted: 'Staat het geluid van Spotify uit?' },
+    unheardHelp: { elsewhere: 'Kies daar "Deze computer".', muted: 'Zet het volume daar harder.' },
     problems: {}, // the app itself speaks Dutch
   },
   en: {
@@ -389,6 +393,8 @@ const TEXTS = {
       music: ({ ready, needed }) => `Taking the vocals out of the music: ${ready} of ${needed} seconds`,
       words: ({ state, known }) => known ? 'The times of the words are known already' : state === 'done' ? 'First words recognised' : 'Listening for when each word is sung',
     },
+    unheard: { elsewhere: 'Are you playing Spotify on another device?', muted: 'Is the sound of Spotify off?' },
+    unheardHelp: { elsewhere: 'Choose "This computer" there.', muted: 'Turn up the volume there.' },
     problems: { 'Modellen laden': 'Loading the models', 'Modellen ophalen, alleen de eerste keer': 'Getting the models, only the first time', 'Wacht op Spotify': 'Waiting for Spotify', 'Druk op play in Spotify': 'Press play in Spotify' },
   },
 }
@@ -758,20 +764,24 @@ function showQuestion() {
   $('message').replaceChildren(box)
 }
 
-/** The message in the middle, with a button in the place of the word Spotify. */
-function showMessage(message) {
+/** The message in the middle, with a button in the place of the last word Spotify, and small help below it. */
+function showMessage(message, help) {
   if ($('message').dataset.shown === message) return // so a button is not replaced while someone clicks it
   $('message').dataset.shown = message
-  const [before, after] = message.split('Spotify')
-  if (after === undefined) { $('message').textContent = message; return }
+  const place = message.lastIndexOf('Spotify')
+  if (place < 0) { $('message').textContent = message; return }
   const button = $('openSpotify').cloneNode(true)
   button.removeAttribute('id')
   button.className = 'spotify wanted'
   button.append('Spotify')
   button.onclick = $('openSpotify').onclick
   const line = document.createElement('p')
-  line.append(before, button, after)
+  line.append(message.slice(0, place), button, message.slice(place + 'Spotify'.length))
   $('message').replaceChildren(line)
+  if (!help) return
+  const more = document.createElement('small')
+  more.textContent = help
+  line.append(more)
 }
 $('pause').onclick = () => {
   asked = { paused: !isPaused(), until: Date.now() + 2500 }
@@ -1091,8 +1101,12 @@ async function poll() {
     showOutputs(next.outputs)
     $('stopListening').hidden = !next.listening
     showBuffer(next)
-    showPreparation(next.preparation, next.problem)
-    if (next.track) {
+    showPreparation(next.preparation, text.unheard[next.unheard] ?? next.problem)
+    if (next.unheard && !next.preparation) {
+      $('lines').replaceChildren(); lines = []; shownTrack = null
+      $('buffer').hidden = true
+      showMessage(text.unheard[next.unheard], text.unheardHelp[next.unheard])
+    } else if (next.track) {
       if (next.track.id !== shownTrack) {
         shownTrack = next.track.id
         $('title').textContent = $('fullTitle').textContent = next.track.title

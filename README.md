@@ -98,7 +98,8 @@ top right.
 ### Speakers and microphones
 
 Choose the speaker at the top of the mixer, or in macOS, and not in Spotify: when Spotify plays on a Sonos by itself, the sound
-does not pass your Mac and the app cannot remove the vocals.
+does not pass your Mac and the app cannot remove the vocals. When a song plays but no sound comes in for 8 seconds, the app says so and
+tells you what to choose.
 
 AirPlay is about 2 seconds behind. The lyrics take that into account, but faders, effects and pause are heard 2 seconds later too.
 For playing with the effects, use the speakers of the Mac, a cable or Bluetooth. Connect microphones to the speaker or a mixing desk, not

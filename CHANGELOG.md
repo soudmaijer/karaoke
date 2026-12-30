@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.26 (2026-12-30)
+
+- No sound? Karaoke now tells you why and what to do: Spotify plays on another device, such as a Sonos chosen in Spotify itself,
+  or the sound of Spotify is turned off.
+
 ## 0.1.25 (2026-12-30)
 
 - After the last line a note dances until the song is over.

@@ -44,3 +44,21 @@ def test_it_lets_go_of_spotify_until_it_may_listen_again(started):
         assert until(lambda: started() == 2)
     finally:
         capture.close()
+
+
+def test_silence_is_not_sound(started):
+    capture = Capture("app")
+    try:
+        assert until(lambda: not capture.hops.empty())
+        assert capture.problem is None and capture.last_sound is None
+    finally:
+        capture.close()
+
+
+def test_it_knows_when_it_last_heard_something(started):
+    audio.CAPTURE.write_text(audio.CAPTURE.read_text().replace("cat /dev/zero", "yes '>>>>>>>'"))  # every number is 0.18
+    capture = Capture("app")
+    try:
+        assert until(lambda: capture.last_sound is not None)
+    finally:
+        capture.close()
