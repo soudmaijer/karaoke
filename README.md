@@ -33,6 +33,40 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Private.** The sound stays on your Mac and is never saved. Only the artist, title, album and duration are sent, to look up the lyrics
   (LRCLIB) and the year (iTunes).
 
+## How it compares
+
+Many karaoke apps have a catalogue of their own, with songs that were recorded again. This app takes the original
+recording from Spotify and removes the singer while it plays. Apple Music Sing works with the original recording too, but only in Apple Music
+and not for every song.
+
+| | Karaoke | Apple Music Sing | KaraFun |
+|---|---|---|---|
+| Songs | Any song you can play in Spotify | Millions of songs in Apple Music, not all | Its own catalogue |
+| Music | The original recording | The original recording | Recorded again |
+| Vocals | Separate faders for lead and backing vocals, down to 0% | One slider, which lowers them | Each vocal of a duet can be turned off |
+| Changing the music | Filter, echo, reverb, flanger, compressor and de-esser | - | Key and tempo |
+| Duet | Take turns with the original singer, in any song with lyrics | The singers on opposite sides of the screen | In duets |
+| Works on | Macs with an Apple chip | iPhone, iPad and Apple TV | Mac, Windows, iPhone, iPad, Android, TV and web |
+| Price | Free and open source, next to Spotify | Part of an Apple Music subscription | €8.99 a month |
+
+**Made for a party**
+
+- **The music waits for you.** Every song with synced lyrics has a full countdown, also when the singing starts right away.
+- **Wireless speakers.** The lyrics wait for the sound on Bluetooth and AirPlay speakers. Apple Music Sing on an Apple TV does not support
+  wireless speakers such as HomePod.
+- **It gets better.** The app remembers when every word is sung, and can learn a whole playlist beforehand.
+
+**What the others do better**
+
+- They do not have to listen ahead. This app needs 7 to 20 seconds before a song starts.
+- With Apple Music Sing on an Apple TV, an iPhone can be the microphone. Here you need a speaker or mixer with a microphone.
+- KaraFun can change the key, works offline, and lets guests add songs with their phone.
+- They work on more devices than a Mac.
+- Here the lyrics come from volunteers (LRCLIB), so now and then a song has none, or has mistakes.
+
+Checked in December 2026 on the pages of [Apple](https://www.apple.com/apple-music/),
+[Apple Support](https://support.apple.com/guide/tv/sing-atvbd965bc0d/tvos) and [KaraFun](https://www.karafun.com/features/).
+
 ## Using it
 
 ### Singing
