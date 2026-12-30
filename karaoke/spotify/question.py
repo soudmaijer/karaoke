@@ -22,11 +22,13 @@ def is_playing() -> bool:
 
 
 class Question:
-    """Asked as soon as Spotify plays, also when that only starts later. One yes counts until the app closes."""
+    """Asked as soon as Spotify plays, also when that only starts later. One yes counts until someone stops the karaoke."""
 
     def __init__(self, is_playing=is_playing, look_every: float = LOOK_EVERY):
         self._playing = False
         self._answered = threading.Event()
+        self._asking = threading.Event()
+        self._asking.set()
         threading.Thread(target=self._look, args=(is_playing, look_every), daemon=True).start()
 
     @property
@@ -39,13 +41,19 @@ class Question:
         return self._answered.is_set()
 
     def _look(self, is_playing, look_every: float):
-        while not self._answered.is_set():
+        while True:
+            self._asking.wait()
             self._playing = is_playing()
             self._answered.wait(look_every)
 
     def answer(self):
         """Someone wants to sing."""
+        self._asking.clear()
         self._answered.set()
+
+    def ask_again(self):
+        self._answered.clear()
+        self._asking.set()
 
     def wait(self):
         """Until Spotify may be taken over."""

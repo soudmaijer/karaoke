@@ -166,9 +166,9 @@ def main():
         now = time.time()
         if question.open:
             return {"track": None, "asks": True, "problem": None, "buffered": None, "paused": True, "levels": mixer()}
+        if timer and not question.answered:  # ready, but there is no music to ask about: the screen says to play something
+            return {"track": None, "problem": None, "buffered": None, "paused": True, "levels": mixer()}
         if capture is None and preparation.mode == "off":
-            if timer and not question.answered:  # ready, but there is no music to ask about: the screen says to play something
-                return {"track": None, "problem": None, "buffered": None, "paused": True, "levels": mixer()}
             return {"track": None, "steps": startup.steps(), "problem": None, "buffered": None, "paused": True, "levels": mixer()}
         problem = capture.problem if capture else "Modellen laden" if has_model() else "Modellen ophalen, alleen de eerste keer"
         if preparation.mode != "off":
@@ -191,11 +191,27 @@ def main():
                 "turns": turns(store.get(track.id)["lines"], levels.duet),
                 "silences": timer.silences(track.id), "playing": playing and player.buffered() is None and not player.silent, "paused": player.paused, "at": now, "buffered": player.buffered(), "levels": mixer()}
 
+    def listen(on: bool):
+        """Takes over the music of Spotify, or gives it back. Then the app asks again before it takes it over."""
+        nonlocal prepare_first
+        if on:
+            question.answer()
+            if capture:
+                capture.resume()
+            return
+        prepare_first = False
+        prepare(False)  # stops it
+        prepare(False)  # and takes its result off the screen
+        question.ask_again()
+        if capture:
+            capture.stop()
+            player.clear(capture.second_at(time.time()) or 0.0)
+
     def control_spotify(wish: str):
         if wish not in ("open", "play", "pause", "next", "restart"):
             raise ValueError(f"not a wish: {wish}")
         if wish == "play":
-            question.answer()  # whoever asks Karaoke to play wants to sing
+            listen(True)  # whoever asks Karaoke to play wants to sing
         if wish == "open":
             open_spotify()
         elif preparation.running:
@@ -212,10 +228,10 @@ def main():
 
     def prepare(on: bool):
         nonlocal prepare_first
+        if on:
+            listen(True)
         if capture is None:
             prepare_first = on
-            if on:
-                question.answer()
             return
         if on and not preparation.running:
             preparation.start()
@@ -226,7 +242,7 @@ def main():
             preparation.dismiss()
 
     try:
-        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict()}, set_output=outputs.choose, start=question.answer, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
+        url = server.serve(get_state=lambda: {**state(), "outputs": outputs.as_dict(), "listening": question.answered}, set_output=outputs.choose, set_listening=listen, get_lyrics=store.get, set_levels=levels.set, set_preparing=prepare,
                            set_effects=player.effects.set, control_spotify=control_spotify, get_loudness=lambda: player.loudness(time.time()))
     except OSError:
         print(f"De karaoke draait al: {server.URL}")
@@ -285,6 +301,8 @@ def main():
         player.open()
         outputs.follow()
         capture = Capture(args.app, on_restart=player.open)
+        if not question.answered:
+            capture.stop()  # someone changed their mind just now
         follower = Follower(timeline, capture_second=capture.second_at, on_track=look_up,
                             on_sample=follow_spotify)
         duet = Duet(player, heard_song)

@@ -53,3 +53,15 @@ def test_it_asks_when_spotify_does_not_say_whether_it_plays(monkeypatch):
     assert answer("yes\n") and not answer("no\n")
     assert answer("")  # not allowed to control Spotify
     assert answer(error=subprocess.TimeoutExpired("osascript", 5))
+
+
+def test_after_stopping_it_asks_again():
+    asked = Question(is_playing=lambda: True, look_every=0.01)
+    asked.answer()
+    assert until(lambda: not asked.open)
+    asked.ask_again()
+    waiting = taking_over(asked)
+    assert until(lambda: asked.open) and waiting.is_alive()
+    asked.answer()
+    waiting.join(1)
+    assert not waiting.is_alive()

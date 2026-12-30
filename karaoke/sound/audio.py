@@ -41,14 +41,26 @@ class Capture:
         self._started_at = None  # clock time of second 0
         self._last_audio = time.time()
         self._closed = False
+        self._wanted = threading.Event()
+        self._wanted.set()
         threading.Thread(target=self._keep_reading, daemon=True).start()
         threading.Thread(target=self._watch, daemon=True).start()
 
     def second_at(self, clock: float) -> float | None:
         return None if self._started_at is None else clock - self._started_at
 
+    def stop(self):
+        """Lets go of the app, so it can be heard as usual again."""
+        self._wanted.clear()
+        if self._process:
+            self._process.terminate()
+
+    def resume(self):
+        self._wanted.set()
+
     def close(self):
         self._closed = True
+        self._wanted.set()
         if self._process and self._process.poll() is None:
             self._process.terminate()
             self._process.wait()
@@ -56,10 +68,13 @@ class Capture:
     def _keep_reading(self):
         first = True
         while not self._closed:
+            self._wanted.wait()
             self._last_audio = time.time()
             self._process = subprocess.Popen(
                 [str(CAPTURE), self._app], stdout=subprocess.PIPE, stderr=subprocess.PIPE
             )
+            if not self._wanted.is_set():
+                self._process.terminate()  # stopped just before it began
             message = self._process.stderr.readline().decode().strip().removeprefix("ERROR ")
             if message.isdigit():
                 if not first:
@@ -70,7 +85,7 @@ class Capture:
                 self.problem = message
             self._process.kill()
             self._process.wait()
-            if not self._closed:
+            if not self._closed and self._wanted.is_set():
                 time.sleep(RETRY)
 
     def _read(self, stream, rate: int):
