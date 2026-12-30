@@ -5,7 +5,8 @@
 Sing along with any song in Spotify. The app removes the vocals live and shows the lyrics, colouring each word as it is
 sung. No audio is saved.
 
-For Macs with an Apple chip: `brew install --cask soudmaijer/tap/karaoke`, or see [Getting started](#getting-started).
+For Macs with an Apple chip: `brew install --cask soudmaijer/tap/karaoke`, or see [Getting started](#getting-started). Have a look at the
+[website](https://soudmaijer.github.io/karaoke/).
 
 ![The House of the Rising Sun: the line is coloured word by word, with the mixer at the bottom right](docs/singing.png)
 
