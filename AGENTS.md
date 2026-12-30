@@ -57,7 +57,8 @@ move along word by word. Three requirements matter most:
   Nothing may change inside an app, so `karaoke/places.py` says where everything else goes.
 - The window uses the engine of Safari, the browser often that of Chrome. Look at changes to `screen.html` in both.
 - The icon is `karaoke/web/icon.svg`. Run `scripts/make-icon.sh` after changing it.
-- `docs/` holds the images of the README and the page on GitHub Pages (`index.html`). Real titles are fine in screenshots, but only show lyrics without copyright, such as
+- `docs/` holds the images of the README and the page on GitHub Pages (`index.html`). The comparison with other apps is in the README and,
+  shorter, on that page: change both, and only claim what their own pages say. Real titles are fine in screenshots, but only show lyrics without copyright, such as
   the traditional "The House of the Rising Sun".
 
 ### Releasing

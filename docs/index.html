@@ -58,6 +58,15 @@
   .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 48px }
   h3 { font-size: 21px; line-height: 1.3; margin-bottom: 8px }
   .facts p { font-size: 17px }
+  #compare h2 + p { margin-top: 18px }
+  .table { margin-top: 40px; overflow-x: auto }
+  table { width: 100%; min-width: 760px; border-collapse: separate; border-spacing: 0; font-size: 17px; line-height: 1.4; text-align: left }
+  table :is(th, td) { width: 27%; padding: 16px 18px; vertical-align: top; border-bottom: 1px solid #262c3d; color: var(--quiet); font-weight: 400 }
+  table :is(th, td):first-child { width: 19%; padding-left: 0; color: #fff; font-weight: 600 }
+  thead th { font-size: 19px; font-weight: 600 }
+  table :is(th, td):nth-child(2) { color: #fff; font-weight: 600; background: var(--panel); border-inline: 2px solid var(--sung) }
+  thead th:nth-child(2) { color: var(--sung); border-top: 2px solid var(--sung); border-radius: 14px 14px 0 0 }
+  tbody tr:last-child td:nth-child(2) { border-bottom: 2px solid var(--sung); border-radius: 0 0 14px 14px }
   .install { max-width: 760px }
   .install ol { margin: 28px 0 0; padding-left: 1.3em; color: #c3cada }
   .install li { padding-left: 6px; margin-top: 14px }
@@ -66,7 +75,7 @@
   footer { padding-block: 36px 56px; border-top: 1px solid #262c3d; font-size: 15px; color: var(--quiet) }
   footer p { color: inherit; font-size: inherit }
   footer p + p { margin-top: 6px }
-  @media (max-width: 800px) { .pair, .facts { grid-template-columns: 1fr } .pair .screen { order: 1 } }
+  @media (max-width: 800px) { table { min-width: 600px; font-size: 15px } table :is(th, td) { padding: 12px } .pair, .facts { grid-template-columns: 1fr } .pair .screen { order: 1 } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } h1 span { transition: none } }
 </style>
 </head>
@@ -111,8 +120,24 @@
       <div><h3>It learns your songs</h3><p>The app remembers when each word is sung, so a song starts faster the next time. Let it learn a whole playlist before the party.</p></div>
       <div><h3>The sound stays on your Mac</h3><p>All the work is done on your own computer and no audio is saved. Only the song details are sent, to find the lyrics and the year.</p></div>
     </div>
-    <p style="margin-top: 40px">Curious how it differs from Apple Music Sing and KaraFun, and where those are better? <a href="https://github.com/soudmaijer/karaoke#how-it-compares">See the comparison</a>.</p>
   </section></div>
+
+  <section class="wide" id="compare">
+    <h2>What makes it legendary</h2>
+    <p>Your own Spotify, the real recording, and a mixer to play with. Here is how that compares.</p>
+    <div class="table" tabindex="0" role="region" aria-label="Comparison with Apple Music Sing and KaraFun"><table>
+      <thead><tr><td></td><th scope="col">Karaoke</th><th scope="col">Apple Music Sing</th><th scope="col">KaraFun</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Songs</th><td>Any song you can play in Spotify</td><td>Millions in Apple Music, but not every song</td><td>Its own catalogue</td></tr>
+        <tr><th scope="row">Music</th><td>The original recording</td><td>The original recording</td><td>Recorded again</td></tr>
+        <tr><th scope="row">Vocals</th><td>Lead and backing vocals each have a fader, down to 0%</td><td>One slider, which lowers them</td><td>Each vocal of a duet can be turned off</td></tr>
+        <tr><th scope="row">Effects on the music</th><td>Filter, echo, reverb, flanger, compressor and de-esser</td><td>None listed</td><td>None listed, but you can change key and tempo</td></tr>
+        <tr><th scope="row">Duet</th><td>With the original singer, in any song with lyrics</td><td>Shows the singers on two sides of the screen</td><td>In songs that are duets</td></tr>
+        <tr><th scope="row">Price</th><td>Free and open source, next to Spotify</td><td>Part of an Apple Music subscription</td><td>€8.99 a month</td></tr>
+      </tbody>
+    </table></div>
+    <p class="small">Checked in December 2026 on the pages of Apple and KaraFun. They have strong points of their own: they start without listening ahead and work on more devices. <a href="https://github.com/soudmaijer/karaoke#how-it-compares">See what the others do better</a>.</p>
+  </section>
 
   <section class="wide install">
     <h2>Start singing</h2>
