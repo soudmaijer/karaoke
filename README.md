@@ -28,7 +28,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **A real Mac app.** With buttons for pause, the next song and starting again, and keys you can choose. It updates itself.
 - **The year.** Title, artist and the year the song first came out roll by at the top left.
 - **Easy to follow.** The line to sing is the largest and the others get smaller step by step. In the menu you choose how much, or turn
-  it off.
+  it off. There you also make the text larger or smaller.
 - **Dutch or English.** Choose the language in the menu.
 - **Private.** The sound stays on your Mac and is never saved. Only the artist, title, album and duration are sent, to look up the lyrics
   (LRCLIB) and the year (iTunes).
@@ -143,7 +143,7 @@ Then play a song in Spotify. Stop the app by closing the window; Spotify can the
 | Mac | Apple chip (M1 or later) |
 | macOS | 14.2 or later, for recording the sound of one app |
 | Memory | 16 GB recommended: the app uses about 2.6 GB, 5 GB while it learns a new song, and more for a few seconds after it. A Mac with 8 GB leaves out FuseAlign, so its words are less exact |
-| Disk | About 8 GB for the models and Python packages |
+| Disk | About 6 GB for the models and Python packages |
 | Software | The Spotify desktop app |
 | Internet | For Spotify, for the first start and for the lyrics of songs the app does not know yet |
 

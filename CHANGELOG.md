@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.14 (2026-12-30)
+
+- Make the lyrics larger or smaller with + and - in the menu.
+
 ## 0.1.13 (2026-12-29)
 
 - Lines such as "oh, oh" are no longer taken for one another, which made the lyrics wait and jump. This also repairs the songs you
