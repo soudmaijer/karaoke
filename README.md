@@ -21,7 +21,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
   flanger follow the beat.
 - **Mixer.** With a level meter and the tempo of the song. Drag it to where you want it.
 - **Duets.** Take turns with the original singer, per line or per two lines.
-- **Countdown.** You know exactly when to start. During a break a note ♪ shows that there is nothing to sing.
+- **Countdown.** You know exactly when to start. During a break a note ♪ fills up until you sing again.
 - **Your own speakers.** Also Bluetooth, and AirPlay speakers such as Sonos. Choose one on the mixer: the music goes on, and the lyrics wait for the sound.
 - **It learns.** Every song it has heard starts faster and follows the voice better the next time.
 - **Prepare a party.** It learns a whole playlist in silence beforehand.
@@ -79,7 +79,7 @@ Checked in December 2026 on the pages of [Apple](https://www.apple.com/apple-mus
    it starts the music, so there is always time for this.
    During the whole intro a bar runs empty until the moment you start.
 3. **Singing.** The next line turns white one second ahead. The colour moves along with the voice, word by word.
-4. **Break.** When nobody sings for 6 seconds or more, the screen shows ♪ until the next line.
+4. **Break.** When nobody sings for 6 seconds or more, the screen shows ♪. It fills up until the next line, while small notes rise on the beat.
 
 The Spotify button at the top right opens Spotify to choose a song. The buttons at the bottom go back to the
 start of the song, pause the music and go to the next song. So do the B key, the space bar and the N key. Pausing in Spotify works too, within a second.
@@ -176,7 +176,7 @@ Karaoke updates itself. It looks for a new version at the start and every 6 hour
 music never stops for it. A yellow button at the top right
 tells you when a new version is ready, and restarts the app with it. "Look for updates" in the menu looks at once. Ctrl+Cmd+F shows the window full screen.
 
-Then play a song in Spotify. If music was playing already, Karaoke asks first whether to take it over; until then Spotify plays on. Stop the app by closing the window; Spotify can then be heard as usual again.
+Then play a song in Spotify. Karaoke asks once whether to take over the music; until you say yes, Spotify plays on as usual. Stop the app by closing the window; Spotify can then be heard as usual again.
 
 ## System requirements
 

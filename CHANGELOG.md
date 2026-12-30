@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.19 (2026-12-30)
+
+- Karaoke also asks first when you start Spotify later, instead of taking over the music at once.
+- One note in a break, also when the lyrics have several empty lines there. It fills up until you sing again, while small notes rise on the beat.
+
 ## 0.1.18 (2026-12-30)
 
 - A soft pink glow behind the texts of the countdown.

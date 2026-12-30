@@ -55,12 +55,28 @@
   #lines p.now, #lines p.next { color: #fff }
   #lines p.now span { color: transparent; background: linear-gradient(90deg, var(--sing) var(--sung, 0%), #fff var(--sung, 0%));
                       -webkit-background-clip: text; background-clip: text }
+  #lines p.double { display: none }
   /* The note in a break: a row of its own below the line, as if the lyrics had an empty line there. */
   #lines i { display: none; margin-top: .56em; height: 1.2em; font-style: normal; color: #566079 }
   #lines .break i { display: block }
   #lines .sung i { color: inherit }
   #lines p.now.resting span { color: #353c4f; background: none }
   #lines .resting i { color: #fff }
+  #lines .note { position: relative; isolation: isolate; display: inline-block; font-weight: inherit; transition: scale .35s ease-out }
+  #lines :is(p.now > .note, .resting .note) { scale: 1.9 } /* the lines around it stay where they are */
+  #lines .rising { position: absolute; z-index: -1; left: 0; top: 0; font-size: .6em; opacity: 0 }
+  #lines :is(p.now > .note, .resting .note) .filling { color: transparent; background: linear-gradient(0deg, #ffd34d var(--full, 0%), #fff var(--full, 0%)); -webkit-background-clip: text; background-clip: text }
+  #lines :is(p.now > .note, .resting .note) .rising { animation: rise calc(var(--beat) * 4) ease-out infinite }
+  #lines .rising:nth-child(2) { --aside: .9em; color: #ff4fa3; animation-delay: var(--beat) !important }
+  #lines .rising:nth-child(3) { --aside: -.9em; color: #ffd34d; animation-delay: calc(var(--beat) * 2) !important }
+  #lines .rising:nth-child(4) { --aside: .4em; color: #c13fd8; animation-delay: calc(var(--beat) * 3) !important }
+  #lines.still .rising { animation-play-state: paused !important }
+  .counting #lines .note { visibility: hidden }
+  @keyframes rise {
+    0% { opacity: 0; transform: translate(.2em, .4em) scale(.5) }
+    25% { opacity: .9 }
+    100% { opacity: 0; transform: translate(var(--aside), -1.6em) rotate(18deg) }
+  }
   #message { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; color: #9aa3b8;
              text-align: center; padding: 32px }
   #buffer { position: absolute; inset: 0; z-index: 2; background: #10131c; display: flex; flex-direction: column;
@@ -218,7 +234,7 @@
   select:focus-visible { outline: 2px solid #ffd34d; outline-offset: 1px }
   output { width: 3.2em; color: #fff; font-variant-numeric: tabular-nums }
   #lines.jump, #lines.jump p { transition: none }
-  @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } }
+  @media (prefers-reduced-motion: reduce) { #lines, #lines p { transition: none } #countdown.tick { animation: none } #lines .rising { display: none } #lines .note { transition: none } }
 </style>
 <header><div id="songSide"><img id="logo" src="/icon.svg#svgView(viewBox(100,100,824,824))" alt=""><button id="song" popovertarget="details" data-title="details" disabled><span id="names"><strong id="title" class="showing">Karaoke</strong><span id="artist"></span><span id="year"></span></span></button></div>
   <div id="details" popover><p id="fullTitle"></p><dl>
@@ -309,7 +325,7 @@ const TEXTS = {
     sources: { loading: 'Songtekst zoeken', found: 'Songtekst gevonden', missing: 'Geen songtekst gevonden', error: 'Songtekst ophalen mislukt' },
     messages: { loading: 'Songtekst zoeken...', missing: 'Geen meelopende songtekst gevonden voor dit nummer. De muziek speelt gewoon door.',
                 error: 'Songtekst ophalen is mislukt' },
-    gettingReady: title => ['', title ?? 'De muziek', ' wordt voorbereid'], playSomething: 'Speel iets af in Spotify', ask: 'Spotify speelt al muziek.\nKaraoke starten voor Spotify?', start: 'Ja, starten maar!', stopped: 'De karaoke is gestopt',
+    gettingReady: title => ['', title ?? 'De muziek', ' wordt voorbereid'], playSomething: 'Speel iets af in Spotify', ask: 'Spotify speelt muziek.\nKaraoke starten voor Spotify?', start: 'Ja, starten maar!', stopped: 'De karaoke is gestopt',
     preparing: 'Nummers voorbereiden', prepared: 'Voorbereiding klaar', preparedHelp: 'Kies een nummer in Spotify om te zingen.',
     preparingHelp: 'Je hoort niets: de app luistert de afspeellijst door. Dat duurt even lang als de lijst zelf, zonder de nummers die al bekend zijn.',
     startPlaylist: 'Zet een afspeellijst aan in Spotify.', stop: 'Stoppen', close: 'Sluiten',
@@ -344,7 +360,7 @@ const TEXTS = {
     duetTwoLines: 'Duet per 2 lines', human: 'You', computer: 'Computer', names: { title: 'Title', artist: 'Artist', year: 'Year' }, countdown: ['Are you ready?', 'Warmed up?', "Let's go!"],
     sources: { loading: 'Finding lyrics', found: 'Lyrics found', missing: 'No lyrics found', error: 'Getting the lyrics failed' },
     messages: { loading: 'Finding lyrics...', missing: 'No lyrics found for this song. The music simply plays on.', error: 'Getting the lyrics failed' },
-    gettingReady: title => ['Getting ', title ?? 'the music', ' ready'], playSomething: 'Play something in Spotify', ask: 'Spotify is already playing.\nStart karaoke for Spotify?', start: 'Yes, let\'s go!', stopped: 'The karaoke has stopped',
+    gettingReady: title => ['Getting ', title ?? 'the music', ' ready'], playSomething: 'Play something in Spotify', ask: 'Spotify is playing music.\nStart karaoke for Spotify?', start: 'Yes, let\'s go!', stopped: 'The karaoke has stopped',
     preparing: 'Preparing songs', prepared: 'Preparation done', preparedHelp: 'Choose a song in Spotify to sing.',
     preparingHelp: 'You hear nothing: the app is listening to the playlist. This takes as long as the list itself, without the songs it already knows.',
     startPlaylist: 'Start a playlist in Spotify.', stop: 'Stop', close: 'Close',
@@ -748,6 +764,8 @@ function syllables(word) {
 }
 
 const BREAK = 6 // seconds without singing that are worth a note
+const NOTE_LOW = 14, NOTE_HIGH = 88 // where the sign itself begins and ends, in percents of its row
+const USUAL_TEMPO = 100 // beats per minute, until it is known
 const REST_AFTER = 0.5 // seconds after the last word before the note takes over
 const SHOW_AHEAD = 1 // seconds a line turns white before its first word is sung
 
@@ -871,6 +889,25 @@ function showSource() {
   write('duration', minutes(track.duration))
 }
 
+/** The note in a break: it fills up until the singing goes on, while small ones rise from it on the beat. */
+function makeNote() {
+  const note = document.createElement('b')
+  note.className = 'note'
+  note.append(...['♪', '♪', '♫', '♪'].map((sign, i) => Object.assign(document.createElement('b'), { textContent: sign, className: i ? 'rising' : 'filling' })))
+  return note
+}
+
+function fillNote(index, position) {
+  const p = $('lines').children[index], line = lines[index]
+  if (line.words.length && !resting) return
+  const next = lines.find((other, i) => i > index && other.words.length), begin = line.words.length ? endOf(line) : line.time
+  const share = next && isFinite(next.time) ? Math.min(1, Math.max(0, (position - begin) / (next.time - begin))) : 0
+  p.style.setProperty('--full', `${NOTE_LOW + (NOTE_HIGH - NOTE_LOW) * share}%`)
+}
+
+/** An empty line after another one: lyrics may have more in a row, but that is still one break with one note. */
+const isDouble = n => n > 0 && !lines[n].words.length && !lines[n - 1].words.length
+
 function showLines(result) {
   status = result.status
   source = result.lines
@@ -879,15 +916,16 @@ function showLines(result) {
   lastPosition = -1
   lines = timeWords(source)
   current = null
-  $('lines').replaceChildren(...lines.map(line => {
+  $('lines').replaceChildren(...lines.map((line, n) => {
     const p = document.createElement('p')
-    if (!line.words.length) p.textContent = '♪'
+    p.classList.toggle('double', isDouble(n))
+    if (!line.words.length) p.append(makeNote())
     line.words.forEach((word, i) => {
       const span = document.createElement('span')
       span.textContent = word.text
       p.append(i ? ' ' : '', span)
     })
-    if (line.words.length) p.append(Object.assign(document.createElement('i'), { textContent: '♪' }))
+    if (line.words.length) { const row = document.createElement('i'); row.append(makeNote()); p.append(row) }
     return p
   }))
   fitLines()
@@ -1003,7 +1041,8 @@ function showTime(position) {
 const SIZES = { off: [1], some: [1, .86, .74, .64, .56], much: [1, .7, .52, .42, .36] }
 function sizeLines() {
   const sizes = SIZES[$('zoom').value], middle = Math.max(current ?? 0, 0)
-  ;[...$('lines').children].forEach((p, i) => p.style.setProperty('--size', sizes[Math.min(Math.abs(i - middle), sizes.length - 1)]))
+  const place = lines.map((_line, i) => i - lines.slice(0, i + 1).filter((_line, n) => isDouble(n)).length) // the row on the screen
+  ;[...$('lines').children].forEach((p, i) => p.style.setProperty('--size', sizes[Math.min(Math.abs(place[i] - place[middle]), sizes.length - 1)]))
   const [before, after] = LINES_SHOWN[lineCount - 1] ?? [Infinity, Infinity]
   const first = lineAway(middle, -1, before), last = lineAway(middle, 1, after)
   ;[...$('lines').children].forEach((p, i) => p.classList.toggle('away', i < first || i > last))
@@ -1061,6 +1100,7 @@ function draw() {
     p.classList.toggle('computer', state.turns[i] === 'computer')
   })
   let index = lines.findLastIndex(line => line.showAt <= position)
+  while (index > 0 && isDouble(index)) index--
   if (position >= lastPosition - 1 && current !== null && index < current) index = current
   lastPosition = position
   const rest = index >= 0 && $('lines').children[index].classList.contains('break') && position > endOf(lines[index]) + REST_AFTER
@@ -1073,11 +1113,15 @@ function draw() {
     sizeLines()
     const p = $('lines').children[Math.max(index, 0)]
     p.classList.toggle('resting', rest)
+    p.style.setProperty('--beat', `${60 / (state.levels.tempo || USUAL_TEMPO)}s`) // not during a break: the notes would jump
     $('lines').style.transform = `translateY(${innerHeight * 0.36 - middleOf(p, rest) + (index < 0 ? innerHeight * 0.16 : 0)}px)`
     if (far) { $('lines').getBoundingClientRect(); $('lines').classList.remove('jump') } // in place at once, the next line glides again
   }
-  $('lines').children[index + 1]?.classList.toggle('next', lines[index + 1].time - SHOW_AHEAD <= position)
-  if (index >= 0) fillWords(lines[index], $('lines').children[index], position)
+  let next = index + 1
+  while (next < lines.length && isDouble(next)) next++
+  $('lines').children[next]?.classList.toggle('next', lines[next].time - SHOW_AHEAD <= position)
+  if (index >= 0) { fillWords(lines[index], $('lines').children[index], position); fillNote(index, position) }
+  $('lines').classList.toggle('still', !state.playing)
   showCountdown(index, position)
 }
 shift(0); poll(); draw()

@@ -1,9 +1,10 @@
-"""Asks before taking over music that is already playing, because Spotify itself goes silent then."""
+"""Asks before taking over the music of Spotify, because Spotify itself goes silent then."""
 
 import subprocess
 import threading
 
 ANSWER_TIME = 5  # seconds for Spotify to say whether it plays
+LOOK_EVERY = 1  # seconds
 ASK_SPOTIFY = """
 if application id "com.spotify.client" is not running then return "no"
 tell application id "com.spotify.client" to if player state is playing then return "yes"
@@ -21,22 +22,31 @@ def is_playing() -> bool:
 
 
 class Question:
-    def __init__(self, is_playing=is_playing):
-        self.open = False  # whether the screen has to ask it
-        self._answered = threading.Event()
-        self._look = threading.Thread(target=self._find_out, args=(is_playing,), daemon=True)
-        self._look.start()
+    """Asked as soon as Spotify plays, also when that only starts later. One yes counts until the app closes."""
 
-    def _find_out(self, is_playing):
-        self.open = is_playing() and not self._answered.is_set()
+    def __init__(self, is_playing=is_playing, look_every: float = LOOK_EVERY):
+        self._playing = False
+        self._answered = threading.Event()
+        threading.Thread(target=self._look, args=(is_playing, look_every), daemon=True).start()
+
+    @property
+    def open(self) -> bool:
+        """Whether the screen has to ask it."""
+        return self._playing and not self._answered.is_set()
+
+    @property
+    def answered(self) -> bool:
+        return self._answered.is_set()
+
+    def _look(self, is_playing, look_every: float):
+        while not self._answered.is_set():
+            self._playing = is_playing()
+            self._answered.wait(look_every)
 
     def answer(self):
         """Someone wants to sing."""
         self._answered.set()
-        self.open = False
 
     def wait(self):
-        """Until Spotify may be taken over. At once when nothing played at the start."""
-        self._look.join()
-        if self.open:
-            self._answered.wait()
+        """Until Spotify may be taken over."""
+        self._answered.wait()

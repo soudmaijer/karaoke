@@ -132,6 +132,7 @@ def main():
     recorder = SongRecorder(SAMPLE_RATE, is_wanted=refiner.is_wanted, on_complete=refine)
     preparation = Preparation(songs, store, is_refining=refiner.is_busy)
     capture = timer = last_sample = None
+    prepare_first = False  # asked for before the app listened to Spotify
 
     def starts_of(track_id: str) -> list | None:
         """Only for lyrics without times of their own: the line starts that were heard so far."""
@@ -166,6 +167,8 @@ def main():
         if question.open:
             return {"track": None, "asks": True, "problem": None, "buffered": None, "paused": True, "levels": mixer()}
         if capture is None and preparation.mode == "off":
+            if timer and not question.answered:  # ready, but there is no music to ask about: the screen says to play something
+                return {"track": None, "problem": None, "buffered": None, "paused": True, "levels": mixer()}
             return {"track": None, "steps": startup.steps(), "problem": None, "buffered": None, "paused": True, "levels": mixer()}
         problem = capture.problem if capture else "Modellen laden" if has_model() else "Modellen ophalen, alleen de eerste keer"
         if preparation.mode != "off":
@@ -191,6 +194,8 @@ def main():
     def control_spotify(wish: str):
         if wish not in ("open", "play", "pause", "next", "restart"):
             raise ValueError(f"not a wish: {wish}")
+        if wish == "play":
+            question.answer()  # whoever asks Karaoke to play wants to sing
         if wish == "open":
             open_spotify()
         elif preparation.running:
@@ -206,7 +211,13 @@ def main():
             tell_spotify(wish)
 
     def prepare(on: bool):
-        if on and capture and not preparation.running:
+        nonlocal prepare_first
+        if capture is None:
+            prepare_first = on
+            if on:
+                question.answer()
+            return
+        if on and not preparation.running:
             preparation.start()
             player.clear(capture.second_at(time.time()) or 0.0)
         elif not on and preparation.running:
@@ -277,6 +288,8 @@ def main():
         follower = Follower(timeline, capture_second=capture.second_at, on_track=look_up,
                             on_sample=follow_spotify)
         duet = Duet(player, heard_song)
+        if prepare_first:
+            prepare(True)
         print(f"Songtekst: {url}. Stoppen met Ctrl-C.")
         play(capture, separator, player, on_vocals=time_words, get_buffer=buffer_for,
              playback=Playback(timeline), is_silent=lambda: preparation.running, on_sound=record)
