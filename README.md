@@ -63,7 +63,7 @@ and not for every song.
 
 - They do not have to listen ahead. This app needs 7 to 20 seconds before a song starts.
 - With Apple Music Sing on an Apple TV, an iPhone can be the microphone. Here you need a speaker or mixer with a microphone.
-- KaraFun can change the key, works offline, and lets guests add songs with their phone.
+- KaraFun can change the key and works offline.
 - They work on more devices than a Mac.
 - Here the lyrics come from volunteers (LRCLIB), so now and then a song has none, or has mistakes.
 
@@ -117,6 +117,7 @@ link when it stops. The order of the songs is up to Spotify: Karaoke plays along
 
 The speaker button at the bottom right opens a panel where you choose the speaker and set the volume. That changes the output and the
 volume of your Mac, as in the sound menu of macOS and with the volume keys. A speaker that your Mac cannot turn up or down has no fader.
+The V key opens and closes the panel too, and then the arrow keys turn the volume up and down.
 AirPlay speakers are in the list once your Mac is connected to them: "Sound output..." opens the settings of your Mac where you do that.
 
 <img src="docs/speaker.png" width="240" alt="The speaker panel: a list to choose the speaker and a fader for the volume">
@@ -168,7 +169,7 @@ or the light beside it to switch the effect on or off; it keeps its settings. Dr
 
 The 1, 2 and 3 keys switch the effects on or off too.
 
-M shows or hides the mixer, and + and - make the text larger or smaller. You can choose other keys in the menu, also for the buttons at the bottom.
+M shows or hides the mixer, V the volume, and + and - make the text larger or smaller. You can choose other keys in the menu, also for the buttons at the bottom.
 The app remembers all positions.
 
 <img src="docs/effects.png" width="320" alt="The mixer: tempo, three effect knobs side by side, faders and the meter">

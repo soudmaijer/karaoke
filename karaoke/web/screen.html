@@ -299,7 +299,7 @@
     <button id="prepare" data-text="prepare"></button>
     <p data-text="prepareHelp"></p>
     <h2 data-text="keys"></h2>
-    <div id="keys"><span data-text="leftEffect"></span><button data-action="left"></button><span data-text="rightEffect"></span><button data-action="right"></button><span data-text="thirdEffect"></span><button data-action="third"></button><span data-text="mixer"></span><button data-action="mixer"></button><span data-text="pause"></span><button data-action="pause"></button><span data-text="next"></span><button data-action="next"></button><span data-text="restart"></span><button data-action="restart"></button></div>
+    <div id="keys"><span data-text="leftEffect"></span><button data-action="left"></button><span data-text="rightEffect"></span><button data-action="right"></button><span data-text="thirdEffect"></span><button data-action="third"></button><span data-text="mixer"></span><button data-action="mixer"></button><span data-text="volume"></span><button data-action="volume"></button><span data-text="pause"></span><button data-action="pause"></button><span data-text="next"></span><button data-action="next"></button><span data-text="restart"></span><button data-action="restart"></button></div>
     <p data-text="keysHelp"></p>
     <div id="version" hidden><h2><span data-text="version"></span> <span id="versionNumber"></span></h2><button id="update" data-text="update"></button></div>
   </div>
@@ -705,9 +705,9 @@ if (window.karaokeVersion) { // only in Karaoke.app
   window.showUpdate()
 }
 
-const ACTIONS = { left: () => knobs[0].power.click(), right: () => knobs[1].power.click(), third: () => knobs[2].power.click(), mixer: () => $('showMixer').click(),
+const ACTIONS = { left: () => knobs[0].power.click(), right: () => knobs[1].power.click(), third: () => knobs[2].power.click(), mixer: () => $('showMixer').click(), volume: toggleSpeakers,
   pause: () => $('pause').click(), next: () => $('next').click(), restart: () => $('restart').click() }
-const keys = { left: '1', right: '2', third: '3', mixer: 'm', pause: ' ', next: 'n', restart: 'b', ...JSON.parse(localStorage.getItem('keys') ?? '{}') }
+const keys = { left: '1', right: '2', third: '3', mixer: 'm', volume: 'v', pause: ' ', next: 'n', restart: 'b', ...JSON.parse(localStorage.getItem('keys') ?? '{}') }
 const keyName = action => keys[action] === ' ' ? text.space : keys[action].toUpperCase()
 let assigning = null // the action that waits for its new key
 
@@ -736,6 +736,7 @@ addEventListener('keydown', e => {
     keys[assigning] = key
     localStorage.setItem('keys', JSON.stringify(keys))
     assign(null)
+    showSpeakers() // its tooltip names the key
     return
   }
   const action = Object.keys(keys).find(name => keys[name] === key)
@@ -788,6 +789,17 @@ function changeSpeakers(change, wanted) {
 $('output').onchange = () => changeSpeakers({ chosen: $('output').value, volume: null }, { id: $('output').value }) // its volume is not known yet
 $('soundSettings').onclick = () => fetch('/output', { method: 'POST', body: JSON.stringify({ settings: true }) }).catch(() => {})
 $('volume').oninput = () => changeSpeakers({ volume: Number($('volume').value) }, { volume: Number($('volume').value) })
+/** With the key, so the volume is ready for the arrow keys. */
+function toggleSpeakers() {
+  if (!$('showSpeakers').hidden && $('speakers').togglePopover()) $('volume').focus()
+}
+$('volume').onkeydown = event => {
+  const step = { ArrowUp: 5, ArrowRight: 5, ArrowDown: -5, ArrowLeft: -5 }[event.key]
+  if (!step) return
+  event.preventDefault()
+  $('volume').value = Number($('volume').value) + step
+  $('volume').oninput()
+}
 function followSpeakers(outputs) {
   if (Date.now() - speakersChanged < 2000) return // the Mac needs a moment to change
   if (JSON.stringify(outputs ?? null) === JSON.stringify(speakers)) return
@@ -800,7 +812,7 @@ function showSpeakers() {
   $('output').value = chosen ?? ''
   $('showSpeakers').hidden = !all.length
   // The icon does not show which speaker is on, so the tooltip says it.
-  $('showSpeakers').title = [all.find(({ id }) => id === chosen)?.name, text.outputHelp].filter(Boolean).join('\n')
+  $('showSpeakers').title = [all.find(({ id }) => id === chosen)?.name, `${text.outputHelp} (${keyName('volume')})`].filter(Boolean).join('\n')
   $('showSpeakers').classList.toggle('silent', volume === 0)
   $('showSpeakers').classList.toggle('loud', volume === null || volume >= 50)
   $('volumeFader').hidden = volume === null // some speakers only have buttons of their own

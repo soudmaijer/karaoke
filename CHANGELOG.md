@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.35 (2026-12-31)
+
+- The V key opens the panel with the volume, and then the arrow keys turn it up and down.
+
 ## 0.1.34 (2026-12-30)
 
 - "Request a song?" is above the QR code of the Jam.
