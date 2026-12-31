@@ -122,7 +122,8 @@
   label { display: flex; align-items: center; gap: 10px }
   footer { color: #9aa3b8; font-size: 18px }
   #mixer.dragging, #mixer.dragging * { cursor: grabbing !important }
-  #mixer { position: fixed; right: 32px; bottom: 104px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4; width: 320px }
+  #mixer { position: fixed; right: 32px; bottom: 104px; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; z-index: 4; width: 248px;
+           scale: .8; transform-origin: right bottom } /* smaller as a whole, so the lyrics keep the space on a projector */
   .panel { padding: 14px 12px 12px; border-radius: 12px; background: linear-gradient(#232939b8, #171b28b8); border: 1px solid #333b50; box-shadow: 0 8px 24px #0008 }
   /* On both sides of the player, level with the bottom of the time bar. */
   #openSpotify, #showJam, #showDuet, #showSpeakers, #showMixer { position: absolute; bottom: 22px; display: grid; padding: 10px }
@@ -203,12 +204,12 @@
   #showEffects:hover { background: #333b50; color: #fff }
   #showEffects[aria-expanded=true] { color: #ffd34d }
   #mixer .effect select { width: 100%; min-width: 0; padding: 5px 13px 5px 2px; font-size: 13px; background-position: right 4px center; background-size: 7px }
-  #knobs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; padding-top: 6px; padding-bottom: 14px; border-bottom: 1px solid #333b50 }
+  #knobs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; padding-top: 6px; padding-bottom: 14px; border-bottom: 1px solid #333b50 }
   .knob { cursor: pointer; touch-action: none; user-select: none; border-radius: 50% }
   .knob:focus-visible { outline: 2px solid #ffd34d; outline-offset: 2px }
-  .knob i { display: block; position: relative; width: 48px; height: 48px; border-radius: 50%; border: 1px solid #0b0d14; rotate: var(--turn, 0deg);
+  .knob i { display: block; position: relative; width: 40px; height: 40px; border-radius: 50%; border: 1px solid #0b0d14; rotate: var(--turn, 0deg);
             background: radial-gradient(circle at 50% 30%, #6b7490, #2b3144); box-shadow: 0 2px 6px #000a }
-  .knob i::after { content: ""; position: absolute; left: 50%; top: 4px; width: 4px; height: 16px; border-radius: 2px; translate: -50% 0; background: #9aa3b8 }
+  .knob i::after { content: ""; position: absolute; left: 50%; top: 3px; width: 4px; height: 13px; border-radius: 2px; translate: -50% 0; background: #9aa3b8 }
   .knob.on i::after { background: #ffd34d; box-shadow: 0 0 8px #ffd34d }
   #mixer::before { content: ''; position: absolute; top: 15px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: #3d4660 } /* the grip */
   #hideMixer { display: grid; place-items: center; width: 26px; height: 22px; margin-right: -4px; padding: 0; border-radius: 6px; color: #9aa3b8 }
@@ -302,7 +303,7 @@
     <button id="prepare" data-text="prepare"></button>
     <p data-text="prepareHelp"></p>
     <h2 data-text="keys"></h2>
-    <div id="keys"><span data-text="leftEffect"></span><button data-action="left"></button><span data-text="rightEffect"></span><button data-action="right"></button><span data-text="thirdEffect"></span><button data-action="third"></button><span data-text="mixer"></span><button data-action="mixer"></button><span data-text="volume"></span><button data-action="volume"></button><span data-text="pause"></span><button data-action="pause"></button><span data-text="next"></span><button data-action="next"></button><span data-text="restart"></span><button data-action="restart"></button></div>
+    <div id="keys"><span data-text="leftEffect"></span><button data-action="left"></button><span data-text="rightEffect"></span><button data-action="right"></button><span data-text="mixer"></span><button data-action="mixer"></button><span data-text="volume"></span><button data-action="volume"></button><span data-text="pause"></span><button data-action="pause"></button><span data-text="next"></span><button data-action="next"></button><span data-text="restart"></span><button data-action="restart"></button></div>
     <p data-text="keysHelp"></p>
     <div id="version" hidden><h2><span data-text="version"></span> <span id="versionNumber"></span></h2><button id="update" data-text="update"></button></div>
   </div>
@@ -349,10 +350,6 @@
     <button class="led" data-title="rightOn" data-key="right" data-label="rightOn"></button>
     <select class="choice" data-title="choiceHelp" data-label="choiceHelp"></select>
     <select class="option" data-title="optionHelp" data-label="optionHelp"></select></div>
-    <div class="effect"><div class="knob" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" data-title="knobHelp" data-label="knobHelp"><i></i></div>
-    <button class="led" data-title="thirdOn" data-key="third" data-label="thirdOn"></button>
-    <select class="choice" data-title="choiceHelp" data-label="choiceHelp"></select>
-    <select class="option" data-title="optionHelp" data-label="optionHelp"></select></div>
     </div>
     <div id="faders">
     <button id="lock" data-title="lockHelp" data-label="lockHelp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path class="open" d="M8 11V7a4 4 0 0 1 7.5-2"/><path class="shut" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
@@ -376,7 +373,7 @@ const TEXTS = {
     mixer: 'Mengpaneel', hide: 'Verbergen', hideMixer: 'Mengpaneel verbergen',
     lead: 'Zang', leadHelp: 'De hoofdzanger, meestal midden in het geluid', backing: 'Koortjes', backingHelp: 'Stemmen aan de zijkanten van het geluid',
     knobHelp: 'Klik voor aan of uit, sleep omhoog voor meer effect.', choiceHelp: 'Kies een effect voor deze knop', optionHelp: 'Soort of maat van het effect',
-    leftOn: 'Eerste effect aan of uit', rightOn: 'Tweede effect aan of uit', thirdOn: 'Derde effect aan of uit', openSpotify: 'Open Spotify om een nummer te kiezen', keys: 'Toetsen', leftEffect: 'Eerste effect', rightEffect: 'Tweede effect', thirdEffect: 'Derde effect', pressKey: 'Druk...',
+    leftOn: 'Eerste effect aan of uit', rightOn: 'Tweede effect aan of uit', openSpotify: 'Open Spotify om een nummer te kiezen', keys: 'Toetsen', leftEffect: 'Eerste effect', rightEffect: 'Tweede effect', pressKey: 'Druk...',
     pause: 'Pauze of verder', next: 'Volgend nummer', restart: 'Terug naar begin', space: 'Spatie',
     version: 'Versie', update: 'Zoek naar updates', updateReady: 'Herstart Karaoke om bij te werken',
     keysHelp: 'Klik op een toets en druk op de nieuwe.',
@@ -416,7 +413,7 @@ const TEXTS = {
     mixer: 'Mixer', hide: 'Hide', hideMixer: 'Hide the mixer',
     lead: 'Vocals', leadHelp: 'The lead singer, usually in the middle of the sound', backing: 'Backing', backingHelp: 'Voices at the sides of the sound',
     knobHelp: 'Click for on or off, drag up for more of the effect.', choiceHelp: 'Choose an effect for this knob', optionHelp: 'Kind or timing of the effect',
-    leftOn: 'First effect on or off', rightOn: 'Second effect on or off', thirdOn: 'Third effect on or off', openSpotify: 'Open Spotify to choose a song', keys: 'Keys', leftEffect: 'First effect', rightEffect: 'Second effect', thirdEffect: 'Third effect', pressKey: 'Press...',
+    leftOn: 'First effect on or off', rightOn: 'Second effect on or off', openSpotify: 'Open Spotify to choose a song', keys: 'Keys', leftEffect: 'First effect', rightEffect: 'Second effect', pressKey: 'Press...',
     pause: 'Pause or play', next: 'Next song', restart: 'Back to start', space: 'Space',
     version: 'Version', update: 'Look for updates', updateReady: 'Restart Karaoke to update',
     keysHelp: 'Click a key and press the new one.',
@@ -559,8 +556,7 @@ const EFFECTS = { // the same choices as in effects.py
 }
 const capital = name => name === 'deesser' ? 'De-esser' : name[0].toUpperCase() + name.slice(1)
 const chosen = { filter: 'low', echo: '1/4', reverb: 'hall', flanger: '2/1', compressor: 'medium', deesser: '6 kHz' } // the last option of each effect
-let effects = [{ effect: 'filter', option: 'low', amount: 0, on: true }, { effect: 'echo', option: '1/4', amount: 0, on: true },
-  { effect: 'compressor', option: 'medium', amount: .5, on: false }]
+let effects = [{ effect: 'filter', option: 'low', amount: 0, on: true }, { effect: 'echo', option: '1/4', amount: 0, on: true }]
 const knobs = [...document.querySelectorAll('.effect')].map(box =>
   ({ power: box.querySelector('.led'), option: box.querySelector('.option'), knob: box.querySelector('.knob'), choice: box.querySelector('.choice') }))
 const KNOB_TRAVEL = 120 // pixels of dragging for 100%
@@ -647,7 +643,7 @@ let mixerPlace = JSON.parse(localStorage.getItem('mixerPlace')) ?? MIXER_HOME
 
 function placeMixer() {
   // In a window that is too small for the chosen place it moves inside, and back again later.
-  const { offsetWidth: width, offsetHeight: height } = $('mixer')
+  const { width, height } = $('mixer').getBoundingClientRect()
   const inside = (wanted, room) => `${Math.max(0, Math.min(wanted, room))}px`
   $('mixer').style.right = inside(mixerPlace.right, innerWidth - width)
   $('mixer').style.bottom = inside(mixerPlace.bottom, innerHeight - height)
@@ -711,9 +707,10 @@ if (window.karaokeVersion) { // only in Karaoke.app
   window.showUpdate()
 }
 
-const ACTIONS = { left: () => knobs[0].power.click(), right: () => knobs[1].power.click(), third: () => knobs[2].power.click(), mixer: () => $('showMixer').click(), volume: toggleSpeakers,
+const ACTIONS = { left: () => knobs[0].power.click(), right: () => knobs[1].power.click(), mixer: () => $('showMixer').click(), volume: toggleSpeakers,
   pause: () => $('pause').click(), next: () => $('next').click(), restart: () => $('restart').click() }
-const keys = { left: '1', right: '2', third: '3', mixer: 'm', volume: 'v', pause: ' ', next: 'n', restart: 'b', ...JSON.parse(localStorage.getItem('keys') ?? '{}') }
+const keys = { left: '1', right: '2', mixer: 'm', volume: 'v', pause: ' ', next: 'n', restart: 'b', ...JSON.parse(localStorage.getItem('keys') ?? '{}') }
+for (const action in keys) if (!ACTIONS[action]) delete keys[action] // of an earlier version
 const keyName = action => keys[action] === ' ' ? text.space : keys[action].toUpperCase()
 let assigning = null // the action that waits for its new key
 

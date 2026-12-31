@@ -17,7 +17,7 @@ The interface is in Dutch or English. It starts in Dutch; choose English under "
 - **Any song in Spotify.** Also requests the app has never heard before.
 - **No singer.** The vocals are removed live. Faders set how much you still hear of the lead and backing vocals.
 - **Lyrics that follow the voice.** Every word is coloured as it is sung, and corrected while the song plays.
-- **Effects.** Three knobs, each with a filter, echo, reverb, flanger, compressor or de-esser, like on the mixer of a DJ. The echo and the
+- **Effects.** Two knobs, each with a filter, echo, reverb, flanger, compressor or de-esser, like on the mixer of a DJ. The echo and the
   flanger follow the beat.
 - **Mixer.** With a level meter and the tempo of the song. Drag it to where you want it.
 - **Duets.** Take turns with the original singer, per line or per two lines.
@@ -158,7 +158,7 @@ Drag the mixer by any empty spot to put it somewhere else, and double-click ther
 The meter between the faders shows how loud the sound is, left and right. The display at the top shows the tempo in beats per minute
 (BPM). Finding it takes about 5 seconds of music.
 
-Above the faders are three effects, which you can fold away with FX. Choose the effect and its variant below its knob. Click the knob
+Above the faders are two effects, which you can fold away with FX. Choose the effect and its variant below its knob. Click the knob
 or the light beside it to switch the effect on or off; it keeps its settings. Drag the knob up for more of the effect.
 
 | Effect | What it does | Variants |
@@ -170,12 +170,12 @@ or the light beside it to switch the effect on or off; it keeps its settings. Dr
 | Compressor | Makes loud parts softer and soft parts louder | Soft, Medium, Hard |
 | De-esser | Softens sharp s sounds, for when you keep some of the vocals | The high notes from 5, 6 or 8 kHz |
 
-The 1, 2 and 3 keys switch the effects on or off too.
+The 1 and 2 keys switch the effects on or off too.
 
 M shows or hides the mixer, V the volume, and + and - make the text larger or smaller. You can choose other keys in the menu, also for the buttons at the bottom.
 The app remembers all positions.
 
-<img src="docs/effects.png" width="320" alt="The mixer: tempo, three effect knobs side by side, faders and the meter">
+<img src="docs/effects.png" width="248" alt="The mixer: tempo, two effect knobs side by side, faders and the meter">
 
 ### Preparing a playlist
 
@@ -256,7 +256,7 @@ When Karaoke.app stops by itself, the window shows the last messages and Cmd+R s
 | | `progress.py` | Says what the app is doing while someone waits |
 | `karaoke/sound/` | `audio.py` | Recording, buffering, playing, and starting again after an interruption |
 | | `separator.py` | Removes the vocals with Demucs (`htdemucs`) |
-| | `effects.py` | The effects of the three knobs |
+| | `effects.py` | The effects of the two knobs |
 | | `tempo.py` | The tempo of the song, for the effects |
 | | `loudness.py` | Mixes music, vocals and backing vocals at the volume of the original |
 | | `outputs.py` | Lists the speakers of the Mac and chooses one |

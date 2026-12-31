@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.37 (2026-12-31)
+
+- The mixer is smaller, so it covers less of the lyrics on a projector.
+- The mixer has two effects instead of three. The first two that you had chosen stay.
+
 ## 0.1.36 (2026-12-31)
 
 - The music no longer breaks off now and then when the next song starts and Spotify opens a second source of sound.

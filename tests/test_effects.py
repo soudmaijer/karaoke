@@ -1,3 +1,4 @@
+import json
 import re
 from pathlib import Path
 
@@ -8,7 +9,6 @@ from karaoke.sound.effects import EFFECTS, Echo, Effects, Setting
 from karaoke.sound.separator import SAMPLE_RATE
 
 BLOCK = 512
-OFF = Setting("compressor", "medium", 0.5, on=False)
 SILENCE = np.zeros((SAMPLE_RATE, 2), np.float32)
 
 
@@ -29,7 +29,7 @@ def loudness(sound):
 
 
 def turn(effects, filter=0.0, echo=0.0, mode="low", note="1/4", filter_on=True, echo_on=True):
-    effects.set([Setting("filter", mode, filter, filter_on), Setting("echo", note, echo, echo_on), OFF])
+    effects.set([Setting("filter", mode, filter, filter_on), Setting("echo", note, echo, echo_on)])
     return effects
 
 
@@ -168,7 +168,7 @@ def test_effects_do_not_distort_loud_music(ways):
 
 def only(effect, option, amount=1.0, on=True):
     effects = Effects()
-    effects.set([Setting(effect, option, amount, on), Setting("echo", "1/4"), OFF])
+    effects.set([Setting(effect, option, amount, on), Setting("echo", "1/4")])
     return effects
 
 
@@ -205,7 +205,7 @@ def test_every_effect_starts_and_stops_without_a_click(effect):
     option = EFFECTS[effect].OPTIONS[0]
     effects, parts = Effects(), []
     for on, amount in ((True, 1), (False, 1), (True, 1), (True, 0), (True, 0.6)):
-        effects.set([Setting(effect, option, amount, on), Setting("echo", "1/4"), OFF])
+        effects.set([Setting(effect, option, amount, on), Setting("echo", "1/4")])
         parts.append(run(effects, tone(200, 0.5)))
     assert np.abs(np.diff(np.concatenate(parts), axis=0)).max() < 0.06
 
@@ -213,7 +213,7 @@ def test_every_effect_starts_and_stops_without_a_click(effect):
 def test_a_knob_can_change_its_effect_while_playing():
     effects, parts = Effects(), []
     for effect in ("reverb", "flanger", "filter", "echo", "reverb"):
-        effects.set([Setting(effect, EFFECTS[effect].OPTIONS[0], 1.0), Setting("echo", "1/4"), OFF])
+        effects.set([Setting(effect, EFFECTS[effect].OPTIONS[0], 1.0), Setting("echo", "1/4")])
         parts.append(run(effects, tone(200, 0.5)))
         assert isinstance(effects._playing[0], EFFECTS[effect])
     assert np.abs(np.diff(np.concatenate(parts), axis=0)).max() < 0.06
@@ -223,7 +223,7 @@ def test_a_knob_can_change_its_effect_while_playing():
 def test_an_effect_that_is_off_is_gone(effect):
     effects = only(effect, EFFECTS[effect].OPTIONS[0])
     run(effects, tone(440))
-    effects.set([Setting(effect, EFFECTS[effect].OPTIONS[0], 1.0, on=False), Setting("echo", "1/4"), OFF])
+    effects.set([Setting(effect, EFFECTS[effect].OPTIONS[0], 1.0, on=False), Setting("echo", "1/4")])
     run(effects, tone(440))
     assert np.array_equal(run(effects, tone(440)), tone(440))
 
@@ -237,21 +237,16 @@ def test_the_screen_offers_the_same_choices():
 
 def test_the_knobs_are_remembered(tmp_path):
     memory = tmp_path / "effects.json"
-    settings = (Setting("reverb", "space", 0.4, on=True), Setting("flanger", "1/2", 0.7, on=False), Setting("deesser", "5 kHz", 0.2, on=True))
+    settings = (Setting("reverb", "space", 0.4, on=True), Setting("flanger", "1/2", 0.7, on=False))
     Effects(memory).set(list(settings))
     assert Effects(memory).settings == settings
 
 
-def test_the_two_knobs_of_an_earlier_version_stay_and_the_third_is_off(tmp_path):
+def test_of_the_three_knobs_of_an_earlier_version_the_first_two_stay(tmp_path):
     memory = tmp_path / "effects.json"
-    memory.write_text('[{"effect": "reverb", "option": "hall", "amount": 0.4, "on": true}, {"effect": "echo", "option": "1/8", "amount": 0.7, "on": false}]')
-    assert Effects(memory).settings == (Setting("reverb", "hall", 0.4), Setting("echo", "1/8", 0.7, on=False), OFF)
-
-
-def test_the_third_knob_is_heard():
-    effects = Effects()
-    effects.set([Setting("filter", "low"), Setting("echo", "1/4"), Setting("filter", "low", 1.0)])
-    assert loudness(run(effects, tone(4000))) < 0.02
+    two = [Setting("reverb", "hall", 0.4), Setting("echo", "1/8", 0.7, on=False)]
+    memory.write_text(json.dumps([setting._asdict() for setting in [*two, Setting("compressor", "medium", 0.5)]]))
+    assert Effects(memory).settings == tuple(two)
 
 
 @pytest.mark.parametrize("damaged", ["", "[]", '[{"effect": "laser", "option": "low"}, {"effect": "echo", "option": "1/4"}]', '[{"other": 1}, {}]'])
