@@ -24,6 +24,8 @@ move along word by word. Three requirements matter most:
 - The README always starts with all features and how to use them. Installation, requirements and technical details come after that.
 - Commit and push only when the user asks, with Conventional Commits. The repository on GitHub is public.
 - Run `uv run pytest -q` before every commit.
+- After a change to `native/capture.swift`, also run `KARAOKE_SOUND=1 uv run pytest tests/test_capture_sound.py`. It plays and records
+  a real tone, so the other tests skip it.
 - Never save audio. Send out only artist, title, album and duration, with a generic User-Agent.
 - Do not commit `songs/`, `levels.json`, `effects.json` or `build/`; they are in `.gitignore`.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.36 (2026-12-31)
+
+- The music no longer breaks off now and then when the next song starts and Spotify opens a second source of sound.
+- When there are no lyrics for a song, the screen now says so in large letters.
+- The panel for the Jam warns that a guest can sometimes break off your song.
+
 ## 0.1.35 (2026-12-31)
 
 - The V key opens the panel with the volume, and then the arrow keys turn it up and down.

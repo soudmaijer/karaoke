@@ -61,27 +61,38 @@ func defaultOutput() -> AudioObjectID {
     return value
 }
 
-let targets = targetProcesses()
 var output = defaultOutput()
+
+struct Tap {
+    let id: AudioObjectID
+    let uid: String
+    let processes: [AudioObjectID]
+}
+
+/// Takes the sound of these processes, and mutes them.
+func makeTap(_ processes: [AudioObjectID]) -> Tap {
+    let description = CATapDescription(stereoMixdownOfProcesses: processes)
+    description.isPrivate = true
+    description.muteBehavior = .mutedWhenTapped
+    var id = AudioObjectID(kAudioObjectUnknown)
+    check(AudioHardwareCreateProcessTap(description, &id), "create tap")
+    return Tap(id: id, uid: description.uuid.uuidString, processes: processes)
+}
+
+let targets = targetProcesses()
 if targets.isEmpty { fail("Wacht op Spotify") }
-
-let description = CATapDescription(stereoMixdownOfProcesses: targets)
-description.isPrivate = true
-description.muteBehavior = .mutedWhenTapped
-
-var tap = AudioObjectID(kAudioObjectUnknown)
-check(AudioHardwareCreateProcessTap(description, &tap), "create tap")
+var taps = [makeTap(targets)]
 
 var format = AudioStreamBasicDescription()
 var formatSize = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
 var formatAddress = address(kAudioTapPropertyFormat)
-check(AudioObjectGetPropertyData(tap, &formatAddress, 0, nil, &formatSize, &format), "tap format")
+check(AudioObjectGetPropertyData(taps[0].id, &formatAddress, 0, nil, &formatSize, &format), "tap format")
 
 let aggregateDescription: [String: Any] = [
     kAudioAggregateDeviceNameKey: "karaoke-capture",
     kAudioAggregateDeviceUIDKey: UUID().uuidString,
     kAudioAggregateDeviceIsPrivateKey: true,
-    kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: description.uuid.uuidString]],
+    kAudioAggregateDeviceTapListKey: [[kAudioSubTapUIDKey: taps[0].uid]],
 ]
 var device = AudioObjectID(kAudioObjectUnknown)
 check(AudioHardwareCreateAggregateDevice(aggregateDescription as CFDictionary, &device), "create device")
@@ -105,11 +116,13 @@ let queue = DispatchQueue(label: "capture", qos: .userInteractive)
 var ioProc: AudioDeviceIOProcID?
 check(AudioDeviceCreateIOProcIDWithBlock(&ioProc, device, queue) { _, input, _, _, _ in
     let buffers = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: input))
-    guard let first = buffers.first, first.mNumberChannels == 2, let captured = first.mData else { return }
+    guard let first = buffers.first, first.mNumberChannels == 2 else { return }
     var remaining = Int(first.mDataByteSize)
-    let samples = UnsafeBufferPointer(
-        start: captured.assumingMemoryBound(to: Float.self), count: remaining / MemoryLayout<Float>.size)
-    var louder = samples.map { $0 * level }
+    var louder = [Float](repeating: 0, count: remaining / MemoryLayout<Float>.size)
+    for buffer in buffers where buffer.mDataByteSize == first.mDataByteSize {  // one for each tap
+        guard let captured = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
+        for i in louder.indices { louder[i] += captured[i] * level }
+    }
     louder.withUnsafeMutableBytes { bytes in
         var data = bytes.baseAddress!
         while remaining > 0 {
@@ -128,7 +141,7 @@ func stop() -> Never {
     AudioDeviceStop(device, ioProc)
     if let ioProc { AudioDeviceDestroyIOProcID(device, ioProc) }
     AudioHardwareDestroyAggregateDevice(device)
-    AudioHardwareDestroyProcessTap(tap)
+    for tap in taps { AudioHardwareDestroyProcessTap(tap.id) }
     exit(0)
 }
 
@@ -141,13 +154,26 @@ let signalSources = [SIGINT, SIGTERM].map { number -> DispatchSourceSignal in
     source.resume()
     return source
 }
+/// Spotify starts helpers with sound of their own, often right when the next song begins. The capture goes on and takes them along.
+func add(_ new: [AudioObjectID], to current: [AudioObjectID]) {
+    let gone = taps.filter { !$0.processes.contains(where: current.contains) }
+    taps = taps.filter { $0.processes.contains(where: current.contains) } + [makeTap(new)]
+    var addr = address(kAudioAggregateDevicePropertyTapList)
+    var list = Unmanaged.passRetained(taps.map(\.uid) as CFArray)
+    defer { list.release() }
+    check(AudioObjectSetPropertyData(device, &addr, 0, nil, UInt32(MemoryLayout.size(ofValue: list)), &list), "add tap")
+    gone.forEach { AudioHardwareDestroyProcessTap($0.id) }
+}
 let parent = getppid()
 let parentCheck = DispatchSource.makeTimerSource(queue: .main)
 parentCheck.schedule(deadline: .now() + 1, repeating: 1)
 parentCheck.setEventHandler {
-    // Stop when nobody listens anymore, and when the app was restarted: audio.py then starts a new capture. When the sound goes to
+    // Stop when nobody listens anymore, and when the app is closed: audio.py then starts a new capture. When the sound goes to
     // another device the capture goes on, so nothing of the song is missed.
-    if getppid() != parent || targetProcesses() != targets { stop() }
+    let current = targetProcesses()
+    if getppid() != parent || current.isEmpty { stop() }
+    let new = current.filter { process in !taps.contains { $0.processes.contains(process) } }
+    if !new.isEmpty { add(new, to: current) }
     if defaultOutput() != output {
         output = defaultOutput()
         let pairs = stereoPairs(output)

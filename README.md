@@ -107,6 +107,9 @@ With a [Jam](https://support.spotify.com/article/jam/) your guests add songs to 
 
 1. Start a Jam in Spotify on your Mac and copy the link of the invitation.
 2. Click the button with the QR code at the bottom left of Karaoke, and paste the link.
+3. In the settings of the Jam, turn off "Let others change what's playing".
+
+Even with that setting off, a guest may be able to start a song at once and break off yours. Only share the code with people you trust.
 
 The QR code stays on the screen while you sing. Click the button again to take it away. A new Jam has a new link, and Karaoke forgets the
 link when it stops. The order of the songs is up to Spotify: Karaoke plays along with whatever comes next.
